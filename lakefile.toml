@@ -17,6 +17,11 @@ rev = "v4.36.0"
 name = "arm64"
 path = "vendor/code-verification/arm64-semantics/Arm64"
 
+# AlphaProof Code ProofLib (untrusted proof infrastructure: symbolic execution, Hoare logic, ABI).
+[[require]]
+name = "prooflib-arm64"
+path = "vendor/code-verification/arm64-semantics/ProofLib/Arm64"
+
 [[lean_lib]]
 name = "FPLean"
 srcDir = "lean"
@@ -31,3 +36,8 @@ supportInterpreter = true
 name = "cosim_model"
 srcDir = "tests/fp_cosim"
 root = "CosimModel"
+
+[[lean_exe]]
+name = "torchsum_model"
+srcDir = "tests/conformance"
+root = "TorchSumModel"
