@@ -1,0 +1,2 @@
+# Axioms beyond [propext, Classical.choice, Quot.sound] approved by the project owner.
+# One fully qualified name per line, each with a matching entry in TRUSTED.md. Empty = none approved.

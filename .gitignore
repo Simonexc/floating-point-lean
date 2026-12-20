@@ -1,0 +1,6 @@
+/.lake/
+/build/
+*.olean
+__pycache__/
+/kernels/*/out/
+/tests/**/out/

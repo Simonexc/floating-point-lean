@@ -1,0 +1,33 @@
+name = "floating-point-lean"
+version = "0.1.0"
+defaultTargets = ["FPLean", "axiom_audit"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Mathlib: ℝ specifications and error lemmas. Tag must match lean-toolchain.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+# AlphaProof Code AArch64 semantics (trusted ISA model), vendored as a pinned git submodule.
+[[require]]
+name = "arm64"
+path = "vendor/code-verification/arm64-semantics/Arm64"
+
+[[lean_lib]]
+name = "FPLean"
+srcDir = "lean"
+
+[[lean_exe]]
+name = "axiom_audit"
+srcDir = "ci"
+root = "AxiomAudit"
+supportInterpreter = true
+
+[[lean_exe]]
+name = "cosim_model"
+srcDir = "tests/fp_cosim"
+root = "CosimModel"
