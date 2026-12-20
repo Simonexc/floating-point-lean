@@ -41,25 +41,40 @@ jobs:
 
   arm-cosim:
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: write   # only to publish ci-out/ to a ci-results/run-* branch (see last step)
     steps:
       - uses: actions/checkout@v4
       - name: Hardware info
         run: |
-          lscpu
-          grep -m1 -i '^Features' /proc/cpuinfo
-          gcc --version | head -1
+          mkdir -p ci-out
+          { lscpu; grep -m1 -i '^Features' /proc/cpuinfo; gcc --version | head -1; } | tee ci-out/hardware.txt
       - name: FADD binary32 cosim against the trusted model
         run: |
           gcc -O2 -Wall -o fadd32 tests/fp_cosim/fadd32.c
-          ./fadd32 < tests/fp_cosim/cases_fadd32.txt > hw_fadd32.txt
-          if ! diff -q tests/fp_cosim/expected_fadd32.txt hw_fadd32.txt; then
-            paste -d' ' tests/fp_cosim/cases_fadd32.txt tests/fp_cosim/expected_fadd32.txt hw_fadd32.txt \
-              | awk '$3!=$5 || $4!=$6' | head -50
-            exit 1
-          fi
-          echo "cosim: $(wc -l < hw_fadd32.txt) cases, 0 mismatches"
+          ./fadd32 < tests/fp_cosim/cases_fadd32.txt > ci-out/hw_fadd32.txt
+          paste -d' ' tests/fp_cosim/cases_fadd32.txt tests/fp_cosim/expected_fadd32.txt ci-out/hw_fadd32.txt \
+            | awk '$3!=$5 || $4!=$6' > ci-out/fadd32_mismatches.txt
+          if [ -s ci-out/fadd32_mismatches.txt ]; then head -50 ci-out/fadd32_mismatches.txt; exit 1; fi
+          echo "cosim: $(wc -l < ci-out/hw_fadd32.txt) cases, 0 mismatches" | tee ci-out/fadd32_summary.txt
       - name: PyTorch CPU capability probe (informational)
         continue-on-error: true
         run: |
           python3 -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
-          python3 -c "import torch; print(torch.__version__); print(torch.backends.cpu.get_cpu_capability()); print(torch.__config__.show())"
+          python3 -c "import torch; print(torch.__version__); print(torch.version.git_version); print(torch.backends.cpu.get_cpu_capability()); print(torch.__config__.show())" | tee ci-out/torch_probe.txt
+      - name: ARM experiments hook (ci/arm_experiments.sh, if present)
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ -x ci/arm_experiments.sh ]; then
+            timeout 150m ci/arm_experiments.sh ci-out 2>&1 | tee ci-out/arm_experiments.log
+          fi
+      - name: Publish ci-out/ to branch ci-results/run-<id>-<attempt>
+        if: always()
+        run: |
+          B="ci-results/run-${{ github.run_id }}-${{ github.run_attempt }}"
+          cp -r ci-out /tmp/ci-out
+          git config user.name "ci-results-bot" && git config user.email "ci-results-bot@users.noreply.github.com"
+          git checkout --orphan "$B" && git rm -rfq . && rm -rf ./* && cp -r /tmp/ci-out/. .
+          echo "source: ${{ github.ref_name }} ${{ github.sha }}" > SOURCE.txt
+          git add -A && git commit -qm "CI results for ${{ github.sha }}" && git push -q origin "$B"
