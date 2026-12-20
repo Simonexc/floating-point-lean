@@ -1,0 +1,65 @@
+name: ci
+
+# The proof-driven-development gate. Every push must:
+#  - build all Lean code on the pinned toolchain,
+#  - pass the strict axiom allowlist audit and the source lint,
+#  - keep the committed model expectations in sync with the trusted model,
+#  - agree bit-for-bit (result and FPSR flags) with real AArch64 hardware on the cosim cases.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', '.gitmodules') }}
+      - name: Mathlib cache
+        run: lake exe cache get
+      - name: Build
+        run: lake build
+      - name: Axiom audit (allowlist)
+        run: lake exe axiom_audit
+      - name: Lint
+        run: ci/lint.sh
+      - name: Model expectations are up to date
+        run: |
+          lake exe cosim_model < tests/fp_cosim/cases_fadd32.txt > tests/fp_cosim/expected_fadd32.txt
+          git diff --exit-code tests/fp_cosim/expected_fadd32.txt
+
+  arm-cosim:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hardware info
+        run: |
+          lscpu
+          grep -m1 -i '^Features' /proc/cpuinfo
+          gcc --version | head -1
+      - name: FADD binary32 cosim against the trusted model
+        run: |
+          gcc -O2 -Wall -o fadd32 tests/fp_cosim/fadd32.c
+          ./fadd32 < tests/fp_cosim/cases_fadd32.txt > hw_fadd32.txt
+          if ! diff -q tests/fp_cosim/expected_fadd32.txt hw_fadd32.txt; then
+            paste -d' ' tests/fp_cosim/cases_fadd32.txt tests/fp_cosim/expected_fadd32.txt hw_fadd32.txt \
+              | awk '$3!=$5 || $4!=$6' | head -50
+            exit 1
+          fi
+          echo "cosim: $(wc -l < hw_fadd32.txt) cases, 0 mismatches"
+      - name: PyTorch CPU capability probe (informational)
+        continue-on-error: true
+        run: |
+          python3 -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
+          python3 -c "import torch; print(torch.__version__); print(torch.backends.cpu.get_cpu_capability()); print(torch.__config__.show())"
