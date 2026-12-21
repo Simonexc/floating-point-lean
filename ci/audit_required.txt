@@ -16,3 +16,8 @@ FPLean.Skeleton.sum_T1_trusted
 FPLean.Skeleton.skeleton_sum_trusted
 FPLean.Skeleton.skeleton_trusted_nonvacuous
 FPLean.TorchSum.modelContract_neonWheel_holds
+FPLean.Skeleton.skeleton_sum_trusted_v2
+FPLean.Skeleton.skeleton_v1_of_v2
+FPLean.TorchSum.scheduleCertifiesV2_neonWheel
+FPLean.TorchSum.torchSumContractV2_neonWheel
+FPLean.TorchSum.modelContractV1_of_V2

@@ -29,3 +29,10 @@ import FPLean.Skeleton.SpecTrustedV2
 import FPLean.Skeleton.ProofV2
 import FPLean.Skeleton.WitnessV2
 import FPLean.Skeleton.AxiomCheckV2
+import FPLean.Kernels.TorchSum.SpecV2
+import FPLean.Kernels.TorchSum.T1V2
+import FPLean.Kernels.TorchSum.Proofs.SpecialV2
+import FPLean.Kernels.TorchSum.Proofs.ContractV2
+import FPLean.Kernels.TorchSum.Proofs.BinaryV2
+import FPLean.Kernels.TorchSum.Proofs.RealisableV2
+import FPLean.Kernels.TorchSum.Proofs.WitnessV2
