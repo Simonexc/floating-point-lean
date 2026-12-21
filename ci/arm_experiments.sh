@@ -9,6 +9,6 @@ mkdir -p "$OUT"
 # Phase 1.2: generalised FP cosim (scalar FADD, vector FADD .4S, FADDA, FADDP), 10^7 cases per form.
 # Kept as a standing regression gate (about 1 min).
 ci/arm/fp_cosim.sh "$OUT"; echo "fp_cosim exit $?" >> "$OUT/experiments_status.txt"
-# Review follow-up: conformance at level_power = 5 (16 cases, n in [2^24+32, 2^25]). One-off.
-GEN_EXTRA=--lp5-only GEN_TAG=_lp5 ci/arm/torch_sum_conformance.sh "$OUT"
-echo "torch_sum_lp5 exit $?" >> "$OUT/experiments_status.txt"
+# Data-path program cosim (lane moves, Q loads/stores, whilelo+NZCV, ld1w, the SVE128 tail loop).
+ci/arm/prog_cosim.sh "$OUT"; echo "prog_cosim exit $?" >> "$OUT/experiments_status.txt"
+# Done (one-off): level_power=5 conformance: GEN_EXTRA=--lp5-only GEN_TAG=_lp5 ci/arm/torch_sum_conformance.sh

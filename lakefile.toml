@@ -45,3 +45,8 @@ root = "CosimExt"
 name = "AxiomAuditBuild"
 srcDir = "ci"
 roots = ["AxiomAuditBuild"]
+
+[[lean_exe]]
+name = "prog_cosim_model"
+srcDir = "tests/fp_cosim"
+root = "ProgCosim"
