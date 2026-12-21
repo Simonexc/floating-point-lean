@@ -7,3 +7,7 @@ import FPLean.Spikes.SumUnroll2.Proof
 import FPLean.Spikes.SumN2.Proof
 import FPLean.Spikes.AxiomCheck
 import FPLean.Kernels.TorchSum.Schedule
+import FPLean.Lemmas.SpecSumTree
+import FPLean.Lemmas.SumTreeProofs
+import FPLean.Lemmas.SumTreeWitness
+import FPLean.Lemmas.SumTreeTorch
