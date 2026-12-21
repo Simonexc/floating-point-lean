@@ -1,0 +1,2 @@
+fp_cosim exit 0
+prog_cosim exit 0
