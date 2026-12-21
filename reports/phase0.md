@@ -21,7 +21,7 @@ Stop rules:
 - **S1** (prior work): did not fire. See `novelty.md`; the claim has to be narrowed (see the Novelty section).
 - **S2** (AlphaProof cannot load or execute): did not fire. ProofLib loads `.o` bytes as code atoms, and both
   wheel functions are clean leaf functions.
-- **S3** (unsupported FP semantics): did not fire. FPCR = 0 is confirmed on hardware during `torch.sum`.
+- **S3** (unsupported FP semantics): did not fire. FPCR = 0 is confirmed on hardware before and after `torch.sum` (read from Python; see §7).
 - **S4** (variant not extractable): did not fire. Both variants are found by symbol in `libtorch_cpu.so`.
 - **S5** (scope change): did not fire. Everything stays inside OPERATING_PLAN §1. Scope note: the SVE128
   wheel variant needs a VL = 128 hypothesis; see below.
@@ -113,7 +113,7 @@ SVE128 compiles the same NEON 4-lane `Vectorized<float>` source as DEFAULT (`ilp
 | `fadd v.4s` | 72 | 72 | decoded, **rejected** |
 | `fadda s, p, s, z.s` | – | 1 | **missing** |
 | `fadd s` | 10 | 9 | supported (cosimmed) |
-| `mov s, v.s[i]`, `whilelo`, `ld1w` (SVE), `ldp/ldur/stp q`, `movi`, `mov v.16b`, integer/branch/frame | yes | yes | supported (decoded and executed; semantics not yet cosimmed) |
+| `mov s, v.s[i]`, `whilelo`, `ld1w` (SVE), `ldp/ldur/stp q`, `movi`, `mov v.16b`, integer/branch/frame | yes | yes | "supported" = decodes and runs without exception on one test state. **Not semantically validated**, and ProofLib *stepper* support is unmeasured (cosim and stepper coverage are Phase 1 work; see §10) |
 
 **Flagship variant: SVE128** (`0x33dc3b0`). It is what current Arm servers run by default, and it
 needs only one more unsupported form than DEFAULT (`FADDA`, a sequential `FPAdd` fold from ASL,
@@ -141,8 +141,10 @@ and `lean/FPLean/Lemmas/RoundEven.lean` / `RoundRNE32Props.lean`, 1,775 lines in
   - signed zeros: (+0)+(−0) = +0 and (−0)+(−0) = −0;
   - x + ±0 = x.
 - Non-vacuity: `fadd32_nonvacuous`, an inexact case that rounds up.
-- Before any proof, the formulas were checked against `fpAdd` on 201,024 pairs. A ties-away mutant was
-  detected.
+- Before any proof, the formulas were checked against `fpAdd` on 201,024 pairs
+  (`tests/bridge/FAdd32RationalCheck.lean`, reproduced in 8.5 s). The ties-away mutant
+  `FAdd32RationalCheckMutant.lean` is detected.
+- Line count: 1,775 including the 157-line spec, or 1,618 for proofs and lemmas.
 - Cost: about 0.5 h wall-clock, about 40 compile iterations and about 0.35 M tokens (including the
   library check). A clean rebuild takes 21.6 s with a 3.8 GB peak.
 - Not stated: the IXC and UFC flags in the finite case, and the sign of an exact-zero result from
@@ -232,7 +234,9 @@ Dispatch facts that are read from source, not proved; they become TRUSTED.md ent
 - In the wheel, `msr fpcr` appears only in `set_flush_denormal` and in pthreadpool's DISABLE_DENORMALS
   path, which is XNNPACK's and saves and restores FPCR.
 - Hardware probe:
-  - FPCR = 0 after `import torch`.
+  - FPCR = 0 after `import torch`. It was read from Python before and after `torch.sum`, not inside the
+    kernel. That is adequate for single-thread use: the only writers are `set_flush_denormal` and the
+    XNNPACK path, which restores FPCR.
   - Subnormal sums survive by default.
   - After `set_flush_denormal(True)`, FPCR = 0x01000000 (FZ) and the subnormal sums flush to 0.
 - **Policy: FPCR = 0 (FZ = 0) is a scope hypothesis.** It matches AlphaProof's fixed FPCR. FZ = 1 is out
@@ -269,6 +273,21 @@ cascade whose block size is set at run time. Revised estimates, all low-to-mediu
 | PDD experiments (commit replay 5ee61255, compiler change, wrong change) | weeks 16–18 | 3 weeks (unchanged; protected) | repair cost on the big function |
 | Evaluation, write-up | weeks 19–22 | 3–4 weeks | — |
 
-## 10. Fable review
+## 10. Fable review and response
 
-See `reports/reviews/2026-12-21-fable-phase0.md`; the key points are summarised below.
+The full review is in `reports/reviews/2026-12-21-fable-phase0.md`. Its verdict: GO is justified by the
+letter of G1–G4, and the statements are sound with no vacuity. But the decisive flagship risk was not
+spiked, so the Phase 0 cost data does not transfer to the flagship, and the §9 estimates for the
+369-instruction T1 are **not evidence-based**. I accept that.
+
+Main points and what was done (in Phase 1; see `reports/phase1.md`):
+
+| # | Point (severity) | Action |
+|---|---|---|
+| 1 | **critical.** No T1 over code containing `fadd v.4s`. The trusted extension `StepExt` is a separate relation, so ProofLib's `Reaches`/`AbiCallOk`/`sym_*` do not apply to it | Phase 1 spike: all-n T1 of a NEON 4-lane sum binary under `StepExt`, comparing the routes segment-and-glue, ProofLib-generic-over-`StepExt` and vendor patch (owner decision) |
+| 2 | **major.** The Phase 0 T1 meaning rests on ProofLib's untrusted `AbiCallOk`/`Reaches` | Walking skeleton restated over AlphaProof's trusted `Specs.Dsl.subroutine_ok` (`StepReaches`) via ProofLib adequacy; `Specs.Dsl` added to TRUSTED.md |
+| 3 | **major.** "Supported" ≠ validated; stepper coverage unmeasured | Cosim extended to all data-path forms of the flagship (`mov s,v.s[i]`, Q loads/stores, `whilelo`+NZCV, predicated `ld1w`, `movi`, `mov v.16b`) |
+| 4 | **major.** Missing trust rows: bytes link, dispatch facts, VL = 128 | TRUSTED.md rows added in Phase 1 |
+| 5 | **major.** The contract must match the real function boundary: n ≥ 4, `*out` read and written, `size1`, FPSR policy | Folded into the proposed flagship contract |
+| 6 | **major.** L1 structural lemmas (leaf permutation, depth bound) are unproved | Phase 1 item 5 |
+| 7 | minor. Line counts, swap count, unbacked 201,024 claim, `Schedule.lean` header, FPCR wording, `level_power = 5` thin | Fixed in this report and the sub-reports. The check script is committed (`tests/bridge/`). More conformance cases around 2^24 are queued |

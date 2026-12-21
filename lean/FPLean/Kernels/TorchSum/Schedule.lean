@@ -1,9 +1,10 @@
+-- STATUS: PROPOSED (not approved)
 import Arm64.Trusted.ISA.Float
 
 /-!
 # Schedule model (L1) of `torch.sum` on a contiguous 1-D float32 tensor
 
-Versioned, reviewed model. Source: PyTorch commit `3136e671b6655d0fc6b0ac390914ce030fdb473c`
+Versioned L1 model (proposed; not yet reviewed or approved by the owner). Source: PyTorch commit `3136e671b6655d0fc6b0ac390914ce030fdb473c`
 (torch 2.16.0), `aten/src/ATen/native/cpu/SumKernel.cpp` (cited as `SK:<line>`); the derivation of
 the call path is in `reports/phase0/l1_model.md`.
 

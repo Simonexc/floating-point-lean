@@ -120,10 +120,12 @@ Structure of the DEFAULT/SVE128 functions (both have the same structure; DEFAULT
 - Lane extraction: 6×`mov s, v.s[i]`. Then come 9 or 10 scalar `fadd s` in the source order (lanes
   of ps[0], then ps[1]). Last are `ldr s3,[out]` and `fadd s0, s3, s0`, then `str s0`.
 
-The compiled code swaps operands in a few commutative adds:
-- `fadd v3.4s, v5.4s, v3.4s` for `ps[1] += ps[3]`;
-- `fadd s0, s3, s0` for `*out += acc`;
-- `fadd s2, s8, s2` for `final += lane1`.
+The compiled code swaps operands in a few commutative adds. *Correction (after `l1_model.md` and the
+hardware conformance run):* there are 7 swaps: `fadd v3.4s, v5.4s, v3.4s` for `ps[1] += ps[3]`, and
+`f += lane` for lanes 1–3 of both accumulators (6 scalar adds). `*out += f` (`fadd s0, s3, s0`, with
+`s3 = *out`) is in source order. The earlier list here (3 swaps, including `*out += acc`) was wrong;
+the `neonWheel` model encodes the corrected order and matches hardware on 1,045,293 cases, NaN payloads
+included.
 
 This does not change any value except **which NaN payload propagates** when both operands are NaN.
 A bit-exact L1 model must use the binary's operand order if NaN payloads are in scope.
@@ -334,7 +336,7 @@ tail.
    - `sve256` falls back with a warning on N2.
 2. The SVE256 identity of order of additions is shown by Python reference and the x86 8-lane build, not
    on a Graviton3. No hardware here has 256-bit SVE.
-3. NaN-payload propagation: the binary swaps operands in 3 commutative adds (section 3). Decide whether
+3. NaN-payload propagation: the binary swaps operands in 7 commutative adds (section 3, corrected). Decide whether
    L1 is bit-exact on NaN payloads (then follow the binary's order) or only up to NaN-ness.
 4. The entry contract of `vectorized_inner_sum`:
    - caller guarantees: `size0 >= 4`, contiguous input, `size1 >= 1`, `*out` already holds `+0.0`;
