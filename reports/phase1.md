@@ -482,6 +482,8 @@ locally on the planted tree: each Lean gate fails for its own plant. Not planted
 | 50809777974 | `5117548` (plant) | Neoverse-V3 | every gate fails, as required |
 | 50809788925 | `21e161a` (revert) | Neoverse-V3 | Lean and ARM green; full regeneration green (12 shards) |
 | 50810176790 | `c1d69af` (SVE chain) | Neoverse-N2 | all green; full regeneration skipped (no model dependency changed) |
+| 50830272336 | `78a1f30` (self-test record, costs) on `vm/work` | Neoverse-N2 | all green; full regeneration skipped |
+| 50837011566 | `78a1f30` on `main` | Neoverse-N2 | all green, including the 12-shard full regeneration |
 
 The local full regeneration (`ci/check_model_binding.sh --full 0 1`, 1,800 chunks and all 1,045,293
 torch cases) also passed on the VM.
@@ -505,3 +507,27 @@ Reviews: `reports/reviews/2026-12-21-astra-round3.md` (B8–B12, S13–S15, note
 | S15 | Rattle overstated | `novelty.md`: Rattle's rounding example is not bit-exact on NaN (`Gives` requires only a NaN); its termination is conditional (total `main`, no starvation, resources) and the ray tracer's convergence needs "ordinary" scenes; our flagship binary T1 is a target, not a result. Checked against the files at `3237c14` |
 | Notes | Lint missed multiline and Unicode-named axioms | `ci/lint_axioms.py`: comments and strings removed, `axiom` followed by any name on the same or a later line; fixtures for multiline, Unicode, «guillemets», `… in` on the previous line, and a clean control |
 | §7 | Decision list | Rewritten (§7): option 2(c) deleted; 3 split into 3a/3b/3c with the entry-hypothesis option and an LR-entry policy; the FPSR mask moved to 4 and 5; 4a (48-bit bound) and 5a (IOC/OFC) added; 6a (Checkpoint 0 baseline); 11a (`VSumT1`, `SveTailBlock`); the v2.2 choice; T-11 held; both reviews' round-3 recommendations and a summary table. The claim that all fixable work was done is removed |
+
+**Gate self-test, round 3** (`reports/phase1/hw/cp1_fixes_r3/gate_selftest.txt`). The plant commit
+`ac7a8df` contained four plants:
+- a stale FP digest chunk outside the fast sample (`fadd_4s` chunk 57);
+- a required theorem whose statement uses an unhashed definition;
+- a removed wheel listing;
+- a multiline, Unicode-named axiom.
+
+It was reverted in `60dcf4b`. In run 50864202601 (N2):
+- the fast binding sample **passed**, and full-regeneration shard 9 **failed** on chunk 57, as did
+  the hardware `fp_cosim` gate;
+- the conformance gate failed on the missing listing;
+- the Lean build, audit, types, gate fixtures, lint and statements steps failed.
+
+Each attribution was reproduced locally. The new fixtures run on every push.
+
+**CI runs, round 3:**
+
+| Run | Commit | ARM CPU | Result |
+|---|---|---|---|
+| 50841273453 | `21466b7` (gates, pins, v2.2) | Neoverse-N2 | ARM green; full regeneration green (12 shards; marker written); the Lean job's new disassembler install failed (no `apt-get update`), so the gate fixtures failed closed. Fixed in `be8fcfd` |
+| 50854311414 | `2f7eb54` (install fix, reports) | Neoverse-V3 | all green, including the full regeneration (marker written); library ranges scanned by word on the runner |
+| 50864202601 | `ac7a8df` (plant) | Neoverse-N2 | every planted gate fails, as required; the fast sample passes, shard 9 fails |
+| 50874609715 | `60dcf4b` (revert) | Neoverse-N2 | all green; full regeneration skipped (dependencies equal the verified `2f7eb54`) |

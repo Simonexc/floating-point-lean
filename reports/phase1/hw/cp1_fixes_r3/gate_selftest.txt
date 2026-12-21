@@ -1,0 +1,62 @@
+# Round-3 gate self-test (2026-12-21)
+
+Planted commit ac7a8df (one failure per new or hardened gate), reverted in 60dcf4b (tree identical
+to 2f7eb54). CI run 50864202601 on the plant (ARM: Neoverse-N2), 50874609715 on the revert (ARM: Neoverse-N2; all green; full regeneration skipped because the
+dependencies equal those of the verified commit 2f7eb54), 50854311414 on
+the commit before (2f7eb54, all green, ARM: Neoverse-V3).
+
+## Plants
+Q1 stale chunk outside the fast sample   tests/fp_cosim/digests.txt fadd_4s chunk 57: last hex digit of
+                                         the output hash (…2b6b -> …2b6c). The plant commit's fast sample
+                                         for fadd_4s is chunks {0, 36, 66, 99}, so 57 is not sampled;
+                                         full-mode shard 9 of 12 checks it (57 mod 12 = 9).
+Q2 unpinned headline definition          ci/audit_required.txt: + FPLean.TorchSum.accFlags_justV2_1, whose
+                                         statement uses JustFlagsV2_1 from Proofs/SpecialV2_1.lean (not
+                                         hashed). Statement and type records deliberately not updated.
+Q3 missing wheel listing                 kernels/torch_sum/wheel/cascade_sum_float_loop_DEFAULT.raw.s removed
+Q4 multiline Unicode-named axiom         lean/FPLean/PlantR3.lean: `axiom` / `  plantα₁ : (1 : Nat) = 2`
+                                         (file not imported)
+
+## Results in run 50864202601 (plant)
+model-deps            full = true (digests.txt differs from every verified commit)
+model-binding-full    shard 9 FAILED; shards 0-8, 10, 11 passed                         <- Q1
+lean: fast binding    passed (chunk 57 not in the sample)                               <- Q1 needs the full mode, as designed
+arm: fp_cosim         FAILED: "fadd_4s 57 MISMATCH" (hardware output vs the planted digest)  <- Q1
+arm: torch_sum_conformance FAILED: wheel_bytes "listings differ from the manifest: missing
+                      ['cascade_sum_float_loop_DEFAULT.raw.s']"; restore check also fails  <- Q3
+arm: no_trap_insns    passed (it scans the manifest ranges in the library, not the listings)
+arm: prog_cosim       passed
+lean: Build           FAILED: the default targets include AxiomAuditBuild (Q2, Q4)
+lean: Axiom audit     FAILED                                                            <- Q2, Q4
+lean: Headline types  FAILED (new required name has no recorded hash)                   <- Q2
+lean: Gate fixtures   FAILED: control types_as_recorded (same cause)                    <- Q2
+lean: Lint            FAILED                                                            <- Q4
+lean: Statements      FAILED (ci/audit_required.txt changed, not recorded)              <- Q2
+lean: Audit fixtures  passed (not planted)
+model-full-mark       skipped (a shard failed), so no marker for the plant
+
+Lean job logs need authentication, so the Lean attributions were reproduced locally on the planted
+tree (same plants, VM):
+  lint:       "lean/FPLean/PlantR3.lean:3: axiom" / "lint: axiom declaration found"
+  audit:      "FAIL FPLean.TorchSum.JustFlagsV2_1 (used by a headline theorem's statement) is defined in
+              FPLean.Kernels.TorchSum.Proofs.SpecialV2_1, whose file is not in ci/statements.sha256"
+              "FAIL module FPLean.PlantR3 (a file under lean/FPLean) is not imported by the audit"
+  statements: "> a5afe746…  ci/audit_required.txt" / "statements: FAIL"
+  gate fixt.: "CONTROL FAILED: types_as_recorded" (accFlags_justV2_1 has no recorded type hash)
+  wheel:      "FAIL: listings differ from the manifest: missing ['cascade_sum_float_loop_DEFAULT.raw.s']"
+  binding:    fast sample rc=0 (70 chunks); `--full 9 12`: "MODEL-BINDING FAIL: fp fadd_4s chunk 57", rc=1
+
+## New fixtures (run on every push in the Lean job; each must fail, each control must pass)
+Trap scan (word-based): trap_svc_as_word (`d4000001 .word 0xd4000001`), trap_svc_as_nop
+(`d4000001 nop`), trap_svc, trap_brk_as_ret, trap_hlt_as_ret, trap_hvc_as_ret, trap_udf_as_ret,
+trap_undecodable_as_ret, trap_unrecognised_line, trap_listing_gap, trap_empty_listing,
+trap_objdump_fails, trap_objdump_missing, trap_missing_file, trap_objdump_prints_nothing,
+trap_lib_missing; controls trap_listing, trap_objects.
+Lint: axiom_multiline, axiom_unicode, axiom_guillemets, axiom_in_newline; control
+lint_axiom_in_comment_string.
+Model deps (must decide "full"): deps_no_verified_commit, deps_malformed_commit,
+deps_unknown_commit, deps_list_fails_is_full; control deps_head_verified_is_false;
+model_hash_multiline_import (control), model_hash_unterminated_comment.
+Audit: ci/audit_fixtures/UnpinnedDef.lean.
+ARM negative controls in the conformance gate: changed_word, missing_listing, extra_listing.
+All passed as required in runs 50854311414 and 50874609715.

@@ -3,6 +3,52 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-21 — Checkpoint 1 corrections, round 3 (tasks/CP1_FIXES_R3.md), VM session
+
+**Plan:** the brief's items in order. I did the first-return wording, the gates, the pinning,
+the evidence text and the decision list myself. One agent drafted and proved contract v2.2
+(item 4), and one fetch agent checked the Rattle passages (item 5).
+
+**Outcome:** all items done; details in `reports/phase1.md` §11, decisions in §7. v2.2 is proved
+at the model level with no open obligation. Stopped; Phase 2 not started; no self-review.
+
+**What was tried and what failed:**
+- The new pin check in the audit found 23 unhashed definitions in headline statements, more than
+  the review listed: the spike glue `faddV4S*`, `SumTreeWitness`, `ConcreteRun` and `Reentry`.
+  - Witness inputs and `NoUFC` were moved into `StatementInputs.lean`.
+  - Spike glue files are hashed through `ci/pinned_files.txt`.
+  - The 56 existing type hashes are unchanged, so the moves did not change meaning.
+- The first round-3 push (`21466b7`) failed only in the Lean job: `apt-get install` of the AArch64
+  binutils ran without `apt-get update`, so the trap fixtures had no disassembler and failed closed.
+  - Fixed in `be8fcfd`.
+  - The local, unpushed docs, plant and revert commits were rebuilt on top of the fix, so that the
+    plant would run on a tree with working gates. No pushed commit was rewritten.
+- During the rebuild a mistyped `git revert -q` failed, and the `--amend` after it renamed the local
+  plant commit. This was caught at once and redone; nothing was pushed in between.
+- The Build step failed on the plant too, because `lake build`'s default targets include the audit.
+  This is expected; it is recorded in the self-test file.
+
+**Costs (wall-clock, attempts, approximate tokens):**
+
+| Work | Wall-clock | Attempts | Tokens |
+|---|---|---|---|
+| Contract v2.2 (agent) | 0.2 h | 4 builds, 3 axiom checks | ~0.16 M |
+| Rattle passages (fetch agent) | 0.01 h | 4 fetches | ~0.04 M |
+| Orchestrator: gates, pinning, fixtures, text, decisions, self-test, CI waits | ~4.1 h (15:45–19:50 UTC) | 3 full builds and audits, 2 local binding runs | ~0.7 M |
+
+Other costs:
+- CI: three full regenerations (`21466b7`, `2f7eb54` and the plant), about 7 runner-hours each.
+- Local binding: the fast sample takes 3 min and full shard 9 about 4 min on 64 cores.
+
+**Hardware runs** (CPU from `lscpu`):
+
+| Run | CPU | Result |
+|---|---|---|
+| 50841273453 (`21466b7`) | N2 | ARM and full regeneration green; Lean job red (disassembler install) |
+| 50854311414 (`2f7eb54`) | V3 | all green, full regeneration green |
+| 50864202601 (plant `ac7a8df`) | N2 | every planted gate fails as required |
+| 50874609715 (revert `60dcf4b`) | N2 | all green; full regeneration skipped (dependencies verified) |
+
 ## 2026-12-21 — Checkpoint 1 corrections, round 2 (tasks/CP1_FIXES_R2.md), VM session
 
 **Plan:** the brief's seven items, in order. I did the gates, the trusted-base and report text and the
