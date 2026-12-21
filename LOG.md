@@ -3,6 +3,58 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## Phase 0 summary (2026-12-21): **GO**, continued to Phase 1 automatically
+
+Report: `reports/phase0.md`. All of G1–G4 hold; no stop rule fired.
+
+- **Rounding bridge:** fully proved for binary32 `fpAdd .RNE`:
+  - R1: exact RNE of the real sum, overflow, and finite-iff;
+  - R2: relative error ≤ 2⁻²⁴ with no absolute term;
+  - R3: special values, bit-exact.
+- **T1 proved on real `.o` bytes** with ProofLib for:
+  - scalar `add`;
+  - the 1-accumulator `sum` for all n;
+  - two recompiled variants (repair demo).
+- **Flagship:** SVE128 variant of `vectorized_inner_sum` (`0x33dc3b0`, 369 instructions). It needs
+  two forms AlphaProof lacks: vector `FADD .4S` and SVE `FADDA`. FPCR = 0 is confirmed on hardware.
+- **L1 schedule model:** 0 mismatches against `torch.sum` on the N2 runner, over 1,045,293 cases,
+  for both SVE128 and DEFAULT, NaN payloads included.
+
+## 2026-12-21 — Phase 0 and Phase 1 session on the VM (orchestrator plus parallel subagents)
+
+**Plan:** tasks/PHASE0_1.md. Phase 0 items 0.1–0.5 ran as parallel subagents; the orchestrator
+integrates, commits, pushes and runs ARM experiments.
+
+**Infrastructure:**
+- Added ProofLib (`prooflib-arm64`) as a path dependency. Build: 10 min 20 s, 5.6 GB peak.
+- The axiom audit moved to a build-time module (`ci/AxiomAuditBuild.lean`), because standalone
+  `importModules` cannot resolve `ProofLib.*`, which is split across two packages. Checked to fail on an
+  injected `sorry`.
+- CI Lean job: still green with ProofLib built inside it.
+
+**Per-item cost** (wall-clock, attempts, approximate tokens):
+
+| Item | Wall | Attempts | Tokens | Peak RSS | Notes |
+|---|---|---|---|---|---|
+| 0.1 novelty | 1.5 h | – | 0.17 M | – | S1 does not fire; claim narrowed |
+| 0.2 wheel recon | 1 h | – | 0.24 M | 0.85 GB | 1673 distinct instruction words run through `decode`/`execInstPure` |
+| 0.3 rounding bridge | 0.5 h | ~40 builds | 0.35 M | 3.8 GB | FloatLib does not build wholesale on 4.36; not needed |
+| 0.4a T1 `add` | 3 min | 3 | 10 k | 2.3 GB | |
+| 0.4b T1 `sum`, all n | 5 min | 9 | 35 k | 2.3 GB | |
+| 0.4c repair, unroll2 | 4.5 min | ~18 | 45 k | 2.4 GB | |
+| 0.4c repair, `-mcpu=neoverse-n2` | 6.7 min | ~16 | 70 k | 2.4 GB | negative-offset workaround |
+| 0.5 L1 model and conformance | 0.9 h | model 1, generator 3 | 0.23 M | 1.4 GB | hardware: 0 mismatches |
+| 1.3 generic T2 (started early) | 0.25 h | 3 + 3 | 0.12 M | 4.9 GB (19.8 GB on a failed `decide`) | |
+
+**What failed and why:**
+- `decide +kernel` on a ∀ over a list hit the kernel deterministic timeout at 19.8 GB; replaced by a
+  case split.
+- ProofLib's stepper leaves `x + ofNat(2^64 − 8)` un-normalised; worked around with buffer splitting.
+- A pip fallback in the conformance script installed torch into `~/.local` on the VM. It was
+  uninstalled, and the fallback now runs only when `$CI` is set.
+- FloatLib does not build on 4.36 because of Batteries/Mathlib API drift.
+
+
 ## 2026-12-20/21 — planning and week-0 setup
 
 - Plan: read PLAN.md; two review rounds with Fable and Astra (`reports/reviews/`); revised plan in
