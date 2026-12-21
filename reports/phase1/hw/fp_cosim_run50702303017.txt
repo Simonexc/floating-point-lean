@@ -1,0 +1,8 @@
+[00:40:12] host aarch64, 4 cpus, runner prefix '', cc gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16
+[00:40:12] FPCR = 0 and SVE VL = 128 bits confirmed by hw
+[00:40:17] fadd_s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 5s
+[00:40:23] fadd_4s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 6s
+[00:40:28] fadda_s: 10000000 cases (30000 directed), 100 chunks, 0 failing chunks, 5s
+[00:40:33] faddp_s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 5s
+[00:40:33] RESULT: PASS, 0 mismatching chunks
