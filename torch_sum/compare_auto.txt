@@ -1,0 +1,2 @@
+cases 1045293 mismatches 0 malformed 0 length-ok True
+  classes: non-nan 0, nan-sign 0, nan-quiet 0, nan-payload 0
