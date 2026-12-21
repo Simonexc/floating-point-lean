@@ -3,6 +3,57 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## Phase 1 summary (2026-12-21): stopped at Checkpoint 1, awaiting the owner
+
+Report: `reports/phase1.md`, with decisions requested in §7.
+
+Proved (all statements PROPOSED):
+- **Bridge:** scalar `FADD`, vector `FADD .4S` (per lane) and `FADDA` (left fold) against real RNE
+  rounding.
+- **Trusted ISA extension (T-3)** for the two forms AlphaProof rejects, proved conservative over
+  AlphaProof.
+- **Generic T2:** tree depth and γ form, with gradual underflow.
+- **Walking skeleton, binary → ℝ, all n:** stated in AlphaProof's trusted `subroutine_ok`.
+- **All-n T1 of a NEON loop with vector `FADD`** over the extended semantics (review-requested spike).
+- **Flagship model-level contract** for all n: coverage, exact depth bound, accuracy, special values.
+- **Mutation:** 6 mutants, each killed by a Lean proof.
+
+Hardware (N2 runner), all with 0 mismatches:
+- FP cosim: 4·10^7 cases.
+- Data-path cosim: 2.1·10^7 cases, including the SVE128 tail loop.
+- L1 conformance at `level_power = 5`: 16 cases, 4.6·10^8 elements.
+
+Open: the flagship binary T1 (`VisT1`, Phase 2+). See `reports/phase1.md` §6.
+
+## 2026-12-21 — Phase 1 work (continuation of the VM session)
+
+**Plan:** tasks/PHASE0_1.md §5. Items ran as parallel subagents; the orchestrator integrated,
+committed and ran the ARM experiments. After the Phase 0 Fable review, I added:
+- a vector-`FADD` T1 spike;
+- data-path cosim;
+- trusted-form statements;
+- `level_power = 5` conformance.
+
+**Per-item cost:**
+
+| Item | Wall | Attempts | Tokens | Peak RSS | Notes |
+|---|---|---|---|---|---|
+| ISA extension and FP cosim | 1.3 h | 7 Lean, 4 C | 0.3 M | 9.8 GB | a monolithic `decide` over 32,768 encodings timed out at 26 GB; split by Rd |
+| Data-path cosim | ~1 h | – | 0.3 M | 0.9 GB | added a 5 s alarm after a hanging mutant |
+| Generic T2 | 0.25 h | 6 | 0.12 M | 4.9 GB | |
+| Walking skeleton and mutants | 0.35 h | ~35 | 0.3 M | 4.7 GB | went beyond the brief: trusted `subroutine_ok` form via ProofLib adequacy |
+| Flagship contract | 2.5 h | ~21 | 0.25 M | 4.7 GB | `maxRecDepth` quirk with `ovfThreshold32`; fixed with `local irreducible` |
+| `vsum` spike (T1 over `StepExt`) | 1.7 h | ~145 | ~0.7 M | 2.4 GB | route (b), ProofLib generic over `StepExt`, judged not viable; route (a), segment-and-glue, works |
+| Vector bridge corollaries (orchestrator) | 0.3 h | ~8 | – | 4 GB | `rw` on a let-bound statement hit max recursion; restated with explicit equations |
+
+**What failed and why:**
+- ProofLib's stepper cannot be reused over `StepExt` directly, because `ExecAt` appears in negative
+  position in `Reaches`.
+- Large `decide +kernel` proofs blow memory, so they are split.
+- **Finding:** clang and GCC commute some floating-point additions. A source-order model is wrong for
+  NaN payloads. Hardware confirms this for torch: 263 of 1,045,293 cases.
+
+
 ## Phase 0 summary (2026-12-21): **GO**, continued to Phase 1 automatically
 
 Report: `reports/phase0.md`. All of G1–G4 hold; no stop rule fired.
