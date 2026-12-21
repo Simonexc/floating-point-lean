@@ -2,7 +2,6 @@
 # Installs the pinned torch wheel ONCE, into a fresh virtual environment, before any probe or gate
 # (round-3 item B9). The wheel is fetched by URL with its sha256 (pip refuses a file with another
 # hash); its dependencies come from the package index. Usage: ci/arm/install_torch.sh VENV_DIR
-# PLANT (round-4 self-test): this comment is not recorded.
 # Prints the venv's bin directory; callers put it first on PATH.
 set -euo pipefail
 venv=${1:?venv dir}
