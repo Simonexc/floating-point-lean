@@ -55,7 +55,7 @@ jobs:
         run: ci/audit_fixtures/run.sh
       - name: AArch64 disassembler for the trap scan fixtures
         if: ${{ !cancelled() }}
-        run: sudo apt-get install -y -q binutils-aarch64-linux-gnu
+        run: sudo apt-get update -q && sudo apt-get install -y -q binutils-aarch64-linux-gnu
       - name: Comparison-gate fixtures (scalar exact compare, trap scan, lint, model deps, types; each must fail)
         if: ${{ !cancelled() }}
         run: ci/gate_fixtures/run.sh
