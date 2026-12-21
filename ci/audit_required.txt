@@ -1,0 +1,18 @@
+# Headline theorems that must exist (as theorems) in the audited environment.
+FPLean.Bridge.fadd32_R1_holds
+FPLean.Bridge.fadd32_relError_holds
+FPLean.Bridge.fadd32_special_holds
+FPLean.Bridge.faddV4S_R1_holds
+FPLean.Bridge.fadda_fold_holds
+FPLean.Lemmas.higham_gamma_bound_holds
+FPLean.Trusted.stepExt_iff_step
+FPLean.Trusted.base_step_not_running
+FPLean.Spikes.Add.add_T1
+FPLean.Spikes.Sum.sum_T1
+FPLean.Spikes.SumUnroll2.sumUnroll2_T1
+FPLean.Spikes.SumN2.sumN2_T1
+FPLean.Spikes.VSum.vsum_T1
+FPLean.Skeleton.sum_T1_trusted
+FPLean.Skeleton.skeleton_sum_trusted
+FPLean.Skeleton.skeleton_trusted_nonvacuous
+FPLean.TorchSum.modelContract_neonWheel_holds

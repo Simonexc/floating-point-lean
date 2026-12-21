@@ -42,6 +42,11 @@ srcDir = "tests/fp_cosim"
 root = "CosimExt"
 
 [[lean_lib]]
+name = "AxiomAuditLib"
+srcDir = "ci"
+roots = ["AxiomAuditLib"]
+
+[[lean_lib]]
 name = "AxiomAuditBuild"
 srcDir = "ci"
 roots = ["AxiomAuditBuild"]
