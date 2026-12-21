@@ -11,7 +11,7 @@
 set -euo pipefail
 out=$1; seed=${2:-20261221}; scale=${3:-1.0}
 here=$(cd "$(dirname "$0")/../.." && pwd)
-dir="$out/torch_sum"; mkdir -p "$dir"
+dir="$out/torch_sum${GEN_TAG:-}"; mkdir -p "$dir"
 work=$(mktemp -d)
 log() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$dir/summary.txt"; }
 
@@ -22,7 +22,7 @@ pipi || { [ -n "${CI:-}" ] && pipi --break-system-packages; }
 python3 -c "import torch; print(torch.__version__, torch.version.git_version)" | tee -a "$dir/summary.txt"
 
 t0=$(date +%s)
-python3 "$here/tests/conformance/gen_sum_cases.py" --seed "$seed" --scale "$scale" > "$work/cases.txt"
+python3 "$here/tests/conformance/gen_sum_cases.py" --seed "$seed" --scale "$scale" ${GEN_EXTRA:-} > "$work/cases.txt"
 (cd "$work" && sha256sum cases.txt) | tee "$dir/cases.sha256"
 log "generated $(wc -l < "$work/cases.txt") cases, $(stat -c %s "$work/cases.txt") bytes in $(( $(date +%s) - t0 ))s"
 

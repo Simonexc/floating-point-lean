@@ -211,10 +211,25 @@ def main():
     ap.add_argument("--seed", type=int, default=20261221)
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--no-huge", action="store_true")
+    ap.add_argument("--lp5-only", action="store_true",
+                    help="emit only set G: 16 cases just above the level_power 4 -> 5 change (n >= 2^24 + 32)")
     a = ap.parse_args()
     out = sys.stdout
     w = out.write
     root = SplitMix64(a.seed)
+    if a.lp5_only:
+        # G: level_power = 5 (m = n/32 >= 2^19 + 1), various m and tails, value kinds incl. specials.
+        r = SplitMix64(root.next())
+        base = 1 << 24
+        ns = [base + 32, base + 33, base + 63, base + 32 * 2 + 5, base + 32 * 31 + 7, base + 32 * 32,
+              base + 32 * 1000 + 17, base + 32 * 4096 + 3, base + 32 * 32768 + 31, base + 32 * 65536,
+              base + 32 * 123457 + 9, 2 * base - 1, 2 * base, 2 * base + 32 * 77 + 11,
+              base + 32 * 5 + 1, base + 32 * 3 + 30]
+        kinds = ["wide", "mix", "spec", "canc"]
+        for i, n in enumerate(ns):
+            kind = kinds[i % len(kinds)]
+            emit(w, "G." + kind, gen(kind, r, n))
+        return
 
     def sub_rng():
         return SplitMix64(root.next())
