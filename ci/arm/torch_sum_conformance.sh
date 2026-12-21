@@ -8,6 +8,12 @@
 #   torch_sum_<cap>.txt.gz       one 8-hex-digit result per case, gzip -n
 #   torch_sum_<cap>.txt.gz.sha256, torch_sum_<cap>.meta (torch version, git version, capability)
 #   summary.txt                  counts, timings, and whether the two runs agree
+#   compare_<cap>.txt            tests/conformance/compare_sum.py against the Lean model
+# **Gate:** with the default corpus (no GEN_EXTRA), the case file must have the sha256 recorded in
+# tests/conformance/model_digests.txt, and each torch run must equal the committed Lean model output
+# tests/conformance/model_neonWheel.txt.gz bit for bit (compare_sum.py: any mismatch, malformed line
+# or length difference fails). Exit status 0 iff all of that holds.
+# The runner's CPU (lscpu "Model name") is recorded in summary.txt.
 set -euo pipefail
 out=$1; seed=${2:-20261221}; scale=${3:-1.0}
 here=$(cd "$(dirname "$0")/../.." && pwd)
@@ -15,7 +21,7 @@ dir="$out/torch_sum${GEN_TAG:-}"; mkdir -p "$dir"
 work=$(mktemp -d)
 log() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$dir/summary.txt"; }
 
-log "seed $seed scale $scale host $(uname -m) python $(python3 --version 2>&1)"
+log "seed $seed scale $scale host $(uname -m) cpu '$(lscpu | sed -n 's/^Model name: *//p' | head -1)' python $(python3 --version 2>&1)"
 pipi() { python3 -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu "$@" torch==2.16.0; }
 # On the CI runner only, fall back to overriding PEP 668 (the runner is thrown away afterwards).
 pipi || { [ -n "${CI:-}" ] && pipi --break-system-packages; }
@@ -47,5 +53,23 @@ if [ $rc = 0 ]; then
     log "auto and default results DIFFER in $(paste -d' ' "$work/torch_sum_auto.txt" "$work/torch_sum_default.txt" | awk '$1!=$2' | wc -l) cases"
   fi
 fi
+if [ $rc = 0 ] && [ -z "${GEN_EXTRA:-}" ] && [ "$seed $scale" = "20261221 1.0" ]; then
+  d="$here/tests/conformance/model_digests.txt"
+  if [ "$(cut -c1-64 "$dir/cases.sha256")" != "$(sed -n 's/^cases-sha256 //p' "$d")" ]; then
+    log "FAIL: case file sha256 differs from $d"; rc=1
+  fi
+  for name in auto default; do
+    if python3 "$here/tests/conformance/compare_sum.py" "$work/cases.txt" \
+         "$here/tests/conformance/model_neonWheel.txt.gz" "$work/torch_sum_$name.txt" \
+         > "$dir/compare_$name.txt" 2>&1; then
+      log "$name vs Lean model (neonWheel): $(grep '^cases' "$dir/compare_$name.txt")"
+    else
+      log "FAIL: $name vs Lean model (neonWheel): $(grep '^cases' "$dir/compare_$name.txt")"; rc=1
+    fi
+  done
+elif [ $rc = 0 ]; then
+  log "non-default corpus: no committed Lean expectations, compare offline (compare_sum.py)"
+fi
 rm -rf "$work"
+log "RESULT: $([ $rc = 0 ] && echo PASS || echo FAIL)"
 exit $rc

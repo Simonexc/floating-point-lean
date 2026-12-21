@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define GEN_VERSION 1
+#define GEN_VERSION 2
 
 // Special binary32 classes: signed zeros, min/max subnormal, min normal, +-1, ties around 1 and
 // 2^24, odd/even significands, max finite and neighbours, infinities, quiet and signalling NaNs
@@ -142,7 +142,11 @@ static void gen_case(int form, uint64_t seed, uint64_t i, uint32_t v[13]) {
         break;
       }
       case 2: {                                                    // fadda s0, p1, s0, z1.s
+        // Directed: the pair (accumulator, element) is the FIRST addition FADDA performs. The element
+        // goes into the first active lane of predicate pattern T[t] (bits 0, 4, 8, 12); for patterns
+        // with no active lane it goes into lane (q + t) % 4 (FADDA then returns the accumulator).
         uint64_t q = i % NPAIRS, t = i / NPAIRS, pos = (q + t) % 4;
+        for (int l = 3; l >= 0; l--) if (T[t] >> (4 * l) & 1) pos = (uint64_t)l;
         v[0] = D[q / ND];
         for (int l = 0; l < 4; l++) v[4 + l] = D[(q + 7 * (uint64_t)l + 3 * t) % ND];
         v[4 + pos] = D[q % ND];

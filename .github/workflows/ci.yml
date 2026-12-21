@@ -4,7 +4,10 @@ name: ci
 #  - build all Lean code on the pinned toolchain,
 #  - pass the strict axiom allowlist audit and the source lint,
 #  - keep the committed model expectations in sync with the trusted model,
-#  - agree bit-for-bit (result and FPSR flags) with real AArch64 hardware on the cosim cases.
+#  - pass the audit fixtures (each must fail) and the statement-hash check,
+#  - keep the committed hardware expectations bound to the current Lean models,
+#  - agree bit-for-bit with real AArch64 hardware on the cosim cases, the data-path programs and the
+#    torch.sum conformance corpus (ci/arm_experiments.sh; any mismatch fails the job).
 
 on:
   push:
@@ -32,16 +35,32 @@ jobs:
         timeout-minutes: 150
         run: lake build
       - name: Axiom audit (allowlist, rerun every time)
+        if: ${{ !cancelled() }}   # every gate reports, even after another gate failed
+        shell: bash
         run: |
           rm -rf .lake/build/lib/lean/AxiomAuditBuild* .lake/build/ir/AxiomAuditBuild*
           lake build AxiomAuditBuild 2>&1 | tee /tmp/audit.log
           grep -q "axiom audit: .* 0 violations" /tmp/audit.log
+      - name: Axiom audit fixtures (each must fail the audit)
+        if: ${{ !cancelled() }}
+        run: ci/audit_fixtures/run.sh
       - name: Lint
+        if: ${{ !cancelled() }}
         run: ci/lint.sh
+      - name: Statement files unchanged unless recorded (ci/statements.sha256)
+        if: ${{ !cancelled() }}
+        run: ci/check_statements.sh
       - name: Model expectations are up to date
+        if: ${{ !cancelled() }}
         run: |
           lake exe cosim_model < tests/fp_cosim/cases_fadd32.txt > tests/fp_cosim/expected_fadd32.txt
           git diff --exit-code tests/fp_cosim/expected_fadd32.txt
+      - name: Hardware expectations bound to the current Lean models (hash + regenerated sample)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          lake build fp_cosim_model prog_cosim_model torchsum_model
+          ci/check_model_binding.sh
 
   arm-cosim:
     runs-on: ubuntu-24.04-arm
@@ -66,13 +85,10 @@ jobs:
         run: |
           python3 -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
           python3 -c "import torch; print(torch.__version__); print(torch.version.git_version); print(torch.backends.cpu.get_cpu_capability()); print(torch.__config__.show())" | tee ci-out/torch_probe.txt
-      - name: ARM experiments hook (ci/arm_experiments.sh, if present)
+      - name: ARM gates (ci/arm_experiments.sh; fails the job on any mismatch)
         if: always()
-        continue-on-error: true
-        run: |
-          if [ -x ci/arm_experiments.sh ]; then
-            timeout 150m ci/arm_experiments.sh ci-out 2>&1 | tee ci-out/arm_experiments.log
-          fi
+        shell: bash
+        run: timeout 150m ci/arm_experiments.sh ci-out 2>&1 | tee ci-out/arm_experiments.log
       - name: Publish ci-out/ to branch ci-results/run-<id>-<attempt>
         if: always()
         run: |

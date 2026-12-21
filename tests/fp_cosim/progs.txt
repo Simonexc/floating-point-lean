@@ -7,29 +7,35 @@
 # (vis_float_SVE128 / vis_float_DEFAULT, libtorch_cpu.so 2.16.0), otherwise from GNU as.
 #
 # dup:   mov s1, v0.s[1]; mov s2, v0.s[2]; mov s3, v0.s[0]; mov s0, v0.s[3]
-dup 1000000 - 5e0c0401 5e140402 5e040403 5e1c0400
+dup 10000000 - 5e0c0401 5e140402 5e040403 5e1c0400
 # ldpq:  ldp q0, q1, [x0]; ldp q2, q3, [x0, #0x40]
-ldpq 1000000 x0 ad400400 ad420c02
+ldpq 10000000 x0 ad400400 ad420c02
 # ldurq: ldur q0, [x1, #-0x60]; ldur q1, [x1, #-0x50]; ldur q2, [x1, #-0x20]; ldur q3, [x1, #-0x10]
-ldurq 1000000 x1 3cda0020 3cdb0021 3cde0022 3cdf0023
+ldurq 10000000 x1 3cda0020 3cdb0021 3cde0022 3cdf0023
 # ldrq:  ldr q3, [x2, #0x10]; ldr q2, [x2]
-ldrq 1000000 x2 3dc00443 3dc00042
+ldrq 10000000 x2 3dc00443 3dc00042
 # spq:   stp q0, q1, [sp, #0x20]; stp q2, q3, [sp, #0x40]; ldp q3, q2, [sp, #0x20]; ldp q1, q0, [sp, #0x40]
-spq 1000000 sp ad0107e0 ad020fe2 ad410be3 ad4203e1
+spq 10000000 sp ad0107e0 ad020fe2 ad410be3 ad4203e1
 # scal:  ldr s2, [x2], #4; ldr s3, [x3]; str s0, [x1]; stp q0, q1, [x4, #0x10]
-scal 1000000 x1,x2,x3,x4 bc404442 bd400063 bd000020 ad008480
+scal 10000000 x1,x2,x3,x4 bc404442 bd400063 bd000020 ad008480
 # movi:  mov v3.16b, v1.16b; movi v0.2s, #0; movi v1.4s, #0; movi v2.2d, #0
-movi 1000000 - 4ea11c23 0f000400 4f000401 6f00e402
+movi 10000000 - 4ea11c23 0f000400 4f000401 6f00e402
 # wl:    whilelo p0.s, x0, x5           (P0 and NZCV)
-wl 1000000 - 25a51c00
+wl 10000000 - 25a51c00
 # wlz:   whilelo p0.s, xzr, x5
-wlz 1000000 - 25a51fe0
+wlz 10000000 - 25a51fe0
 # ptrue: ptrue p0.s; ptrue p1.b, vl32  (VL = 128: vl32 gives all-false)
-ptrue 100000 - 2598e3e0 2518e141
+ptrue 10000000 - 2598e3e0 2518e141
 # ld1w:  ld1w {z3.s}, p0/z, [x6, x0, lsl #2]
-ld1w 1000000 x6 a54040c3
+ld1w 10000000 x6 a54040c3
 # tail:  the SVE128 tail loop of vectorized_inner_sum (0x33dc794..0x33dc7b8), x5 = n, x6 = data:
 #        mov x0, #0; whilelo p0.s, xzr, x5; nop;
 #        L: ld1w {z3.s}, p0/z, [x6, x0, lsl #2]; add x0, x0, #4; fadda s2, p0, s2, z3.s;
 #           whilelo p0.s, x0, x5; b.ne L
 tail 10000000 x6 d2800000 25a51fe0 d503201f a54040c3 91001000 65982062 25a51c00 54ffff81
+# spdx:  stp d0, d1, [sp, #0x30]; str x1, [sp, #0x20]; ldp d2, d3, [sp, #0x30]; ldr x2, [sp, #0x20];
+#        stp d2, d0, [sp, #0x40]   (the forms of the binary's d8-d15 saves and x spills, on d0-d3/x1-x2)
+spdx 10000000 sp 6d0307e0 f90013e1 6d430fe2 f94013e2 6d0403e2
+# intops: csel x7, x7, x3, lt; asr x6, x7, #5; asr x5, x5, #2; sbfx x0, x0, #2, #30; clz x4, x5;
+#         tst x1, x6   (the integer forms of the binary's entry code, on x0-x7; NZCV random on entry)
+intops 10000000 - 9a83b0e7 9345fce6 9342fca5 93427c00 dac010a4 ea06003f

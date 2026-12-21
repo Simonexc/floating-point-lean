@@ -14,7 +14,7 @@
 #include "gen.c"
 #undef main
 
-#define PGEN_VERSION 1
+#define PGEN_VERSION 2
 
 typedef struct {
   uint32_t v[16];
@@ -81,7 +81,7 @@ static void gen_pcase(const char *name, uint64_t seed, uint64_t i, pcase *c) {
   if (!strcmp(name, "ldpq")) c->x[0] = off(&s, 0, 0x20);
   else if (!strcmp(name, "ldurq")) c->x[1] = off(&s, 0x60, 0x80);
   else if (!strcmp(name, "ldrq")) c->x[2] = off(&s, 0, 0x60);
-  else if (!strcmp(name, "spq")) c->sp = 16 * below(&s, 3);
+  else if (!strcmp(name, "spq") || !strcmp(name, "spdx")) c->sp = 16 * below(&s, 3);
   else if (!strcmp(name, "scal")) {
     c->x[1] = off(&s, 0, 124); c->x[2] = off(&s, 0, 124); c->x[3] = off(&s, 0, 124);
     c->x[4] = off(&s, 0, 0x50);

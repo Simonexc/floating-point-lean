@@ -30,6 +30,7 @@ done | xargs -P "$jobs" -n 3 bash -c 'one "$0" "$1" "$2"'
 {
   echo "# Program cosim digests (tests/fp_cosim/README.md). pgen version $("$work/pgen" --version)," \
        "seed $FP_COSIM_SEED, chunk $FP_COSIM_CHUNK, progs.txt sha256 $(sha256sum < "$here/progs.txt" | cut -c1-64)."
+  echo "# model-hash $(python3 "$root/ci/model_hash.py" ProgCosim tests/fp_cosim/progs.txt) (ci/model_hash.py ProgCosim tests/fp_cosim/progs.txt)"
   echo "# name chunk sha256(case lines) sha256(model output lines)"
   echo "$progs" | while read -r name n; do
     for ((c = 0; c < (n + FP_COSIM_CHUNK - 1) / FP_COSIM_CHUNK; c++)); do cat "$work/$name.$c.dig"; done

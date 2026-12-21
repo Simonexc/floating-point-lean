@@ -24,7 +24,9 @@ Two harnesses live here.
     normal, ±1, ties at 1 + 2^-24 and 2^24 + 1, odd/even significands, ±max finite, the overflow tie
     edge 2^104, ±inf, qNaN/sNaN with distinct payloads). `fadd_4s` places every pair in every lane;
     `fadda_s` crosses accumulator × element pairs with 12 predicate patterns (all-true, all-false,
-    whilelo prefixes, sparse, non-element bits set).
+    whilelo prefixes, sparse, non-element bits set); since gen version 2 the element is placed in the
+    pattern's first active lane, so each pair is the first addition FADDA performs (version 1 placed it
+    in lane `(q + t) mod 4`, which could be inactive or preceded by other active lanes).
   - Then seeded random (splitmix64): uniform bits, special values, subnormal and near-overflow
     exponents, close exponents (cancellation), half-ulp offsets (ties), short significands; random
     predicates (arbitrary bits, whilelo prefixes, all-true, all-false) for `fadda_s`.
@@ -68,20 +70,22 @@ Each program is a short sequence of instruction words, taken verbatim from `vis_
 
 | program | forms | cases |
 |---|---|---|
-| `dup` | `mov s, v.s[i]`, i = 0..3, incl. `mov s0, v0.s[3]` | 10^6 |
-| `ldpq` | `ldp q, q, [x]`, `ldp q, q, [x, #0x40]` | 10^6 |
-| `ldurq` | `ldur q, [x, #-0x60/-0x50/-0x20/-0x10]` | 10^6 |
-| `ldrq` | `ldr q, [x]`, `ldr q, [x, #0x10]` | 10^6 |
-| `spq` | `stp q, q, [sp, #imm]`, `ldp q, q, [sp, #imm]` | 10^6 |
-| `scal` | `ldr s, [x], #4` (post-index), `ldr s, [x]`, `str s, [x]`, `stp q, q, [x, #0x10]` | 10^6 |
-| `movi` | `mov v.16b, v.16b` (ORR), `movi v.2s/4s/2d, #0` | 10^6 |
-| `wl` | `whilelo p0.s, x0, x5` (P0 and NZCV) | 10^6 |
-| `wlz` | `whilelo p0.s, xzr, x5` | 10^6 |
-| `ptrue` | `ptrue p0.s`, `ptrue p1.b, vl32` | 10^5 |
-| `ld1w` | `ld1w {z3.s}, p0/z, [x6, x0, lsl #2]` | 10^6 |
+| `dup` | `mov s, v.s[i]`, i = 0..3, incl. `mov s0, v0.s[3]` | 10^7 |
+| `ldpq` | `ldp q, q, [x]`, `ldp q, q, [x, #0x40]` | 10^7 |
+| `ldurq` | `ldur q, [x, #-0x60/-0x50/-0x20/-0x10]` | 10^7 |
+| `ldrq` | `ldr q, [x]`, `ldr q, [x, #0x10]` | 10^7 |
+| `spq` | `stp q, q, [sp, #imm]`, `ldp q, q, [sp, #imm]` | 10^7 |
+| `scal` | `ldr s, [x], #4` (post-index), `ldr s, [x]`, `str s, [x]`, `stp q, q, [x, #0x10]` | 10^7 |
+| `movi` | `mov v.16b, v.16b` (ORR), `movi v.2s/4s/2d, #0` | 10^7 |
+| `wl` | `whilelo p0.s, x0, x5` (P0 and NZCV) | 10^7 |
+| `wlz` | `whilelo p0.s, xzr, x5` | 10^7 |
+| `ptrue` | `ptrue p0.s`, `ptrue p1.b, vl32` | 10^7 |
+| `ld1w` | `ld1w {z3.s}, p0/z, [x6, x0, lsl #2]` | 10^7 |
 | `tail` | the SVE128 tail loop `mov x0,#0; whilelo; nop; L: ld1w; add; fadda; whilelo; b.ne L` | 10^7 |
+| `spdx` | `stp d, d, [sp, #imm]`, `ldp d, d, [sp, #imm]`, `str x, [sp, #imm]`, `ldr x, [sp, #imm]` (the forms of the binary's d8–d15 saves and x spills, on d0–d3 and x1–x2; from GNU as) | 10^7 |
+| `intops` | `csel x, x, x, lt`, `asr x, x, #imm`, `sbfx x, x, #2, #30`, `clz x, x`, `tst x, x` (the binary's entry-code integer forms, on x0–x7; from GNU as) | 10^7 |
 
-The state compared after the program: V0..V3 (full 128 bits), X0..X7, SP (for `spq`), P0, P1, NZCV,
+The state compared after the program: V0..V3 (full 128 bits), X0..X7, SP (for `spq`, `spdx`), P0, P1, NZCV,
 FPSR and the whole 128-byte buffer; or `fault`. The buffer ends exactly at a `PROT_NONE` guard page
 on hardware, and nothing else is mapped in the model, so loads whose inactive SVE lanes (or the
 unused tail of the last vector) lie beyond the buffer are checked not to fault, and loads of active
@@ -90,7 +94,10 @@ words; pointer registers get (mostly 4-aligned) in-range offsets; `whilelo` oper
 64-bit edge values (0..9, 2^31, 2^32, 2^63 ± 2, 2^64 − 6..2^64 − 1) — all pairs directed, then
 near-equal and random; `ld1w`: all 16 element masks at all 33 offsets, then tail-length prefixes,
 arbitrary predicate bits and index wrap-around (`x0 = 2^62 − m + i`); `tail`: every n = 0..32 with
-the data ending at the guard page or not, special values, then random FP chains.
+the data ending at the guard page or not, special values, then random FP chains. Note that `tail`
+takes n (x5) and the data pointer (x6) as **inputs**: the instructions that compute them in the
+binary are not part of the program, and only the directed half and about half of the random cases
+place the data at the guard page.
 
 ```sh
 tests/fp_cosim/prog_model_digests.sh       # model side (~5 min on 48 cores)

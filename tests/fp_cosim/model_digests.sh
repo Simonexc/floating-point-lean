@@ -31,6 +31,7 @@ for form in $FP_COSIM_FORMS; do for ((c = 0; c < nchunks; c++)); do echo "$form 
 {
   echo "# FP instruction cosim digests (tests/fp_cosim/README.md). gen version $("$work/gen" --version)," \
        "seed $FP_COSIM_SEED, $FP_COSIM_N cases per form, chunk $FP_COSIM_CHUNK."
+  echo "# model-hash $(python3 "$root/ci/model_hash.py" CosimExt) (ci/model_hash.py CosimExt)"
   echo "# form chunk sha256(case lines) sha256(model output lines)"
   for form in $FP_COSIM_FORMS; do for ((c = 0; c < nchunks; c++)); do cat "$work/$form.$c.dig"; done; done
 } > "$here/digests.txt"
