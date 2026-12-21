@@ -123,3 +123,4 @@ def main (args : List String) : IO UInt32 := do
     | some p => loop p (← IO.getStdin) (← IO.getStdout); return 0
     | none => IO.eprintln s!"program {name} not found"; return 2
   | _ => IO.eprintln "usage: prog_cosim_model PROGS_TXT NAME < cases"; return 2
+-- planted change (gate self-test; reverted in the next commit)

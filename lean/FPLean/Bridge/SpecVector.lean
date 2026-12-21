@@ -51,3 +51,4 @@ def Fadda_Fold : Prop :=
         (fun acc k => (fadd32 acc (Sve.getZElem (s.readZReg zm) k 32)).1) (s.readVReg32 vdn)
 
 end FPLean.Bridge
+-- planted change (gate self-test; reverted in the next commit)
