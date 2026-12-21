@@ -1,0 +1,6 @@
+[00:19:03] seed 20261221 scale 1.0 host aarch64 python Python 3.12.3
+2.16.0+cpu 3136e671b6655d0fc6b0ac390914ce030fdb473c
+[00:20:43] generated 1045293 cases, 1287061630 bytes in 99s
+[00:20:49] auto: torch 2.16.0+cpu git 3136e671b6655d0fc6b0ac390914ce030fdb473c capability SVE128 threads 1 byteorder little, 1045293 results in 6s
+[00:20:49] default: torch 2.16.0+cpu git 3136e671b6655d0fc6b0ac390914ce030fdb473c capability DEFAULT threads 1 byteorder little, 1045293 results in 6s
+[00:20:49] auto and default results are identical
