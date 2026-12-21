@@ -1,0 +1,888 @@
+{
+ "torch_version": "2.16.0+cpu",
+ "git_version": "3136e671b6655d0fc6b0ac390914ce030fdb473c",
+ "python": "3.12.3",
+ "machine": "aarch64",
+ "num_threads": 4,
+ "capability_in_parent": "SVE128",
+ "sve_default_vector_length_bytes": "16",
+ "cpuinfo": [
+  "CPU implementer\t: 0x41",
+  "CPU part\t: 0xd49",
+  "Features\t: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16"
+ ],
+ "runs": {
+  "unset": {
+   "env_ATEN_CPU_CAPABILITY": null,
+   "capability": "SVE128",
+   "num_threads_default": 4,
+   "fz": {
+    "fpcr_after_import": 0,
+    "before_mul1": "000116c2",
+    "before_sum_sub_x64": "00000040",
+    "before_sum_sub_x3": "00000003",
+    "before_fpcr": 0,
+    "set_flush_denormal_true_returned": true,
+    "fz_on_mul1": "00000000",
+    "fz_on_sum_sub_x64": "00000000",
+    "fz_on_sum_sub_x3": "00000000",
+    "fz_on_fpcr": 16777216,
+    "set_flush_denormal_false_returned": true,
+    "after_off_mul1": "000116c2",
+    "after_off_sum_sub_x64": "00000040",
+    "after_off_sum_sub_x3": "00000003",
+    "after_off_fpcr": 0
+   },
+   "py_model_variant": "neon",
+   "sums": {
+    "astra8": {
+     "n": 8,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra8_rev": {
+     "n": 8,
+     "sum_1thread": "3f800000",
+     "sum_default_threads": "3f800000",
+     "py_model": "3f800000",
+     "model_match_1thread": true
+    },
+    "n1": {
+     "n": 1,
+     "sum_1thread": "3fc00000",
+     "sum_default_threads": "3fc00000",
+     "py_model": "3fc00000",
+     "model_match_1thread": true
+    },
+    "n3": {
+     "n": 3,
+     "sum_1thread": "4b800000",
+     "sum_default_threads": "4b800000",
+     "py_model": "4b800000",
+     "model_match_1thread": true
+    },
+    "n4_tie": {
+     "n": 4,
+     "sum_1thread": "4b800000",
+     "sum_default_threads": "4b800000",
+     "py_model": "4b800000",
+     "model_match_1thread": true
+    },
+    "astra16": {
+     "n": 16,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra32": {
+     "n": 32,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra40": {
+     "n": 40,
+     "sum_1thread": "41000000",
+     "sum_default_threads": "41000000",
+     "py_model": "41000000",
+     "model_match_1thread": true
+    },
+    "astra100": {
+     "n": 100,
+     "sum_1thread": "4b800008",
+     "sum_default_threads": "4b800008",
+     "py_model": "4b800008",
+     "model_match_1thread": true
+    },
+    "tail7_n39": {
+     "n": 39,
+     "sum_1thread": "4b800012",
+     "sum_default_threads": "4b800012",
+     "py_model": "4b800012",
+     "model_match_1thread": true
+    },
+    "ones_513": {
+     "n": 513,
+     "sum_1thread": "44004000",
+     "sum_default_threads": "44004000",
+     "py_model": "44004000",
+     "model_match_1thread": true
+    },
+    "signed_zero_neg": {
+     "n": 9,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "rand_5": {
+     "n": 5,
+     "sum_1thread": "cd079ed5",
+     "sum_default_threads": "cd079ed5",
+     "py_model": "cd079ed5",
+     "model_match_1thread": true
+    },
+    "rand_33": {
+     "n": 33,
+     "sum_1thread": "ccc3f9f7",
+     "sum_default_threads": "ccc3f9f7",
+     "py_model": "ccc3f9f7",
+     "model_match_1thread": true
+    },
+    "rand_95": {
+     "n": 95,
+     "sum_1thread": "ce27d500",
+     "sum_default_threads": "ce27d500",
+     "py_model": "ce27d500",
+     "model_match_1thread": true
+    },
+    "rand_96": {
+     "n": 96,
+     "sum_1thread": "4d956a48",
+     "sum_default_threads": "4d956a48",
+     "py_model": "4d956a48",
+     "model_match_1thread": true
+    },
+    "rand_97": {
+     "n": 97,
+     "sum_1thread": "ce0eb14f",
+     "sum_default_threads": "ce0eb14f",
+     "py_model": "ce0eb14f",
+     "model_match_1thread": true
+    },
+    "rand_127": {
+     "n": 127,
+     "sum_1thread": "4d353c52",
+     "sum_default_threads": "4d353c52",
+     "py_model": "4d353c52",
+     "model_match_1thread": true
+    },
+    "rand_512": {
+     "n": 512,
+     "sum_1thread": "cf186364",
+     "sum_default_threads": "cf186364",
+     "py_model": "cf186364",
+     "model_match_1thread": true
+    },
+    "rand_513": {
+     "n": 513,
+     "sum_1thread": "4f5892ec",
+     "sum_default_threads": "4f5892ec",
+     "py_model": "4f5892ec",
+     "model_match_1thread": true
+    },
+    "rand_1000": {
+     "n": 1000,
+     "sum_1thread": "cf772e4a",
+     "sum_default_threads": "cf772e4a",
+     "py_model": "cf772e4a",
+     "model_match_1thread": true
+    },
+    "rand_4096": {
+     "n": 4096,
+     "sum_1thread": "4ed2830f",
+     "sum_default_threads": "4ed2830f",
+     "py_model": "4ed2830f",
+     "model_match_1thread": true
+    },
+    "rand_519": {
+     "n": 519,
+     "sum_1thread": "cd576924",
+     "sum_default_threads": "cd576924",
+     "py_model": "cd576924",
+     "model_match_1thread": true
+    },
+    "rand_32767": {
+     "n": 32767,
+     "sum_1thread": "4f46889f",
+     "sum_default_threads": "4f46889f",
+     "py_model": "4f46889f",
+     "model_match_1thread": true
+    },
+    "rand_65545": {
+     "n": 65545,
+     "sum_1thread": "d01175b7",
+     "sum_default_threads": "d01175b7",
+     "py_model": "d01175b7",
+     "model_match_1thread": true
+    },
+    "rand_200003": {
+     "n": 200003,
+     "sum_1thread": "d16e66b5",
+     "sum_default_threads": "d16e66b6",
+     "py_model": "d16e66b5",
+     "model_match_1thread": true
+    },
+    "mixed_mag_4099": {
+     "n": 4099,
+     "sum_1thread": "4cbec030",
+     "sum_default_threads": "4cbec030",
+     "py_model": "4cbec030",
+     "model_match_1thread": true
+    }
+   },
+   "stderr_tail": "/home/runner/.local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)\n  cpu = _conversion_method_template(device=torch.device(\"cpu\"))\n",
+   "returncode": 0
+  },
+  "default": {
+   "env_ATEN_CPU_CAPABILITY": "default",
+   "capability": "DEFAULT",
+   "num_threads_default": 4,
+   "fz": {
+    "fpcr_after_import": 0,
+    "before_mul1": "000116c2",
+    "before_sum_sub_x64": "00000040",
+    "before_sum_sub_x3": "00000003",
+    "before_fpcr": 0,
+    "set_flush_denormal_true_returned": true,
+    "fz_on_mul1": "00000000",
+    "fz_on_sum_sub_x64": "00000000",
+    "fz_on_sum_sub_x3": "00000000",
+    "fz_on_fpcr": 16777216,
+    "set_flush_denormal_false_returned": true,
+    "after_off_mul1": "000116c2",
+    "after_off_sum_sub_x64": "00000040",
+    "after_off_sum_sub_x3": "00000003",
+    "after_off_fpcr": 0
+   },
+   "py_model_variant": "neon",
+   "sums": {
+    "astra8": {
+     "n": 8,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra8_rev": {
+     "n": 8,
+     "sum_1thread": "3f800000",
+     "sum_default_threads": "3f800000",
+     "py_model": "3f800000",
+     "model_match_1thread": true
+    },
+    "n1": {
+     "n": 1,
+     "sum_1thread": "3fc00000",
+     "sum_default_threads": "3fc00000",
+     "py_model": "3fc00000",
+     "model_match_1thread": true
+    },
+    "n3": {
+     "n": 3,
+     "sum_1thread": "4b800000",
+     "sum_default_threads": "4b800000",
+     "py_model": "4b800000",
+     "model_match_1thread": true
+    },
+    "n4_tie": {
+     "n": 4,
+     "sum_1thread": "4b800000",
+     "sum_default_threads": "4b800000",
+     "py_model": "4b800000",
+     "model_match_1thread": true
+    },
+    "astra16": {
+     "n": 16,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra32": {
+     "n": 32,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra40": {
+     "n": 40,
+     "sum_1thread": "41000000",
+     "sum_default_threads": "41000000",
+     "py_model": "41000000",
+     "model_match_1thread": true
+    },
+    "astra100": {
+     "n": 100,
+     "sum_1thread": "4b800008",
+     "sum_default_threads": "4b800008",
+     "py_model": "4b800008",
+     "model_match_1thread": true
+    },
+    "tail7_n39": {
+     "n": 39,
+     "sum_1thread": "4b800012",
+     "sum_default_threads": "4b800012",
+     "py_model": "4b800012",
+     "model_match_1thread": true
+    },
+    "ones_513": {
+     "n": 513,
+     "sum_1thread": "44004000",
+     "sum_default_threads": "44004000",
+     "py_model": "44004000",
+     "model_match_1thread": true
+    },
+    "signed_zero_neg": {
+     "n": 9,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "rand_5": {
+     "n": 5,
+     "sum_1thread": "cd079ed5",
+     "sum_default_threads": "cd079ed5",
+     "py_model": "cd079ed5",
+     "model_match_1thread": true
+    },
+    "rand_33": {
+     "n": 33,
+     "sum_1thread": "ccc3f9f7",
+     "sum_default_threads": "ccc3f9f7",
+     "py_model": "ccc3f9f7",
+     "model_match_1thread": true
+    },
+    "rand_95": {
+     "n": 95,
+     "sum_1thread": "ce27d500",
+     "sum_default_threads": "ce27d500",
+     "py_model": "ce27d500",
+     "model_match_1thread": true
+    },
+    "rand_96": {
+     "n": 96,
+     "sum_1thread": "4d956a48",
+     "sum_default_threads": "4d956a48",
+     "py_model": "4d956a48",
+     "model_match_1thread": true
+    },
+    "rand_97": {
+     "n": 97,
+     "sum_1thread": "ce0eb14f",
+     "sum_default_threads": "ce0eb14f",
+     "py_model": "ce0eb14f",
+     "model_match_1thread": true
+    },
+    "rand_127": {
+     "n": 127,
+     "sum_1thread": "4d353c52",
+     "sum_default_threads": "4d353c52",
+     "py_model": "4d353c52",
+     "model_match_1thread": true
+    },
+    "rand_512": {
+     "n": 512,
+     "sum_1thread": "cf186364",
+     "sum_default_threads": "cf186364",
+     "py_model": "cf186364",
+     "model_match_1thread": true
+    },
+    "rand_513": {
+     "n": 513,
+     "sum_1thread": "4f5892ec",
+     "sum_default_threads": "4f5892ec",
+     "py_model": "4f5892ec",
+     "model_match_1thread": true
+    },
+    "rand_1000": {
+     "n": 1000,
+     "sum_1thread": "cf772e4a",
+     "sum_default_threads": "cf772e4a",
+     "py_model": "cf772e4a",
+     "model_match_1thread": true
+    },
+    "rand_4096": {
+     "n": 4096,
+     "sum_1thread": "4ed2830f",
+     "sum_default_threads": "4ed2830f",
+     "py_model": "4ed2830f",
+     "model_match_1thread": true
+    },
+    "rand_519": {
+     "n": 519,
+     "sum_1thread": "cd576924",
+     "sum_default_threads": "cd576924",
+     "py_model": "cd576924",
+     "model_match_1thread": true
+    },
+    "rand_32767": {
+     "n": 32767,
+     "sum_1thread": "4f46889f",
+     "sum_default_threads": "4f46889f",
+     "py_model": "4f46889f",
+     "model_match_1thread": true
+    },
+    "rand_65545": {
+     "n": 65545,
+     "sum_1thread": "d01175b7",
+     "sum_default_threads": "d01175b7",
+     "py_model": "d01175b7",
+     "model_match_1thread": true
+    },
+    "rand_200003": {
+     "n": 200003,
+     "sum_1thread": "d16e66b5",
+     "sum_default_threads": "d16e66b6",
+     "py_model": "d16e66b5",
+     "model_match_1thread": true
+    },
+    "mixed_mag_4099": {
+     "n": 4099,
+     "sum_1thread": "4cbec030",
+     "sum_default_threads": "4cbec030",
+     "py_model": "4cbec030",
+     "model_match_1thread": true
+    }
+   },
+   "stderr_tail": "/home/runner/.local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)\n  cpu = _conversion_method_template(device=torch.device(\"cpu\"))\n",
+   "returncode": 0
+  },
+  "sve128": {
+   "env_ATEN_CPU_CAPABILITY": "sve128",
+   "capability": "SVE128",
+   "num_threads_default": 4,
+   "fz": {
+    "fpcr_after_import": 0,
+    "before_mul1": "000116c2",
+    "before_sum_sub_x64": "00000040",
+    "before_sum_sub_x3": "00000003",
+    "before_fpcr": 0,
+    "set_flush_denormal_true_returned": true,
+    "fz_on_mul1": "00000000",
+    "fz_on_sum_sub_x64": "00000000",
+    "fz_on_sum_sub_x3": "00000000",
+    "fz_on_fpcr": 16777216,
+    "set_flush_denormal_false_returned": true,
+    "after_off_mul1": "000116c2",
+    "after_off_sum_sub_x64": "00000040",
+    "after_off_sum_sub_x3": "00000003",
+    "after_off_fpcr": 0
+   },
+   "py_model_variant": "neon",
+   "sums": {
+    "astra8": {
+     "n": 8,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra8_rev": {
+     "n": 8,
+     "sum_1thread": "3f800000",
+     "sum_default_threads": "3f800000",
+     "py_model": "3f800000",
+     "model_match_1thread": true
+    },
+    "n1": {
+     "n": 1,
+     "sum_1thread": "3fc00000",
+     "sum_default_threads": "3fc00000",
+     "py_model": "3fc00000",
+     "model_match_1thread": true
+    },
+    "n3": {
+     "n": 3,
+     "sum_1thread": "4b800000",
+     "sum_default_threads": "4b800000",
+     "py_model": "4b800000",
+     "model_match_1thread": true
+    },
+    "n4_tie": {
+     "n": 4,
+     "sum_1thread": "4b800000",
+     "sum_default_threads": "4b800000",
+     "py_model": "4b800000",
+     "model_match_1thread": true
+    },
+    "astra16": {
+     "n": 16,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra32": {
+     "n": 32,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra40": {
+     "n": 40,
+     "sum_1thread": "41000000",
+     "sum_default_threads": "41000000",
+     "py_model": "41000000",
+     "model_match_1thread": true
+    },
+    "astra100": {
+     "n": 100,
+     "sum_1thread": "4b800008",
+     "sum_default_threads": "4b800008",
+     "py_model": "4b800008",
+     "model_match_1thread": true
+    },
+    "tail7_n39": {
+     "n": 39,
+     "sum_1thread": "4b800012",
+     "sum_default_threads": "4b800012",
+     "py_model": "4b800012",
+     "model_match_1thread": true
+    },
+    "ones_513": {
+     "n": 513,
+     "sum_1thread": "44004000",
+     "sum_default_threads": "44004000",
+     "py_model": "44004000",
+     "model_match_1thread": true
+    },
+    "signed_zero_neg": {
+     "n": 9,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "rand_5": {
+     "n": 5,
+     "sum_1thread": "cd079ed5",
+     "sum_default_threads": "cd079ed5",
+     "py_model": "cd079ed5",
+     "model_match_1thread": true
+    },
+    "rand_33": {
+     "n": 33,
+     "sum_1thread": "ccc3f9f7",
+     "sum_default_threads": "ccc3f9f7",
+     "py_model": "ccc3f9f7",
+     "model_match_1thread": true
+    },
+    "rand_95": {
+     "n": 95,
+     "sum_1thread": "ce27d500",
+     "sum_default_threads": "ce27d500",
+     "py_model": "ce27d500",
+     "model_match_1thread": true
+    },
+    "rand_96": {
+     "n": 96,
+     "sum_1thread": "4d956a48",
+     "sum_default_threads": "4d956a48",
+     "py_model": "4d956a48",
+     "model_match_1thread": true
+    },
+    "rand_97": {
+     "n": 97,
+     "sum_1thread": "ce0eb14f",
+     "sum_default_threads": "ce0eb14f",
+     "py_model": "ce0eb14f",
+     "model_match_1thread": true
+    },
+    "rand_127": {
+     "n": 127,
+     "sum_1thread": "4d353c52",
+     "sum_default_threads": "4d353c52",
+     "py_model": "4d353c52",
+     "model_match_1thread": true
+    },
+    "rand_512": {
+     "n": 512,
+     "sum_1thread": "cf186364",
+     "sum_default_threads": "cf186364",
+     "py_model": "cf186364",
+     "model_match_1thread": true
+    },
+    "rand_513": {
+     "n": 513,
+     "sum_1thread": "4f5892ec",
+     "sum_default_threads": "4f5892ec",
+     "py_model": "4f5892ec",
+     "model_match_1thread": true
+    },
+    "rand_1000": {
+     "n": 1000,
+     "sum_1thread": "cf772e4a",
+     "sum_default_threads": "cf772e4a",
+     "py_model": "cf772e4a",
+     "model_match_1thread": true
+    },
+    "rand_4096": {
+     "n": 4096,
+     "sum_1thread": "4ed2830f",
+     "sum_default_threads": "4ed2830f",
+     "py_model": "4ed2830f",
+     "model_match_1thread": true
+    },
+    "rand_519": {
+     "n": 519,
+     "sum_1thread": "cd576924",
+     "sum_default_threads": "cd576924",
+     "py_model": "cd576924",
+     "model_match_1thread": true
+    },
+    "rand_32767": {
+     "n": 32767,
+     "sum_1thread": "4f46889f",
+     "sum_default_threads": "4f46889f",
+     "py_model": "4f46889f",
+     "model_match_1thread": true
+    },
+    "rand_65545": {
+     "n": 65545,
+     "sum_1thread": "d01175b7",
+     "sum_default_threads": "d01175b7",
+     "py_model": "d01175b7",
+     "model_match_1thread": true
+    },
+    "rand_200003": {
+     "n": 200003,
+     "sum_1thread": "d16e66b5",
+     "sum_default_threads": "d16e66b6",
+     "py_model": "d16e66b5",
+     "model_match_1thread": true
+    },
+    "mixed_mag_4099": {
+     "n": 4099,
+     "sum_1thread": "4cbec030",
+     "sum_default_threads": "4cbec030",
+     "py_model": "4cbec030",
+     "model_match_1thread": true
+    }
+   },
+   "stderr_tail": "/home/runner/.local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)\n  cpu = _conversion_method_template(device=torch.device(\"cpu\"))\n",
+   "returncode": 0
+  },
+  "sve256": {
+   "env_ATEN_CPU_CAPABILITY": "sve256",
+   "capability": "DEFAULT",
+   "num_threads_default": 4,
+   "fz": {
+    "fpcr_after_import": 0,
+    "before_mul1": "000116c2",
+    "before_sum_sub_x64": "00000040",
+    "before_sum_sub_x3": "00000003",
+    "before_fpcr": 0,
+    "set_flush_denormal_true_returned": true,
+    "fz_on_mul1": "00000000",
+    "fz_on_sum_sub_x64": "00000000",
+    "fz_on_sum_sub_x3": "00000000",
+    "fz_on_fpcr": 16777216,
+    "set_flush_denormal_false_returned": true,
+    "after_off_mul1": "000116c2",
+    "after_off_sum_sub_x64": "00000040",
+    "after_off_sum_sub_x3": "00000003",
+    "after_off_fpcr": 0
+   },
+   "py_model_variant": "neon",
+   "sums": {
+    "astra8": {
+     "n": 8,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra8_rev": {
+     "n": 8,
+     "sum_1thread": "3f800000",
+     "sum_default_threads": "3f800000",
+     "py_model": "3f800000",
+     "model_match_1thread": true
+    },
+    "n1": {
+     "n": 1,
+     "sum_1thread": "3fc00000",
+     "sum_default_threads": "3fc00000",
+     "py_model": "3fc00000",
+     "model_match_1thread": true
+    },
+    "n3": {
+     "n": 3,
+     "sum_1thread": "4b800000",
+     "sum_default_threads": "4b800000",
+     "py_model": "4b800000",
+     "model_match_1thread": true
+    },
+    "n4_tie": {
+     "n": 4,
+     "sum_1thread": "4b800000",
+     "sum_default_threads": "4b800000",
+     "py_model": "4b800000",
+     "model_match_1thread": true
+    },
+    "astra16": {
+     "n": 16,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra32": {
+     "n": 32,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "astra40": {
+     "n": 40,
+     "sum_1thread": "41000000",
+     "sum_default_threads": "41000000",
+     "py_model": "41000000",
+     "model_match_1thread": true
+    },
+    "astra100": {
+     "n": 100,
+     "sum_1thread": "4b800008",
+     "sum_default_threads": "4b800008",
+     "py_model": "4b800008",
+     "model_match_1thread": true
+    },
+    "tail7_n39": {
+     "n": 39,
+     "sum_1thread": "4b800012",
+     "sum_default_threads": "4b800012",
+     "py_model": "4b800012",
+     "model_match_1thread": true
+    },
+    "ones_513": {
+     "n": 513,
+     "sum_1thread": "44004000",
+     "sum_default_threads": "44004000",
+     "py_model": "44004000",
+     "model_match_1thread": true
+    },
+    "signed_zero_neg": {
+     "n": 9,
+     "sum_1thread": "00000000",
+     "sum_default_threads": "00000000",
+     "py_model": "00000000",
+     "model_match_1thread": true
+    },
+    "rand_5": {
+     "n": 5,
+     "sum_1thread": "cd079ed5",
+     "sum_default_threads": "cd079ed5",
+     "py_model": "cd079ed5",
+     "model_match_1thread": true
+    },
+    "rand_33": {
+     "n": 33,
+     "sum_1thread": "ccc3f9f7",
+     "sum_default_threads": "ccc3f9f7",
+     "py_model": "ccc3f9f7",
+     "model_match_1thread": true
+    },
+    "rand_95": {
+     "n": 95,
+     "sum_1thread": "ce27d500",
+     "sum_default_threads": "ce27d500",
+     "py_model": "ce27d500",
+     "model_match_1thread": true
+    },
+    "rand_96": {
+     "n": 96,
+     "sum_1thread": "4d956a48",
+     "sum_default_threads": "4d956a48",
+     "py_model": "4d956a48",
+     "model_match_1thread": true
+    },
+    "rand_97": {
+     "n": 97,
+     "sum_1thread": "ce0eb14f",
+     "sum_default_threads": "ce0eb14f",
+     "py_model": "ce0eb14f",
+     "model_match_1thread": true
+    },
+    "rand_127": {
+     "n": 127,
+     "sum_1thread": "4d353c52",
+     "sum_default_threads": "4d353c52",
+     "py_model": "4d353c52",
+     "model_match_1thread": true
+    },
+    "rand_512": {
+     "n": 512,
+     "sum_1thread": "cf186364",
+     "sum_default_threads": "cf186364",
+     "py_model": "cf186364",
+     "model_match_1thread": true
+    },
+    "rand_513": {
+     "n": 513,
+     "sum_1thread": "4f5892ec",
+     "sum_default_threads": "4f5892ec",
+     "py_model": "4f5892ec",
+     "model_match_1thread": true
+    },
+    "rand_1000": {
+     "n": 1000,
+     "sum_1thread": "cf772e4a",
+     "sum_default_threads": "cf772e4a",
+     "py_model": "cf772e4a",
+     "model_match_1thread": true
+    },
+    "rand_4096": {
+     "n": 4096,
+     "sum_1thread": "4ed2830f",
+     "sum_default_threads": "4ed2830f",
+     "py_model": "4ed2830f",
+     "model_match_1thread": true
+    },
+    "rand_519": {
+     "n": 519,
+     "sum_1thread": "cd576924",
+     "sum_default_threads": "cd576924",
+     "py_model": "cd576924",
+     "model_match_1thread": true
+    },
+    "rand_32767": {
+     "n": 32767,
+     "sum_1thread": "4f46889f",
+     "sum_default_threads": "4f46889f",
+     "py_model": "4f46889f",
+     "model_match_1thread": true
+    },
+    "rand_65545": {
+     "n": 65545,
+     "sum_1thread": "d01175b7",
+     "sum_default_threads": "d01175b7",
+     "py_model": "d01175b7",
+     "model_match_1thread": true
+    },
+    "rand_200003": {
+     "n": 200003,
+     "sum_1thread": "d16e66b5",
+     "sum_default_threads": "d16e66b6",
+     "py_model": "d16e66b5",
+     "model_match_1thread": true
+    },
+    "mixed_mag_4099": {
+     "n": 4099,
+     "sum_1thread": "4cbec030",
+     "sum_default_threads": "4cbec030",
+     "py_model": "4cbec030",
+     "model_match_1thread": true
+    }
+   },
+   "stderr_tail": "/home/runner/.local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)\n  cpu = _conversion_method_template(device=torch.device(\"cpu\"))\n/home/runner/.local/lib/python3.12/site-packages/torch/backends/cpu/__init__.py:21: UserWarning: SVE256 capability not available on hardware. Falling back to DEFAULT (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/DispatchStub.cpp:44.)\n  return torch._C._get_cpu_capability()\n",
+   "returncode": 0
+  }
+ },
+ "diff_1thread_between_settings": {
+  "default_vs_unset": [],
+  "default_vs_sve128": [],
+  "default_vs_sve256": [],
+  "sve128_vs_unset": [],
+  "sve128_vs_sve256": [],
+  "sve256_vs_unset": []
+ }
+}
