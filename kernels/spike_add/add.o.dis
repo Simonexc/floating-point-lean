@@ -1,0 +1,8 @@
+
+add.o:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000000000 <add>:
+       0: 1e212800     	fadd	s0, s0, s1
+       4: d65f03c0     	ret

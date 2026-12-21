@@ -1,6 +1,6 @@
 name = "floating-point-lean"
 version = "0.1.0"
-defaultTargets = ["FPLean", "axiom_audit"]
+defaultTargets = ["FPLean", "AxiomAuditBuild"]
 
 [leanOptions]
 autoImplicit = false
@@ -27,12 +27,6 @@ name = "FPLean"
 srcDir = "lean"
 
 [[lean_exe]]
-name = "axiom_audit"
-srcDir = "ci"
-root = "AxiomAudit"
-supportInterpreter = true
-
-[[lean_exe]]
 name = "cosim_model"
 srcDir = "tests/fp_cosim"
 root = "CosimModel"
@@ -41,3 +35,13 @@ root = "CosimModel"
 name = "torchsum_model"
 srcDir = "tests/conformance"
 root = "TorchSumModel"
+
+[[lean_exe]]
+name = "fp_cosim_model"
+srcDir = "tests/fp_cosim"
+root = "CosimExt"
+
+[[lean_lib]]
+name = "AxiomAuditBuild"
+srcDir = "ci"
+roots = ["AxiomAuditBuild"]

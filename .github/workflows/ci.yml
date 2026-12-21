@@ -29,9 +29,13 @@ jobs:
       - name: Mathlib cache
         run: lake exe cache get
       - name: Build
+        timeout-minutes: 150
         run: lake build
-      - name: Axiom audit (allowlist)
-        run: lake exe axiom_audit
+      - name: Axiom audit (allowlist, rerun every time)
+        run: |
+          rm -rf .lake/build/lib/lean/AxiomAuditBuild* .lake/build/ir/AxiomAuditBuild*
+          lake build AxiomAuditBuild 2>&1 | tee /tmp/audit.log
+          grep -q "axiom audit: .* 0 violations" /tmp/audit.log
       - name: Lint
         run: ci/lint.sh
       - name: Model expectations are up to date

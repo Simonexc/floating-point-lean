@@ -1,0 +1,43 @@
+
+sum_n2.o:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000000000 <sum>:
+       0: b4000101     	cbz	x1, 0x20 <sum+0x20>
+       4: 92400428     	and	x8, x1, #0x3
+       8: f100103f     	cmp	x1, #0x4
+       c: 540000e2     	b.hs	0x28 <sum+0x28>
+      10: aa1f03e9     	mov	x9, xzr
+      14: 2f00e400     	movi	d0, #0000000000000000
+      18: b50002a8     	cbnz	x8, 0x6c <sum+0x6c>
+      1c: d65f03c0     	ret
+      20: 2f00e400     	movi	d0, #0000000000000000
+      24: d65f03c0     	ret
+      28: 927ef42a     	and	x10, x1, #0xfffffffffffffffc
+      2c: 2f00e400     	movi	d0, #0000000000000000
+      30: aa1f03e9     	mov	x9, xzr
+      34: 9100200b     	add	x11, x0, #0x8
+      38: cb0a03ea     	neg	x10, x10
+      3c: d503201f     	nop
+      40: 2d7f0961     	ldp	s1, s2, [x11, #-0x8]
+      44: d1001129     	sub	x9, x9, #0x4
+      48: eb09015f     	cmp	x10, x9
+      4c: 1e212800     	fadd	s0, s0, s1
+      50: 1e222800     	fadd	s0, s0, s2
+      54: 2cc20961     	ldp	s1, s2, [x11], #0x10
+      58: 1e212800     	fadd	s0, s0, s1
+      5c: 1e222800     	fadd	s0, s0, s2
+      60: 54ffff01     	b.ne	0x40 <sum+0x40>
+      64: cb0903e9     	neg	x9, x9
+      68: b4fffda8     	cbz	x8, 0x1c <sum+0x1c>
+      6c: 8b090809     	add	x9, x0, x9, lsl #2
+      70: d503201f     	nop
+      74: d503201f     	nop
+      78: d503201f     	nop
+      7c: d503201f     	nop
+      80: bc404521     	ldr	s1, [x9], #0x4
+      84: f1000508     	subs	x8, x8, #0x1
+      88: 1e212800     	fadd	s0, s0, s1
+      8c: 54ffffa1     	b.ne	0x80 <sum+0x80>
+      90: 17ffffe3     	b	0x1c <sum+0x1c>

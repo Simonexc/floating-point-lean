@@ -14,8 +14,8 @@ proofs as a CI gate that survives code and compiler changes.
 ```bash
 git submodule update --init
 lake exe cache get
-lake build
-lake exe axiom_audit
+lake build            # includes the axiom audit (AxiomAuditBuild)
+rm -rf .lake/build/lib/lean/AxiomAuditBuild*; lake build AxiomAuditBuild   # force a fresh audit
 ci/lint.sh
 ```
 

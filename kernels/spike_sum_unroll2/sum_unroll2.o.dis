@@ -1,0 +1,28 @@
+
+sum_unroll2.o:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000000000 <sum>:
+       0: b40000c1     	cbz	x1, 0x18 <sum+0x18>
+       4: f100043f     	cmp	x1, #0x1
+       8: 540000c1     	b.ne	0x20 <sum+0x20>
+       c: 2f00e400     	movi	d0, #0000000000000000
+      10: aa1f03e8     	mov	x8, xzr
+      14: 1400000e     	b	0x4c <sum+0x4c>
+      18: 2f00e400     	movi	d0, #0000000000000000
+      1c: d65f03c0     	ret
+      20: 2f00e400     	movi	d0, #0000000000000000
+      24: aa1f03e8     	mov	x8, xzr
+      28: 927ff829     	and	x9, x1, #0xfffffffffffffffe
+      2c: 8b08080a     	add	x10, x0, x8, lsl #2
+      30: 91000908     	add	x8, x8, #0x2
+      34: eb08013f     	cmp	x9, x8
+      38: 2d400941     	ldp	s1, s2, [x10]
+      3c: 1e212800     	fadd	s0, s0, s1
+      40: 1e222800     	fadd	s0, s0, s2
+      44: 54ffff41     	b.ne	0x2c <sum+0x2c>
+      48: 36000061     	tbz	w1, #0x0, 0x54 <sum+0x54>
+      4c: bc687801     	ldr	s1, [x0, x8, lsl #2]
+      50: 1e212800     	fadd	s0, s0, s1
+      54: d65f03c0     	ret
