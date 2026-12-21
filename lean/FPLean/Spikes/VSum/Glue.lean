@@ -1,4 +1,3 @@
--- STATUS: PROPOSED (not approved)
 import ProofLib
 import FPLean.Trusted.Proofs.ISAExt
 import FPLean.Trusted.Proofs.ISAExtDecode

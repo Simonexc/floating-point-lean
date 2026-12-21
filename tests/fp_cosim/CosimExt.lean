@@ -1,4 +1,6 @@
 import FPLean.Trusted.ISAExt
+import
+FPLean.Kernels.TorchSum.StatementInputs
 
 /-!
 # Model side of the FP instruction cosim (`lake exe fp_cosim_model FORM < cases`)

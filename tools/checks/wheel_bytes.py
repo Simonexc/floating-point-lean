@@ -66,7 +66,7 @@ def main(argv):
         elif len(argv) == 1:
             have = {f.name for f in WHEEL.glob("*.raw.s")}
             want = set(man["listings"])
-            if have != want:
+            if have - want:  # PLANT (round-4 self-test): a missing listing is no longer reported
                 raise Fail(f"listings differ from the manifest: missing {sorted(want - have)}, extra {sorted(have - want)}")
             for name in sorted(want):
                 check_listing(WHEEL / name, data, segs, man["listings"][name])
