@@ -10,9 +10,7 @@ pat='\b(sorry|sorryAx|admit|native_decide|implemented_by|extern)\b|decide \+nati
 # Lines whose code part (before any `--`) matches; full-line comments are ignored.
 hits=$(grep -rnHE "$pat" "${srcs[@]}" --include='*.lean' | grep -vE '^[^:]+:[0-9]+:\s*--' || true)
 if [ -n "$hits" ]; then echo "$hits"; echo "lint: forbidden construct found (see above)"; exit 1; fi
-# `axiom NAME` followed by a binder or a colon, anywhere on a code line (also after `... in`, which
-# the earlier line-start pattern missed: `set_option x y in axiom foo : False`).
-ax="(^|[[:space:]])axiom[[:space:]]+[A-Za-z_][A-Za-z0-9_.'!?]*[[:space:]]*(\\{|\\(|\\[|:)"
-hits=$(grep -rnHE "$ax" "${srcs[@]}" --include='*.lean' | grep -vE '^[^:]+:[0-9]+:\s*--' || true)
-if [ -n "$hits" ]; then echo "$hits"; echo "lint: axiom declaration found (see above)"; exit 1; fi
+# `axiom NAME` anywhere in code (comments and strings removed), also when the name is on the next
+# line or is a Unicode or «guillemet» identifier (ci/lint_axioms.py; round-3 extension).
+if ! python3 ci/lint_axioms.py "${srcs[@]}"; then echo "lint: axiom declaration found (see above)"; exit 1; fi
 echo "lint: ok"

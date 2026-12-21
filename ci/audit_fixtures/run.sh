@@ -13,4 +13,5 @@ check ci/audit_fixtures/PrivateTheorem.lean 'FAIL .*hidden.* uses \[sorryAx\]'
 check ci/audit_fixtures/ProofNamed.lean     'FAIL FPLean.AuditFixture.proof_42 .* uses \[sorryAx\]'
 check ci/audit_fixtures/AxiomDecl.lean      'FAIL unapproved declared axiom FPLean.AuditFixture.unapproved'
 check ci/audit_fixtures/DefProof.lean       'FAIL FPLean.AuditFixture.bad .* uses \[sorryAx\]'
+check ci/audit_fixtures/UnpinnedDef.lean    'FAIL FPLean.AuditFixture.Weak .*not in ci/statements.sha256'
 exit $rc

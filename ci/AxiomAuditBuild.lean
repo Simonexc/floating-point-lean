@@ -18,6 +18,7 @@ fixtures in `ci/audit_fixtures/`, each of which must fail.
 
 def requiredFile : System.FilePath := "ci/audit_required.txt"
 
+def statementsFile : Option System.FilePath := some "ci/statements.sha256"
 def typesOut : System.FilePath := ".lake/work/audit/required_types.txt"
 
-run_cmd FPLeanAudit.run (includeLocal := false) (checkFiles := true) (requiredFile := requiredFile) (typesOut := typesOut)
+run_cmd FPLeanAudit.run (includeLocal := false) (checkFiles := true) (requiredFile := requiredFile) (typesOut := typesOut) (statementsFile := statementsFile)

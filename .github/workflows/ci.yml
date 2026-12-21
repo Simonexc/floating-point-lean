@@ -6,8 +6,9 @@ name: ci
 #  - keep the committed model expectations in sync with the trusted model,
 #  - pass the audit fixtures (each must fail) and the statement-hash check,
 #  - keep the committed hardware expectations bound to the current Lean models (hash + sample on
-#    every push; FULL regeneration, sharded, whenever a model dependency or expectation changed
-#    since the previous pushed commit, weekly, and on manual dispatch),
+#    every push; FULL regeneration, sharded, whenever a model dependency or expectation differs from
+#    every commit whose full regeneration passed (marker branches ci-results/model-full-ok-<sha>),
+#    weekly, and on manual dispatch),
 #  - pin the type of every headline theorem, and pass the comparison-gate negative fixtures,
 #  - agree bit-for-bit with real AArch64 hardware on the cosim cases, the data-path programs and the
 #    torch.sum conformance corpus (ci/arm_experiments.sh; any mismatch fails the job).
@@ -52,7 +53,10 @@ jobs:
       - name: Axiom audit fixtures (each must fail the audit)
         if: ${{ !cancelled() }}
         run: ci/audit_fixtures/run.sh
-      - name: Comparison-gate fixtures (scalar exact compare, trap scan; each must fail)
+      - name: AArch64 disassembler for the trap scan fixtures
+        if: ${{ !cancelled() }}
+        run: sudo apt-get install -y -q binutils-aarch64-linux-gnu
+      - name: Comparison-gate fixtures (scalar exact compare, trap scan, lint, model deps, types; each must fail)
         if: ${{ !cancelled() }}
         run: ci/gate_fixtures/run.sh
       - name: Lint
@@ -82,12 +86,18 @@ jobs:
         with:
           fetch-depth: 0
       - id: d
-        name: Did a model dependency or expectation change since the previous pushed commit?
+        name: Did a model dependency or expectation change since the last commit whose full regeneration passed?
         shell: bash
         run: |
+          # verified commits: marker branches ci-results/model-full-ok-<sha>, pushed by model-full-mark
+          # below only after every shard passed. No marker, or any error, means a full regeneration.
           if [ "${{ github.event_name }}" = schedule ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then full=true
-          elif [ "${{ github.event_name }}" = pull_request ]; then full=$(ci/model_deps_changed.sh "${{ github.event.pull_request.base.sha }}")
-          else full=$(ci/model_deps_changed.sh "${{ github.event.before }}"); fi
+          else
+            verified=$(git ls-remote --heads origin 'ci-results/model-full-ok-*' | sed -n 's|.*refs/heads/ci-results/model-full-ok-\([0-9a-f]\{40\}\)$|\1|p') || verified=
+            git fetch -q origin $(for v in $verified; do echo "$v"; done) 2>/dev/null || true
+            full=$(ci/model_deps_changed.sh $verified) || full=true
+          fi
+          [ "$full" = false ] || full=true
           echo "full=$full" | tee -a "$GITHUB_OUTPUT"
 
   model-binding-full:
@@ -120,6 +130,18 @@ jobs:
         shell: bash
         run: ci/check_model_binding.sh --full ${{ matrix.shard }} 12
 
+  model-full-mark:
+    # Records that the full regeneration passed on this commit, for model-deps of later pushes. Runs
+    # only when every shard passed (needs + default success condition) on a push.
+    needs: [model-deps, model-binding-full]
+    if: ${{ github.event_name == 'push' && needs.model-deps.outputs.full == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # only to push the marker branch ci-results/model-full-ok-<sha>
+    steps:
+      - uses: actions/checkout@v4
+      - run: git push -q origin "HEAD:refs/heads/ci-results/model-full-ok-${{ github.sha }}"
+
   arm-cosim:
     runs-on: ubuntu-24.04-arm
     permissions:
@@ -140,10 +162,11 @@ jobs:
           ci/compare_exact.sh tests/fp_cosim/expected_fadd32.txt ci-out/hw_fadd32.txt \
             "$(wc -l < tests/fp_cosim/cases_fadd32.txt)" '[0-9a-f]{8} [0-9a-f]{2}' ci-out/fadd32_mismatches.txt \
             | tee ci-out/fadd32_summary.txt
+      - name: Install the pinned torch wheel once (fresh venv, by URL and sha256), before any probe
+        run: ci/arm/install_torch.sh "$HOME/torch-venv" >> "$GITHUB_PATH"
       - name: PyTorch CPU capability probe (informational)
         continue-on-error: true
         run: |
-          python3 -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
           python3 -c "import torch; print(torch.__version__); print(torch.version.git_version); print(torch.backends.cpu.get_cpu_capability()); print(torch.__config__.show())" | tee ci-out/torch_probe.txt
       - name: ARM gates (ci/arm_experiments.sh; fails the job on any mismatch)
         if: always()

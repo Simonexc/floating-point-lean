@@ -1,5 +1,6 @@
 import FPLean.Kernels.TorchSum.SpecV2_1
 import FPLean.Kernels.TorchSum.Proofs.SpecialV2
+import FPLean.Kernels.TorchSum.StatementInputs
 
 /-!
 # Lemmas for draft contract v2.1: no `UFC`, `+0` for signed-zero sums, the sign of `∞` by sign
@@ -22,8 +23,6 @@ open FPLean.Bridge AsmCore Arm64
 
 /-! ## `UFC` is never set by binary32 addition -/
 
-/-- `f` has the `UFC` bit clear. -/
-def NoUFC (f : BitVec 32) : Prop := f &&& fpsrUFC = 0#32
 
 theorem log2_ge_23 {sig : ℕ} (h : 2 ^ 23 ≤ sig) : 23 ≤ sig.log2 := by
   rw [Nat.le_log2 (by omega)]; exact h
@@ -165,8 +164,8 @@ theorem accFlags_justV2_1 (v : Variant) (o : BitVec 32) (n : ℕ) (x : ℕ → B
 
 /-! ## `+0` for signed-zero sums -/
 
-/-- Every root-to-leaf path meets a `zero` (`+0` constant) node: `zero`, or an addition one of whose
-operands has the property. -/
+/-- The tree contains at least one `zero` (`+0` constant) node: `zero`, or an addition one of whose
+operands has the property. (Not "every root-to-leaf path meets a zero": the `||` needs only one.) -/
 def SumTree.posZ : SumTree → Bool
   | .zero => true
   | .leaf _ => false

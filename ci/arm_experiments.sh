@@ -21,8 +21,10 @@ gate fp_cosim ci/arm/fp_cosim.sh "$OUT"
 # Data-path program cosim (lane moves, Q/D/S/X loads and stores, integer forms, whilelo+NZCV, ld1w,
 # the SVE128 tail loop), 10^7 cases per program.
 gate prog_cosim ci/arm/prog_cosim.sh "$OUT"
-# TRUSTED.md T-4: no trap instructions (svc/hvc/smc/brk/hlt/udf) in the code our statements cover.
-gate no_trap_insns env OBJDUMP=objdump tools/checks/no_trap_insns.sh
+# TRUSTED.md T-4: no trap or undecodable instruction, decided from the words: spike objects and every
+# manifest range read from the installed library.
+lib=$(python3 -c "import torch, os; print(os.path.join(os.path.dirname(torch.__file__), 'lib', 'libtorch_cpu.so'))" || echo /missing/libtorch_cpu.so)
+gate no_trap_insns env OBJDUMP=objdump tools/checks/no_trap_insns.sh "$lib"
 # torch.sum L1 conformance against the committed Lean model output (1,045,293 cases).
 gate torch_sum_conformance ci/arm/torch_sum_conformance.sh "$OUT"
 echo "overall exit $status" >> "$OUT/experiments_status.txt"

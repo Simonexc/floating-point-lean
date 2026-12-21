@@ -1,4 +1,5 @@
 import FPLean.Kernels.TorchSum.Proofs.WitnessV2
+import FPLean.Kernels.TorchSum.StatementInputs
 
 /-!
 # The depth-3 budget is too small at `n = 4` (review counterexample S10)
@@ -25,11 +26,7 @@ open FPLean.Bridge FPLean.Lemmas
 
 attribute [local irreducible] ovfThreshold32
 
-/-- `b = 0x33800001`. -/
-def s10b : BitVec 32 := 0x33800001#32
 
-/-- `x = [1, b, b, b]`. -/
-def s10x : ℕ → BitVec 32 := V2.xsFun [0x3F800000#32, s10b, s10b, s10b]
 
 /-- The model's result at the S10 input (`o = b`, `n = 4`). -/
 theorem s10_eval : accSum .neonWheel s10b 4 s10x = 0x3F800004#32 := by decide +kernel

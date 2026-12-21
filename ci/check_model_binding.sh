@@ -50,19 +50,22 @@ chunks() {  # chunks NAME NCHUNKS: the chunks this run checks
   if (( full )); then seq "$shard" "$nshards" $(( $2 - 1 )); else pick "$1" "$2"; fi
 }
 one() {  # one fp|prog NAME CHUNK N: regenerate one chunk and compare with the committed digest
-  local kind=$1 name=$2 c=$3 n=$4 start cnt in got exp
+  # Runs under xargs in a fresh `bash -c`, so it sets its own strict mode, and checks the status of
+  # every generator and model run explicitly: a crash, a nonzero exit or empty output fails the chunk
+  # (round-3 R3-3).
+  set -euo pipefail
+  local kind=$1 name=$2 c=$3 n=$4 start cnt in out dig got exp model gen
   start=$((c * FP_COSIM_CHUNK)); cnt=$FP_COSIM_CHUNK; (( start + cnt > n )) && cnt=$((n - start))
-  in=$(mktemp -p "$work")
-  if [ "$kind" = fp ]; then
-    "$work/gen" "$name" "$FP_COSIM_SEED" "$start" "$cnt" > "$in"
-    got="$(sha256sum < "$in" | cut -c1-64) $("$bin/fp_cosim_model" "$name" < "$in" | sha256sum | cut -c1-64)"
-    exp=$(awk -v f="$name" -v c="$c" '$1 == f && ($2 "") == (c "") { print $3, $4 }' tests/fp_cosim/digests.txt)
-  else
-    "$work/pgen" "$name" "$FP_COSIM_SEED" "$start" "$cnt" > "$in"
-    got="$(sha256sum < "$in" | cut -c1-64) $("$bin/prog_cosim_model" tests/fp_cosim/progs.txt "$name" < "$in" | sha256sum | cut -c1-64)"
-    exp=$(awk -v f="$name" -v c="$c" '$1 == f && ($2 "") == (c "") { print $3, $4 }' tests/fp_cosim/prog_digests.txt)
-  fi
-  rm -f "$in"
+  in=$(mktemp -p "$work"); out=$(mktemp -p "$work")
+  if [ "$kind" = fp ]; then gen="$work/gen"; model=("$bin/fp_cosim_model" "$name"); dig=tests/fp_cosim/digests.txt
+  else gen="$work/pgen"; model=("$bin/prog_cosim_model" tests/fp_cosim/progs.txt "$name"); dig=tests/fp_cosim/prog_digests.txt; fi
+  if ! "$gen" "$name" "$FP_COSIM_SEED" "$start" "$cnt" > "$in" || [ ! -s "$in" ]; then
+    echo "MODEL-BINDING FAIL: $kind $name chunk $c: the generator failed"; rm -f "$in" "$out"; return 1; fi
+  if ! "${model[@]}" < "$in" > "$out" || [ ! -s "$out" ]; then
+    echo "MODEL-BINDING FAIL: $kind $name chunk $c: the model run failed"; rm -f "$in" "$out"; return 1; fi
+  got="$(sha256sum < "$in" | cut -c1-64) $(sha256sum < "$out" | cut -c1-64)"
+  exp=$(awk -v f="$name" -v c="$c" '$1 == f && ($2 "") == (c "") { print $3, $4 }' "$dig")
+  rm -f "$in" "$out"
   if [ -n "$exp" ] && [ "$got" = "$exp" ]; then echo "$kind sample ok: $name chunk $c"
   else echo "MODEL-BINDING FAIL: $kind $name chunk $c: model gives '$got', committed '$exp'"; return 1; fi
 }
@@ -78,6 +81,7 @@ want_fp=$(( nch * $(wc -w <<< "$FP_COSIM_FORMS") ))
 want_prog=$(grep -v '^#' tests/fp_cosim/progs.txt | awk -v k=$FP_COSIM_CHUNK 'NF { s += int(($2 + k - 1) / k) } END { print s }')
 [ "$(grep -vc '^#' tests/fp_cosim/digests.txt)" = "$want_fp" ] || bad "digests.txt does not have $want_fp chunk lines"
 [ "$(grep -vc '^#' tests/fp_cosim/prog_digests.txt)" = "$want_prog" ] || bad "prog_digests.txt does not have $want_prog chunk lines"
+[ -s "$work/jobs" ] || bad "no chunks to check"
 echo "checking $(wc -l < "$work/jobs") chunks ($([ $full = 1 ] && echo "full mode, shard $shard of $nshards" || echo sample)) on $(nproc) cores"
 xargs -P "$(nproc)" -L 1 bash -c 'one "$@"' _ < "$work/jobs" > "$work/chunks.log" || fail=1
 sort "$work/chunks.log"; grep -q "MODEL-BINDING FAIL" "$work/chunks.log" && fail=1

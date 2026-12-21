@@ -340,3 +340,70 @@ Each row is a theorem in `Proofs/MutantsV2.lean`: a concrete wrong output that t
 | `−0` returned | `[−0, −0, −0, −0]`, `o = −0` | **accepted** | rejected | `v2_allows_negZero_negO`, `v2_1_kills_negZero_negO` (model: `negZeros_negO_eval`, `+0`) |
 
 The v2 rejections carry over to v2.1 through `sumPost_of_V2_1`.
+
+## 9. v2.1 → v2.2 (owner option, round 3): the sign of ∞
+
+Draft only. `SpecV2_2.lean` is PROPOSED and sits beside v2 and v2.1, which are unchanged. It answers
+Astra round 3 S13: v2.1 decides the sign of an infinite result only when the *whole* finite part
+passes the no-overflow test (clause 6) or when every finite input already has the infinity's sign
+(clauses 7/8). v2.2 decides it whenever an overflow of the opposite sign is impossible.
+
+**The clause** (`V2_2.InfSignPost`; `SumPostV2_2 := SumPostV2_1 ∧ InfSignPost`, so every v2.1 clause is
+kept). For every infinity `inf`: if some input (`o` or an `xᵢ`) is `inf`, and every input is finite or
+equal to `inf` (no NaN, no opposite infinity), and
+
+`(1+u)^D(n) · (|opp o| + Σ_{i<n} |opp xᵢ|) < 2^128 − 2^103`,
+
+then `r = inf`. Here `opp a` (`V2_2.oppFinPart inf a`) is `a` if `a` is finite and its sign bit
+differs from `inf`'s, and `+0` otherwise; `D(n) = refDepthD n` is v2's frozen budget, unchanged.
+
+**Why this condition.** With no NaN and no opposite infinity among the inputs, the result can have
+the wrong sign only if some addition of two finite values overflows in the opposite direction:
+`inf + finite = inf` and `inf + inf = inf`. Take `+∞`. Replace every non-negative input by `+0`
+and keep the negative ones: this is the tree on the opposite-sign parts. RNE rounding is
+monotone, so by induction on the summation tree every node of the real evaluation is either `+∞` or
+a finite value at least the same node of that tree (`GenericInf.eval_lower`). The test above is v2's
+sufficient no-overflow test (the one the accuracy clauses use, with the same budget) applied to the
+opposite-sign parts, so that tree never overflows, and no node of the real evaluation reaches `−∞`.
+One input is `+∞`, so the result is not finite, hence `+∞`. The test reads only the opposite-sign
+inputs, so large inputs of the infinity's own sign never block it. It is no stronger than needed for
+this proof, and it is decidable from the inputs alone. It contains v2.1's three sign-of-`∞` clauses:
+`|opp a| ≤ |fin a|` gives clause 6, and under clauses 7/8 every opposite-sign part is a zero
+(`infSignPost_imp_V2_1_clauses`).
+
+**Status: proved at the model level; nothing open.** Binary level unproved, as for v2 and v2.1; it
+follows from T1.
+
+| Statement | Theorem (`Proofs/ContractV2_2.lean`) |
+|---|---|
+| RNE rounding is monotone below the overflow threshold | `roundRNE32_mono` (from the nearest-value property `roundRNE32_nearest`) |
+| One addition: lower bound or `inf` | `fadd32_lower` |
+| Any summation tree: `inf`, or finite and at least the opposite-sign tree | `GenericInf.eval_lower` |
+| One call satisfies the clause, any initial `o`, `n ≥ 1` | `accSum_infSign`, `accSum_sumPostV2_2` |
+| Model contract v2.2 | `torchSumContractV2_2_neonWheel` |
+| v2.2 ⇒ v2.1 (post, model contract, binary contract) | `sumPostV2_1_of_V2_2`, `torchSumContractV2_1_of_V2_2`, `visContractV2_1_of_V2_2` (and `_SVE128`, `_DEFAULT`) |
+| The new clause contains v2.1's clauses 6, 7, 8 | `infSignPost_imp_V2_1_clauses` |
+| T1 (v2 shape) ⇒ binary contract v2.2 | `visContractV2_2_of_visT1V2` (and `_SVE128`, `_DEFAULT`) |
+
+The obstacle noted in §7 (monotonicity of RNE addition) is gone: monotonicity of `roundRNE32` follows
+in a few lines from the nearest-value property already proved in `Lemmas/RoundRNE32Props.lean`, and
+the overflow case needs only `roundRNE32_lt_iff`. All theorems above depend only on `propext`,
+`Classical.choice` and `Quot.sound`.
+
+**Astra's example.** `o = +0`, `x = [+∞, maxFinite, −1, +0]` (`V2_2.astraX`). The only negative finite
+input is `−1`, and `(1+u)^15 · 1 < 2^128 − 2^103`, so v2.2 requires `+∞` and rejects `−∞`
+(`v2_2_kills_negInf_astra`). v2.1 accepts `−∞` (`v2_1_allows_negInf_astra`): clause 6 fails its test
+at `maxFinite`, clause 7 fails on `−1`, clause 8 needs a `−∞` input. The model returns `+∞`
+(`astraX_eval`).
+
+| Mutant | Input | v2 | v2.1 | v2.2 | Theorem(s) |
+|---|---|---|---|---|---|
+| `−∞` returned | `[+∞, maxFinite, −1, +0]`, `o = +0` | accepted | **accepted** | rejected | `v2_1_allows_negInf_astra` (v2 accepts too, via `sumPost_of_V2_1`), `v2_2_kills_negInf_astra` |
+
+**Owner decision.** Adopt v2.2, v2.1 or v2. Adopting v2.2 costs Phase 2 nothing beyond T1
+(`visContractV2_2_of_visT1V2`).
+
+**Not yet wired in.** The new modules (`FPLean.Kernels.TorchSum.SpecV2_2`,
+`FPLean.Kernels.TorchSum.Proofs.ContractV2_2`) are not yet imported from `lean/FPLean.lean`. Their
+headline theorems are not yet in `ci/audit_required.txt`, and `SpecV2_2.lean` is not yet recorded in
+`ci/statements.sha256`.

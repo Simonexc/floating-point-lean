@@ -21,7 +21,6 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIRS = ["lean", "tests/fp_cosim", "tests/conformance"]
-IMPORT = re.compile(r"^\s*(?:public\s+|private\s+)?(?:meta\s+)?import\s+(.+)$")
 
 
 def find(mod):
@@ -34,16 +33,37 @@ def find(mod):
 
 
 def imports(path):
-    """Every `import` (also `public import`, `meta import`) anywhere in the file. Lean only allows
-    imports in the header, so scanning the whole file never misses one; a stray match in a comment
-    only adds a file to the hash (conservative)."""
-    out = []
-    with open(os.path.join(ROOT, path)) as f:
-        for line in f:
-            m = IMPORT.match(line)
-            if m:
-                out += [w for w in m.group(1).split("--", 1)[0].split() if w not in ("all",)]
-    return out
+    """Every imported module name, computed conservatively as a superset: the import section is
+    everything from the start of the file up to the first line that begins a declaration or command
+    other than `module`, `prelude`, `import`, `public`/`private`/`meta` import prefixes, comments or blank
+    lines; every identifier-like word in it (after removing comments, both `--` and nested `/- -/`) is
+    treated as a module name. Multiline imports (`import A\n  B`) are covered; a word that is not a
+    module of ours (e.g. `import`, `all`) only resolves to nothing. Imports after the header are a Lean
+    error, so stopping there misses none. Raises on an unterminated block comment."""
+    text = open(os.path.join(ROOT, path)).read()
+    out, i, depth, buf = [], 0, 0, []
+    while i < len(text):
+        if text.startswith("/-", i):
+            depth += 1; i += 2; continue
+        if depth and text.startswith("-/", i):
+            depth -= 1; i += 2; buf.append(" "); continue
+        if depth:
+            i += 1; continue
+        if text.startswith("--", i):
+            j = text.find("\n", i); i = len(text) if j < 0 else j; continue
+        buf.append(text[i]); i += 1
+    if depth:
+        raise SystemExit("model_hash: unterminated block comment in %s" % path)
+    header = []
+    for line in "".join(buf).split("\n"):
+        w = line.split()
+        if w and not (line[0].isspace() or w[0] in HEADER_WORDS):
+            break
+        header.append(line)
+    return [t for t in re.findall(r"[A-Za-z_][A-Za-z0-9_.'!?]*", "\n".join(header)) if t not in HEADER_WORDS]
+
+
+HEADER_WORDS = {"module", "prelude", "import", "public", "private", "meta", "all"}
 
 
 def closure(root_mod):

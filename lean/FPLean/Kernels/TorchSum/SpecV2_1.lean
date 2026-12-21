@@ -32,7 +32,7 @@ Like v2, this file does not import the schedule model.
    the sign of the exact sum, and an overflow of a non-negative sum is `+∞`), and `+∞ + y = +∞` for
    every such `y`. So no subtree can produce `-∞` or NaN, and since one input is `+∞` the result is
    not finite, hence `+∞`.
-   *Not taken (stronger, true, unproved):* "the negative finite parts cannot overflow:
+   *Not taken (stronger; believed true when v2.1 was drafted, unproved here; v2.2, `SpecV2_2.lean`, states it and proves it at the model level):* "the negative finite parts cannot overflow:
    `(1+u)^D · Σ|negative finite parts| < 2^128 - 2^103`" also forces `+∞`; its proof needs
    monotonicity of RNE addition in each operand, which is not formalised here. Clause 7 already
    decides `[+∞, maxFinite, 0, 0]`; the stronger form would also decide inputs that mix `+∞`,

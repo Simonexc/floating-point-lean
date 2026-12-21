@@ -1,5 +1,6 @@
 import FPLean.Kernels.TorchSum.Proofs.ContractV2_1
 import FPLean.Kernels.TorchSum.Proofs.WitnessV2
+import FPLean.Kernels.TorchSum.StatementInputs
 
 /-!
 # Mutant kills for contract v2 and draft v2.1
@@ -36,8 +37,6 @@ attribute [local irreducible] ovfThreshold32
 
 /-! ## v2 -/
 
-/-- `[+0, +0, +0, +0]`. -/
-def wZeros : ℕ → BitVec 32 := V2.xsFun [0#32, 0#32, 0#32, 0#32]
 
 /-- **(i)** v2 rejects `-0` on all-`+0` input with `o = +0`. -/
 theorem v2_kills_negZero : ¬ V2.SumPost 0#32 4 wZeros 0x80000000#32 := by
@@ -46,8 +45,6 @@ theorem v2_kills_negZero : ¬ V2.SumPost 0#32 4 wZeros 0x80000000#32 := by
     interval_cases i <;> (unfold wZeros V2.xsFun IsZero32 exp32 frac32; decide)⟩
   exact absurd (hz.2 sign32_zero) (by decide)
 
-/-- `[sNaN 0x7F800001, +0, +0, +0]`. -/
-def wSNaN : ℕ → BitVec 32 := V2.xsFun [0x7F800001#32, 0#32, 0#32, 0#32]
 
 theorem not_isQNaN_sNaN : ¬ IsQNaN32 0x7F800001#32 := by
   unfold IsQNaN32 IsNaN32 exp32 frac32; decide
@@ -67,8 +64,6 @@ theorem v2_kills_negInf : ¬ V2.SumPost 0#32 4 wInf V2.negInf32 := by
 
 /-! ## v2.1: `[+∞, maxFinite, +0, +0]` -/
 
-/-- `[+∞, maxFinite, +0, +0]`, `maxFinite = 0x7F7FFFFF = (2^24 - 1)·2^104`. -/
-def wMax : ℕ → BitVec 32 := V2.xsFun [V2.posInf32, 0x7F7FFFFF#32, 0#32, 0#32]
 
 theorem wMax_eval : torchSum .neonWheel 4 wMax = V2.posInf32 := by decide +kernel
 
@@ -136,9 +131,6 @@ theorem v2_allows_negInf_maxFinite : V2.SumPost 0#32 4 wMax V2.negInf32 := by
 
 /-! ## v2.1: all `-0` with `o = -0` -/
 
-/-- `[-0, -0, -0, -0]`. -/
-def wNegZeros : ℕ → BitVec 32 :=
-  V2.xsFun [0x80000000#32, 0x80000000#32, 0x80000000#32, 0x80000000#32]
 
 theorem negZeros_negO_eval : accSum .neonWheel 0x80000000#32 4 wNegZeros = 0#32 := by decide +kernel
 

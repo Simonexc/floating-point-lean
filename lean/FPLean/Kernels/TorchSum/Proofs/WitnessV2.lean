@@ -1,5 +1,6 @@
 import FPLean.Kernels.TorchSum.Proofs.BinaryV2
 import FPLean.Kernels.TorchSum.Proofs.Witness
+import FPLean.Kernels.TorchSum.StatementInputs
 
 /-!
 # Non-vacuity witnesses for contract v2
@@ -20,8 +21,6 @@ namespace FPLean.TorchSum
 
 open FPLean.Bridge FPLean.Lemmas
 
-/-- `[+∞, +0, +0, +0]`. -/
-def wInf : ℕ → BitVec 32 := V2.xsFun [V2.posInf32, 0#32, 0#32, 0#32]
 
 theorem wInf_eval : torchSum .neonWheel 4 wInf = V2.posInf32 := by decide +kernel
 

@@ -1,0 +1,10 @@
+# Lean files that are not STATUS-headed statement files but define constants that headline theorem
+# statements depend on (spike glue, witnesses, the SVE prefix class). They are hashed in
+# ci/statements.sha256 like statement files, so editing them is a visible, recorded change. The axiom
+# audit (statementsFile) fails if a headline statement depends on a definition from any other
+# unhashed FPLean file, so this list cannot silently be too short.
+lean/FPLean/Spikes/VSum/Glue.lean
+lean/FPLean/Spikes/SveTail/PrefixP.lean
+lean/FPLean/Spikes/SveTail/Reentry.lean
+lean/FPLean/Lemmas/SumTreeWitness.lean
+lean/FPLean/Skeleton/ConcreteRun.lean

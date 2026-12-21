@@ -1,0 +1,6 @@
+# Proof-only files exempt from the STATUS-header rule of ci/check_statements.sh (their names start with
+# "Spec" but they hold proofs and proof-local helpers). The axiom audit fails if a headline statement
+# depends on a definition in any of them.
+lean/FPLean/Kernels/TorchSum/Proofs/Special.lean
+lean/FPLean/Kernels/TorchSum/Proofs/SpecialV2.lean
+lean/FPLean/Kernels/TorchSum/Proofs/SpecialV2_1.lean

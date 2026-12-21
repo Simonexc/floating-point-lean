@@ -1,8 +1,8 @@
 #!/bin/bash
 # ARM side of the torch.sum conformance test (Phase 0 item 0.5; see reports/phase0/l1_model.md).
 # Usage: ci/arm/torch_sum_conformance.sh OUTDIR        (the mandatory CI gate; no options)
-# Installs the pinned torch 2.16.0+cpu wheel (sha256 checked by pip), checks the installed
-# libtorch_cpu.so and the listed kernel bytes against kernels/torch_sum/wheel/bytes.sha256
+# Uses the torch installed by ci/arm/install_torch.sh (pinned wheel, fresh venv), checks the installed
+# libtorch_cpu.so and the listed kernel bytes against the manifest kernels/torch_sum/wheel/bytes.sha256
 # (tools/checks/wheel_bytes.py, TRUSTED.md T-11), generates the default corpus, runs torch.sum on every
 # case single-threaded, once with the default dispatch (must be SVE128: the CI runners, Neoverse-N2 and
 # Neoverse-V3, have SVE at VL 128 and BF16) and once with ATEN_CPU_CAPABILITY=default (must be
@@ -28,20 +28,28 @@ work=$(mktemp -d)
 log() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$dir/summary.txt"; }
 
 log "seed $seed scale $scale host $(uname -m) cpu '$(lscpu | sed -n 's/^Model name: *//p' | head -1)' python $(python3 --version 2>&1)"
-# The exact wheel, by URL with its sha256 (pip refuses a file with another hash); dependencies from the index.
-WHEEL_URL="https://download.pytorch.org/whl/cpu/torch-2.16.0%2Bcpu-cp312-cp312-manylinux_2_28_aarch64.whl#sha256=674cea895e38e9fe44baeb95554083576266e5a3aaa8edf67d2b1d89439dc03e"
-pipi() { python3 -m pip install --quiet --extra-index-url https://download.pytorch.org/whl/cpu "$@" "torch @ $WHEEL_URL"; }
-# On the CI runner only, fall back to overriding PEP 668 (the runner is thrown away afterwards).
-pipi || { [ -n "${CI:-}" ] && pipi --break-system-packages; }
+# torch must already be installed by ci/arm/install_torch.sh (one pinned install into a fresh venv,
+# before any probe); this gate does not install anything.
+python3 -c "import sys, torch; assert sys.prefix != sys.base_prefix, 'torch is not in a venv'" \
+  || { log "FAIL: torch is not installed in a venv (run ci/arm/install_torch.sh first)"; exit 1; }
 python3 -c "import torch; print(torch.__version__, torch.version.git_version)" | tee -a "$dir/summary.txt"
 lib=$(python3 -c "import torch, os; print(os.path.join(os.path.dirname(torch.__file__), 'lib', 'libtorch_cpu.so'))")
 rc=0
 python3 "$here/tools/checks/wheel_bytes.py" "$lib" > "$dir/wheel_bytes.txt" 2>&1 || rc=1
 log "wheel bytes: $(tail -1 "$dir/wheel_bytes.txt")"
-# negative control: a listing with one changed word must be rejected
-sed '0,/d65f03c0/s//d65f03c1/' "$here/kernels/torch_sum/wheel/vis_float_SVE128.raw.s" > "$work/vis_float_SVE128.raw.s"
-if python3 "$here/tools/checks/wheel_bytes.py" "$lib" "$work/vis_float_SVE128.raw.s" > /dev/null 2>&1; then
-  log "FAIL: wheel_bytes.py accepted a changed word"; rc=1; else log "wheel bytes negative control: rejected as required"; fi
+# negative controls: each must be rejected
+neg() {  # neg NAME CMD...
+  if "$@" > /dev/null 2>&1; then log "FAIL: wheel_bytes accepted $1"; rc=1; else log "wheel bytes control $1: rejected as required"; fi; }
+W="$here/kernels/torch_sum/wheel"
+sed '0,/d65f03c0/s//d65f03c1/' "$W/vis_float_SVE128.raw.s" > "$work/vis_float_SVE128.raw.s"
+neg changed_word python3 "$here/tools/checks/wheel_bytes.py" "$lib" --listing "$work/vis_float_SVE128.raw.s"
+mv "$W/cascade_sum_float_loop_SVE256.raw.s" "$work/"
+neg missing_listing python3 "$here/tools/checks/wheel_bytes.py" "$lib"
+mv "$work/cascade_sum_float_loop_SVE256.raw.s" "$W/"
+cp "$W/vis_float_SVE128.raw.s" "$W/extra_copy.raw.s"
+neg extra_listing python3 "$here/tools/checks/wheel_bytes.py" "$lib"
+rm "$W/extra_copy.raw.s"
+python3 "$here/tools/checks/wheel_bytes.py" "$lib" > /dev/null 2>&1 || { log "FAIL: wheel listings not restored after the controls"; rc=1; }
 
 t0=$(date +%s)
 python3 "$here/tests/conformance/gen_sum_cases.py" --seed "$seed" --scale "$scale" ${GEN_EXTRA:-} > "$work/cases.txt"
