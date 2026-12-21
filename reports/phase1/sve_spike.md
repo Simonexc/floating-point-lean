@@ -3,7 +3,8 @@
 Session 2026-12-21 (VM). This is item 6 of `tasks/CP1_FIXES.md`, and the evidence for owner
 decision 3 (the T1 route, `reports/reviews/2026-12-21-astra-checkpoint1.md` §S5).
 
-**Result: (a), (b) and (c) are all proved.** No goal is open.
+**Result: (a), (b) and (c) are all proved.** No goal is open. Round 2 (§6) adds P/FFR preservation
+across a restricted prefix and one concrete prefix → tail → suffix chain on real code.
 
 - Axioms are `[propext, Classical.choice, Quot.sound]`, pinned by
   `lean/FPLean/Spikes/SveTail/AxiomCheck.lean`.
@@ -38,9 +39,11 @@ This is general and needs no ProofLib.
   - This works through `seg_ext` / `Reaches.ground_adequacy_stepReaches`, because both produce
     `StepReaches[Ext]`.
 - **`execInstPure_pregs_of_not_sve`** (l. 303): non-SVE instructions keep `pregs` and `ffr`.
-  - This does **not** lift to whole segments, because the SVC havoc changes them.
-  - It is also **not needed**: the block re-establishes `P0` with its own `whilelo`, and `Z3`
-    with `ld1w … p0/z`. So VL is the only SVE state that has to cross a segment boundary.
+  - This does **not** lift to arbitrary segments, because the SVC havoc changes them.
+  - It **does** lift to segments restricted to non-SVE, non-SVC instructions plus vector FADD:
+    see §6 (round 2).
+  - The tail block itself does not need it: it re-establishes `P0` with its own `whilelo`, and
+    `Z3` with `ld1w … p0/z`.
 
 ### (b) `Spec.lean` + `Lanes.lean` + `Block.lean`: the tail as a full-state `StepReachesExt` block
 
@@ -151,11 +154,13 @@ Peak RSS for the whole build was 2.3 GB.
 
 ## 2. What still blocks the flagship (precisely)
 
-Nothing on the SVE side blocks T1. These items remain, and none is a research question:
+*Withdrawn (round 2): the earlier sentence "Nothing on the SVE side blocks T1" overstated the
+result.* These SVE-side items remain; none is known to be a research question, but none is measured
+at flagship scale:
 
-1. **`ci/check_statements.sh` will fail.** The new statement file `Spikes/SveTail/Spec.lean`
-   (first line `-- STATUS: PROPOSED`) is not yet in `ci/statements.sha256`. This spike was not
-   allowed to touch `ci/`, so whoever merges must run `ci/check_statements.sh --update`.
+1. *Done (no longer pending):* `Spikes/SveTail/Spec.lean` and `Atoms.lean` are hashed in
+   `ci/statements.sha256` (lines 27–28), and `lean/FPLean.lean` imports
+   `FPLean.Spikes.SveTail.AxiomCheck`.
 2. **The block's two side conditions must come from the prefix segment** that ends at
    `0x33dc7a0`, which runs `mov x0,#0; add x6,…; sub x5,x3,x5`:
    - `x0 = 0`;
@@ -163,6 +168,8 @@ Nothing on the SVE side blocks T1. These items remain, and none is a research qu
      `vecInnerSum`).
 
    Both are ordinary ProofLib register facts, but the second needs the main-loop exit invariant.
+   Round 2 (§6) derives `x0 = 0`, `x5`, `x6`, `s2 = +0.0` and the code words from the real prefix;
+   the bound `x3 - x5 = n ≤ 8` is still a hypothesis there.
 3. **`tailData_of_ptsTo`** takes a `.discarded` (read-only) `ptsTo` on exactly the tail's
    sub-array.
    - The flagship holds one `ptsTo` on the whole input.
@@ -187,15 +194,17 @@ Nothing on the SVE side blocks T1. These items remain, and none is a research qu
 - **Size:** 1,407 lines. Excluding the statement, doc comments, the atom pin and the axiom gate,
   about 1,100 are proof.
 - **Reusable for the flagship as is:** all of `VlPreserve`; `Tr` and the per-instruction
-  transformers; `segment_then_tail`, `tail_then_segment` and `tailPre_of_ground`. The SVE part of
-  the flagship is essentially **done**, apart from items 2 and 3 in §2.
+  transformers; `segment_then_tail`, `tail_then_segment` and `tailPre_of_ground`. *(Round 2: the
+  earlier claim that the SVE part of the flagship is "essentially done" is withdrawn; see §2 and
+  §6 for what remains.)*
 
 ## 4. Revised flagship T1 estimate
 
-**Estimate: about 5–8 agent-days.** Taking an agent-day as about 8 h of agent wall-clock, that is
-40–65 agent-hours, with a central value of about 50 h. It means about 6–10 k proof lines and
-about 1,000–2,000 Lean builds. **2–4 agent-days is not credible**, which agrees with Fable and
-Astra. The basis follows.
+**WITHDRAWN.** The bounded estimate that stood here ("about 5–8 agent-days", 40–65 agent-hours) is
+withdrawn. The current estimate is the one in `reports/phase1.md` §6.1: **at least 5 agent-days,
+upper bound unknown until the two de-risking spikes** ((i) and (ii) below) are done. The table and
+the itemised terms below are kept as the basis of the lower bound only; the build-count cross-check
+alone spans 40–133 h, so the itemised terms could be off by 2× or more.
 
 | | vsum spike (measured) | SVE tail spike (measured) | flagship SVE128 kernel |
 | --- | --- | --- | --- |
@@ -238,7 +247,8 @@ How the estimate is built:
    consistent with 50–80 h, unless segment builds get slow. Unrolled bodies with 8 live V
    registers in `sym_steps!` are untested at this size.
 
-Sum: about 11 (floor) + 10 + 20 + 2 + 6 ≈ **50 h**.
+Sum of the itemised terms: about 11 (floor) + 10 + 20 + 2 + 6 ≈ 50 h. *(Withdrawn as an estimate;
+kept as the basis of the lower bound.)*
 
 - **Optimistic, ~40 h:** the crossing lemma is generic, and the cascade invariant maps cleanly
   onto `Schedule.lean`.
@@ -261,7 +271,138 @@ before committing:
 - `lean/FPLean/Spikes/SveTail/Block.lean`: (b), `sveTailBlock`.
 - `lean/FPLean/Spikes/SveTail/Atoms.lean`: the word pin (`#guard`).
 - `lean/FPLean/Spikes/SveTail/Reentry.lean`: (c).
-- `lean/FPLean/Spikes/SveTail/AxiomCheck.lean`: the axiom gate.
+- `lean/FPLean/Spikes/SveTail/PrefixP.lean` (round 2): the restricted class and P/FFR/VL
+  preservation.
+- `lean/FPLean/Spikes/SveTail/Chain.lean` (round 2): the concrete chain, with its own `#guard` word
+  pins.
+- `lean/FPLean/Spikes/SveTail/AxiomCheck.lean`: the axiom gate (round 2 adds six theorems).
 
-Import line for `lean/FPLean.lean`, not added by this spike:
-`import FPLean.Spikes.SveTail.AxiomCheck`. It transitively imports every module above.
+`lean/FPLean.lean` imports `FPLean.Spikes.SveTail.AxiomCheck`, which transitively imports every
+module above.
+
+## 6. Round 2: prefix P preservation and a concrete chain
+
+Session 2026-12-21 (VM), after review item S12 (`reports/reviews/2026-12-21-astra-round2.md`) and
+the Fable round-2 review. Two new files; no existing Lean file was edited except
+`AxiomCheck.lean`, which gained six `#print axioms` gates. All new theorems depend only on
+`[propext, Classical.choice, Quot.sound]`. No `sorry`, `admit`, `native_decide`, `bv_decide`,
+`implemented_by`, `extern` or `axiom`; `ci/lint.sh` passes on the directory.
+
+### 6.1 P preservation for a restricted prefix (`PrefixP.lean`, 237 lines)
+
+**The class.** A fetched word `w` is *restricted* (`RestrictedWord`, l. 51) when either:
+
+- the trusted extension claims it as vector FADD, i.e. `decodeExt w = some (.faddV4S …)`; or
+- the extension does not claim it, and AlphaProof's `decode` either rejects it or yields an
+  instruction that is not `Instr.sve _` and not `SVC #0` (`.system false 0`).
+
+So the class excludes exactly every SVE instruction, `SVC #0`, and the extension's FADDA.
+`restrictedB` (l. 62) decides the class, and `restrictedB_sound` (l. 76) proves it correct. On
+concrete words it is evaluated by `rfl`. For example, `Chain.lean` checks that on the tail's seven
+words it is `[false, true, false, true, false, false, true]` (only `nop`, `add` and `b.ne` are in
+the class), and that it rejects `svc #0`.
+
+**Proved.**
+
+- **`stepExt_sve_of_restricted`** (l. 113). Let one `StepExt` step start from a state whose
+  fetched word, if any, is restricted. Then `sve.pregs` (P0..P15), `sve.ffr` and `sve.vlLen` are
+  unchanged.
+  - `SveP.readPReg` (l. 102) turns this into equal `readPReg i` for every `i`.
+  - The proof covers every step rule: `exec` (via the existing `execInstPure_pregs_of_not_sve`),
+    `exec_svc` (excluded by the class), `halt_unmapped`, and the extension rule. In the extension
+    rule, vector FADD writes only `V[d]` and FPSR, and FADDA is excluded.
+- **`RReachesExt`** (l. 146) is demonic reachability like `StepReachesExt`, except that every state
+  that takes a step must fetch a restricted word.
+- **`RReachesExt.with_sve`** (l. 165) is the lift to multi-step segments. A restricted segment gives
+  `StepReachesExt prog (fun t => done t ∧ SveP t s) s`: every final state has the starting P0..P15,
+  FFR and VL.
+- **`StepReachesExt.with_sve_of_restricted`** (l. 193) gives the same result from a plain
+  `StepReachesExt`. Its side condition is that every `StepsExt`-reachable state not yet in `done`
+  fetches a restricted word. It goes through `RReachesExt.of_stepReachesExt` (l. 178).
+- **`rreach_base`** (l. 203) and **`rreach_faddV4S`** (l. 225) are one-step rules for building
+  `RReachesExt` over concrete code. Each one discharges class membership with a `restrictedB … = true`
+  fact.
+
+### 6.2 One concrete chain (`Chain.lean`, 377 lines)
+
+**Code.** 17 consecutive words of the SVE128 `vectorized_inner_sum<float>`, `0x33dc77c..0x33dc7bc`.
+Each word is pinned at its address in `vis_float_SVE128.raw.s` by a `#guard`. A negative test was
+run: changing one prefix word fails the build.
+
+```
+fadd v1.4s, v3.4s, v1.4s ; cmp x3, x5 ; b.le 0x33dc8d4 ; add x6, x8, x30 ; movi v2.2s, #0 ;
+add x6, x6, x0, lsl #4 ; mov x0, #0 ; add x6, x17, x6 ; sub x5, x3, x5      (prefix, 9 words)
+the 7 tail words (sveTailBlock)                                             (tail)
+mov s8, v0.s[1]                                                              (suffix, 1 word)
+```
+
+**Proved.**
+
+- **`prefix_rreach`** (l. 192). The 9-word prefix is a restricted segment (`RReachesExt`). It
+  takes one vector FADD step through the trusted extension, the fall-through of `b.le`, and seven
+  ordinary steps.
+- **`chain_prefix`** (l. 240). From the prefix entry `s`, the prefix reaches the state `prefState s`.
+  That state satisfies the block's full precondition `TailPre … (pcAt base 9) xs 0#32 p` and
+  `SveP (prefState s) s`, so P0..P15, FFR and VL are unchanged across the prefix (via
+  `RReachesExt.with_sve`).
+  - `x0 = 0`, `x5 = |xs|`, `x6 = p`, `s2 = +0.0` and the seven code words are derived, not assumed.
+- **`suffix_seg`** (l. 270). A ProofLib `Reaches` segment, produced by `sym_steps!`, for
+  `mov s8, v0.s[1]`. It holds for an arbitrary register file `rb` and frame `F`.
+- **`sve_chain`** (l. 327) is the headline result: one `StepReachesExt Program.pureMem` from the
+  prefix entry `s0` to `+0x44`.
+  - It uses `chain_prefix`, then `tail_then_segment` (`Reentry.lean`, which runs `sveTailBlock`),
+    then `suffix_seg`.
+  - Its hypotheses concern `s0` only:
+    - `.Running`, `pc = base`, and `VL = 128`;
+    - the 68 code bytes (`CodeAt`), plus alignment and range;
+    - the branch condition `x3 >s x5`, i.e. `BitVec.sle x3 x5 = false`;
+    - `x3 - x5 = |xs| ≤ 8`;
+    - `x17 + x8 + x30 + (x0 << 4) = p`;
+    - ProofLib's ground resources: a read-only `ptsTo p` on the elements times a frame `F`, plus
+      heap disjointness and match.
+  - The code context, frozen domain, VA and signal invariants are derived from these. The ground
+    resources pass through the prefix and the block unchanged, by `groundHoldsAt_congr`.
+  - The final states satisfy ProofLib's adequacy shape. Their register view satisfies `ChainPost`:
+    - `v1` is the vector FADD result;
+    - `v2` is the zero-extended left fold of `xs` from `+0.0`;
+    - FPSR is `FPSR₀ ∣ FADD flags ∣ fold flags`;
+    - NZCV is `0110`;
+    - `x0`, `x5`, `x6` and `sp` hold their expected values;
+    - `v8 = dup(v0.s[1])`.
+
+**The "every V3" assumption.** `tail_then_segment` asks for a `Reaches` suffix for every value
+`v3` of `V3`. For this instance that assumption is fully discharged. `suffix_seg` is one proof,
+generic in the whole register file, applied at `tailRegs … v3` for each `v3`. The final register
+predicate mentions `v3` nowhere.
+
+In general the assumption costs nothing whenever the suffix proof is generic in `V3`, as ProofLib
+segment proofs are unless they read `V3`. This suffix is a single instruction: in the binary the
+next instruction (`ldr s3, [x14]`) overwrites `V3` and needs a `ptsTo` for `x14`, and it was not
+included.
+
+### 6.3 What is not done
+
+- The remainder bound `x3 - x5 = |xs| ≤ 8` and the branch condition are still **hypotheses** of
+  `sve_chain`. In the flagship they must come from the main-loop exit invariant (§2 item 2).
+- The prefix is proved by direct `StepExt` stepping (`rreach_base`), not as a ProofLib segment. For
+  a ProofLib prefix the restricted-class lift is available as
+  `StepReachesExt.with_sve_of_restricted`, but its side condition (every reachable state not yet in
+  `done` fetches a restricted word) has not been discharged from a ProofLib `Reaches` proof. That
+  would need a code-region invariant on the reachable states, and no such lemma exists yet.
+- The element array is still owned as exactly the tail's sub-array (§2 item 3).
+- `Chain.lean` carries its own `#guard` word pins (like `Atoms.lean`) but is not in
+  `ci/statements.sha256`. This round was not allowed to touch `ci/`. If the pins are to be gated
+  like `Atoms.lean`, whoever merges must add the file.
+
+### 6.4 Cost
+
+- **Wall-clock:** about 25 minutes of agent time (12:59 to about 13:22 UTC). One dependency rebuild
+  of `Trusted/Proofs/ISAExtDecode` took 5.5 minutes: it was triggered by a concurrent comment edit
+  to `Trusted/ISAExt.lean`.
+- **Lean runs:** 16 in total.
+  - 11 `lake build` runs, three of them failing: two first-attempt errors in `Chain.lean`, and the
+    deliberate negative pin test.
+  - 5 `lake lean` scratch runs: decoder output, rfl checks, the first `sym_steps!` trial of the
+    suffix, and the axiom print.
+- **Build times:** `PrefixP` about 1.5 minutes, including dependency checks (the file alone takes
+  a few seconds); `Chain` 2.7 s; `AxiomCheck` 0.8 s. Logs are in `.lake/work/r2_sve/`.

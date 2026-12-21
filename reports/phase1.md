@@ -148,10 +148,11 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
 1. **Flagship binary T1 (`VisT1V2`) is unproved.** That is Phase 2+ work. The SVE-state spike
    (`sve_spike.md`) answers the specific risk Astra raised (S5): VL is carried across ProofLib
    segments by a general lemma, and the tail runs as a full-state block, with generic composition
-   lemmas for ProofLib on both sides. Those lemmas are **not yet instantiated** on a real prefix →
-   tail → suffix chain of the wheel. P registers are *not* preserved across segments (an SVC
-   would havoc them); the block re-derives P0 with its own `whilelo`, which suffices for this tail but
-   is a deviation from the brief's "VL and P preservation". Remaining risks:
+   lemmas for ProofLib on both sides. Round 2 (§10, S12) instantiated them once: `sve_chain` runs 17
+   real words (a 9-word prefix with FADD .4S, the predicated tail, a one-instruction ProofLib suffix),
+   and P, FFR and VL are proved preserved across any prefix of non-SVE, non-SVC instructions plus
+   vector FADD (`StepReachesExt.with_sve_of_restricted`). P is not preserved across arbitrary segments
+   (an SVC would havoc it). Remaining risks:
    the 4-level cascade invariant against `Schedule.lean` (dominant), 72 FADD crossing sites with up to
    32 live vector registers and spills, an array-split lemma for the input `ptsTo`, and the prefix
    segment's exit invariant (remainder ≤ 7). **Revised estimate: at least 5 agent-days; the upper bound is
@@ -367,3 +368,30 @@ push"; the brief asks for exactly this demonstration.
 | M4: no green run on HEAD | Run 50787890097 on `c0607b0` (Neoverse-N2): both jobs green, every gate passed. This commit changes only LOG.md and this report |
 | M5: estimate | Now "≥ 5 agent-days, upper bound unknown until the two de-risking spikes"; route (b) is uncosted (§6.1) |
 | Minors | Wording fixes: model-level v2 ⇒ v1 is 4 of 6 conjuncts; v1 files edited only cosmetically; P preservation not proved; composition lemmas not yet instantiated. Hardening: the statement gate also covers `approved_axioms.txt` and `audit_required.txt`; a missing required list fails the audit; the torch gate asserts SVE128 for the auto run; `no_trap_insns.sh` runs in the ARM job. Not changed: no kernel re-check yet (planned with `leanchecker`, T-1); `visMaxN` stays 2^61 with the n ≤ 2^46 realisability proved separately |
+
+## 10. Round 2 corrections (`tasks/CP1_FIXES_R2.md`)
+
+Reviews: `reports/reviews/2026-12-21-astra-round2.md` (B5–B7, S6–S12, N4–N6) and
+`reports/reviews/2026-12-21-fable-round2-independent.md` (F-1–F-5, N-1–N-10). Where they overlap
+the stricter fix was done. No statement changed meaning: the only edits to statement files are
+docstrings, a STATUS header on `Trusted/ISAExt.lean` and `Trusted/Judgment.lean`, and moving
+`ScheduleCertifiesV2` unchanged into the new statement file `CertificateV2.lean`.
+
+| Item | Finding | Response |
+|---|---|---|
+| B5 | Scalar gate's `awk` compared hex as numbers (`042570e0` = `00042570`) | `ci/compare_exact.sh`: record count, full-line format, final newline, then `cmp`. Fixtures for both of Astra's mutations, flags, truncation, extra line, malformed line, missing newline (`ci/gate_fixtures/run.sh`, run in the Lean job). The other hex `awk` comparisons now force string comparison |
+| B6, F-1 | "First returned state" was wrong | T-4 (ii) and the `Judgment.lean` docstring now say: every path reaches *some* state with the full outcome; returned-looking states failing the post may be passed; zero steps if `x30₀ = entry`. First-return semantics is owner decision 3 (§7) |
+| B7, N-3 | Trap scan failed open; `.inst` passed | `no_trap_insns.sh` fails on a missing or failing disassembler, an empty listing, `.inst`/`<unknown>`/`(bad)`, and trap mnemonics; 10 fixtures. Listings are chained to the library bytes (T-11). T-4 says where calls leave the scanned region (`multi_row_sum`, `vectorized_outer_sum`) |
+| S6, F-4, F-5 | Certificate unhashed; required theorems checked by name only; names missing | `ScheduleCertifiesV2` moved to `CertificateV2.lean` (hashed). The audit prints every headline theorem's type (`pp.all`); `ci/check_required_types.sh` compares each sha256 with `ci/required_types.sha256` (56 theorems; fixtures: a type weakened to `True`, a missing one). All of F-5's names, the binary implications, v2.1, mutant kills, S10 and the SVE chain are required |
+| S7, N-7 | Audit checked theorems only | The audit checks every declaration in `FPLean.*` (2,287 theorems and 861 other declarations, 0 violations). Lint rejects `sorryAx`. Fixture `DefProof.lean` (`def bad : False := sorryAx False false`) fails as required. While planting, the lint was found to miss `set_option … in axiom …`; its axiom pattern now matches anywhere on a code line (fixture added) |
+| N-1, N-2 | Lint scope; STATUS header not enforced; `Atoms.lean` unhashed | Lint covers `lean/`, `tests/**/*.lean`, `ci/*.lean`. `check_statements.sh` fails if a `Spec*.lean`/`T1*.lean` (outside `Proofs/`) or `Trusted/*.lean` lacks the header; `Spikes/*/Atoms.lean`, `Spikes/SveTail/Chain.lean` and the audit lists are hashed |
+| S8, N-10 | Sampled binding; torch could skip comparison; conditional capability check | Offline corpora moved to `tools/experiments/torch_sum_offline.sh`; the gate takes no options and asserts auto = SVE128 and forced = DEFAULT unconditionally. Full regeneration (12 shards) runs when a model dependency or expectation changed since the previous pushed commit, weekly, and on dispatch (`ci/model_deps_changed.sh`, job `model-binding-full`); the sampled check stays as the fast path and runs in parallel on all cores (3 min locally instead of 18) |
+| S9, N-6 | Loose ∞/zero/UFC clauses; no v2 mutant kills | Contract **v2.1** drafted beside v2 (`SpecV2_1.lean`), all proved at model level: +0 for every all-zero input, ∞ sign when every finite input has its sign, FPSR mask `0x19` since `fpAdd32_noUFC` proves UFC is never set; v2.1 ⇒ v2 and T1 ⇒ binary v2.1 proved. Mutant kills for v2 (−0 on zeros, sNaN out, −∞ for `[+∞,0,0,0]`) and for v2.1 (`contract_v2.md` §7–§8). Choice is owner decision 1 |
+| S10 | Depth-3 suggestion fails for general `o` | Removed from `contract_v2.md`; the counterexample is a theorem (`s10_not_depth3`, model result `0x3F800004`), and the frozen budget holds there (`s10_frozen_budget`) |
+| S11 | No wheel → bytes link; T-10 overclaimed; T-6d | New row T-11 and `tools/checks/wheel_bytes.py` (ARM job, every push): pip installs the wheel by URL with sha256; installed `libtorch_cpu.so` sha256; all 2,757 listed words equal the library bytes; function byte hashes; a negative control. T-10 now names only the two torch witnesses; T-6d says n ≥ 1 |
+| S12 | P preservation for a restricted prefix; a concrete chain | Proved (`sve_spike.md` §6): `stepExt_sve_of_restricted`, `RReachesExt.with_sve`, `StepReachesExt.with_sve_of_restricted`; `sve_chain` composes a 9-word real prefix (with FADD .4S), the tail block and a ProofLib suffix over 17 real words. Open: the remainder bound comes in as a hypothesis, and the prefix is not yet a ProofLib segment |
+| S4, F-3, N1, N3, N4, N5, F-2, N6 | Stale or overstated text | CPU per run in `phase0.md`, `LOG.md`, `Trusted/README.md`; 1,022,984 cases with n ≤ 200; the 5,000 FADDA directed cases with no active lane; `0x73800000` is one full ulp (the exact overflow tie is not a directed value); `x + ±0 = x` qualified (finite nonzero x); v1 Astra-bound docstring corrected; "every one listed is proved" corrected; T-6(c) → T-6f; `contract_v2.md` "v1 unchanged", obsolete import/hash instructions and `.lake/work` citations; withdrawn estimate in `sve_spike.md` |
+| N-4, N-5, N-9 | No whole-kernel flags evidence; no `VisContractV2` witness, `code` unpinned; skeleton admissibility outside | Phase 2 obligations, unchanged; N-9 accepted as the review suggests |
+| N-8 | Reviewer names in commit subjects | From round 2 on, commit messages name no reviewer; existing commits left alone |
+| Brief item 5 | Rattle | `reports/phase0/novelty.md`: new Rattle section; §2 and §4 updated (vector FP at machine level is no longer distinctive alone; post hoc on an unmodified AArch64/SVE binary is). TRUSTED.md adopts the CLAIM.md practice: "Main limits" and a per-row tested / CPUs / never-tested table |
+| Brief item 6 | Owner decisions | §7 rewritten as one numbered list of 14 decisions with options and both reviews' recommendations |

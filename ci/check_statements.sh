@@ -2,7 +2,7 @@
 # Statement-file gate. Every Lean file under lean/ whose first line is a `-- STATUS:` header (a
 # statement file: PROPOSED or APPROVED) must be listed in ci/statements.sha256 with its current
 # sha256, and every listed file must exist. So must every trusted definition file
-# lean/FPLean/Trusted/*.lean (not Trusted/Proofs), the code-pinning files Spikes/*/Atoms.lean, and the
+# lean/FPLean/Trusted/*.lean (not Trusted/Proofs), the code-pinning files Spikes/*/Atoms.lean and Spikes/SveTail/Chain.lean, and the
 # audit's ci/approved_axioms.txt, ci/audit_required.txt and ci/required_types.sha256. It is a tripwire, not a comparator: --update can regenerate the record, so
 # the protection is that the change is visible in review. A change to any statement is therefore an explicit,
 # reviewable edit of ci/statements.sha256 in the same commit (regenerate with --update).
@@ -17,7 +17,7 @@ missing=$({ find lean -name 'Spec*.lean' -not -path '*/Proofs/*'; find lean -nam
 if [ -n "$missing" ]; then echo "$missing"; echo "statements: FAIL (statement-shaped files above lack a '-- STATUS:' first line)"; exit 1; fi
 list() { { grep -rlm1 --include='*.lean' -e '^-- STATUS:' lean | while read -r f; do
     head -1 "$f" | grep -q '^-- STATUS:' && echo "$f"; done
-  ls lean/FPLean/Trusted/*.lean lean/FPLean/Spikes/*/Atoms.lean ci/approved_axioms.txt ci/audit_required.txt ci/required_types.sha256; } | sort -u | xargs sha256sum | sort -k2; }
+  ls lean/FPLean/Trusted/*.lean lean/FPLean/Spikes/*/Atoms.lean lean/FPLean/Spikes/SveTail/Chain.lean ci/approved_axioms.txt ci/audit_required.txt ci/required_types.sha256; } | sort -u | xargs sha256sum | sort -k2; }
 if [ "${1:-}" = "--update" ]; then list > ci/statements.sha256; echo "updated: $(wc -l < ci/statements.sha256) statement files"; exit 0; fi
 if diff <(sort -k2 ci/statements.sha256) <(list); then
   echo "statements: $(wc -l < ci/statements.sha256) files, all recorded"

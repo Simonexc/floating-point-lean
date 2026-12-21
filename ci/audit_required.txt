@@ -51,3 +51,8 @@ FPLean.TorchSum.v2_allows_negInf_maxFinite
 FPLean.TorchSum.v2_1_kills_negZero_negO
 FPLean.TorchSum.s10_not_depth3
 FPLean.TorchSum.s10_frozen_budget
+FPLean.Spikes.SveTail.stepExt_sve_of_restricted
+FPLean.Spikes.SveTail.RReachesExt.with_sve
+FPLean.Spikes.SveTail.StepReachesExt.with_sve_of_restricted
+FPLean.Spikes.SveTail.chain_prefix
+FPLean.Spikes.SveTail.sve_chain
