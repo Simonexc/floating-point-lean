@@ -5,4 +5,6 @@
 set -uo pipefail
 OUT="${1:?output dir}"
 mkdir -p "$OUT"
-echo "no experiments pending" > "$OUT/experiments_status.txt"
+# Phase 0.5: torch.sum L1 conformance (reports/phase0/l1_model.md).
+ci/arm/torch_sum_conformance.sh "$OUT"
+echo "torch_sum_conformance exit $?" >> "$OUT/experiments_status.txt"

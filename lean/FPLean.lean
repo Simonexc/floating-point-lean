@@ -6,3 +6,4 @@ import FPLean.Spikes.Sum.Proof
 import FPLean.Spikes.SumUnroll2.Proof
 import FPLean.Spikes.SumN2.Proof
 import FPLean.Spikes.AxiomCheck
+import FPLean.Kernels.TorchSum.Schedule
