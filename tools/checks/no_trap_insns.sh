@@ -18,7 +18,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 OBJDUMP=${OBJDUMP:-aarch64-linux-gnu-objdump}
 trap_pat='[[:space:]](svc|hvc|smc|brk|hlt|udf|dcps[123])([[:space:]]|$)'
-undec_pat='<unknown>|\(bad\)|undefined'
+undec_pat='\.inst|<unknown>|\(bad\)|undefined'
 insn_pat='^ *[0-9a-f]+:[[:space:]]+[0-9a-f]{8}[[:space:]]'
 rc=0
 fail() { echo "FAIL: $*"; rc=1; }

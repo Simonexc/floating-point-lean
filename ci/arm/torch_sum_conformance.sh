@@ -59,7 +59,7 @@ run() {  # run NAME ENV-ARGS... (passed to env)
   log "$name: $(cat "$dir/torch_sum_$name.meta" | tr -d '\n'), $(wc -l < "$work/torch_sum_$name.txt") results in $(( $(date +%s) - t ))s"
 }
 # The two runs are independent single-threaded processes; run them side by side.
-run auto ATEN_CPU_CAPABILITY=default & p1=$!   # PLANT
+run auto -u ATEN_CPU_CAPABILITY & p1=$!
 run default ATEN_CPU_CAPABILITY=default & p2=$!
 wait $p1 || rc=1; wait $p2 || rc=1
 if [ $rc = 0 ]; then
