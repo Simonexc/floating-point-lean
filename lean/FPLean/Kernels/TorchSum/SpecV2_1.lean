@@ -37,7 +37,7 @@ Like v2, this file does not import the schedule model.
    monotonicity of RNE addition in each operand, which is not formalised here. Clause 7 already
    decides `[+∞, maxFinite, 0, 0]`; the stronger form would also decide inputs that mix `+∞`,
    large positives and small negatives.
-3. **FPSR mask `IOC | OFC | IXC` (`0x19`).** v2 allows `IOC, OFC, UFC, IXC` (`0x1D`). Binary32
+3. **FPSR mask `IOC | OFC | IXC` (`0x15`; corrected in round 4, earlier text wrongly said `0x19`).** v2 allows `IOC, OFC, UFC, IXC` (`0x1D`). Binary32
    addition with `FPCR = 0` never sets `UFC`: AlphaProof Code's `roundDyadic` sets `UFC` only for a
    tiny *and* inexact result, and an addition whose rounded result is tiny is exact (both operands
    are multiples of `2^-149`, and `addFiniteDyadic` passes the exact sum when it can be tiny). Proved
@@ -95,7 +95,7 @@ section Binary
 open Arm64
 
 /-- The cumulative exception bits a binary32 `FADD` can set with `FPCR = 0`, without `UFC`:
-`IOC | OFC | IXC` (`0x19`). -/
+`IOC | OFC | IXC` (`0x15`). -/
 def fpsrExcMask : BitVec 32 := fpsrIOC ||| fpsrOFC ||| fpsrIXC
 
 /-- **FPSR policy, v2.1**: FPSR only gains cumulative exception bits among `IOC, OFC, IXC`. -/

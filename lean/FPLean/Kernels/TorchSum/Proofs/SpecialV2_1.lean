@@ -8,7 +8,7 @@ import FPLean.Kernels.TorchSum.StatementInputs
 * `fpAdd32_noUFC`: AlphaProof Code's `fpAdd fpFormat32 .RNE` never sets `UFC`, for every operand
   pair. With `fpAdd_flags_just` (v2) this gives flags within `IOC | OFC | IXC`
   (`justFlagsV2_1_of_fpAdd`, `accFlags_justV2_1`).
-* `SumTree.posZ`, `eval_posZ`: a tree in which every root path meets a `+0` constant evaluates to
+* `SumTree.posZ`, `eval_posZ`: a tree that contains at least one `+0` constant node evaluates to
   `+0` on signed-zero inputs; `innerTree_posZ`: every inner tree of the NEON family is such a tree.
 * `SameSide`, `eval_sameSide`: if every leaf is `inf` (sign `s`) or finite on the side of `0` given by
   `s` (`≥ 0` for `+∞`, `≤ 0` for `-∞`), so is the value of every tree.

@@ -43,6 +43,7 @@ import FPLean.Kernels.TorchSum.SpecV2_2
 import FPLean.Kernels.TorchSum.Proofs.SpecialV2_1
 import FPLean.Kernels.TorchSum.Proofs.ContractV2_1
 import FPLean.Kernels.TorchSum.Proofs.ContractV2_2
+import FPLean.Kernels.TorchSum.Proofs.ContractV2_2Scope
 import FPLean.Kernels.TorchSum.Proofs.MutantsV2
 import FPLean.Kernels.TorchSum.Proofs.BudgetCounterexample
 import FPLean.Spikes.SveTail.AxiomCheck

@@ -1,5 +1,6 @@
-# Lean files that are not STATUS-headed statement files but define constants that headline theorem
-# statements depend on (spike glue, witnesses, the SVE prefix class). They are hashed in
+# Lean files, besides the statement files found by their header, that define constants headline
+# theorem statements depend on (spike glue, witnesses, the SVE prefix class). Since round 4 they carry
+# the STATUS header too (their meaning is part of what those theorems say). They are hashed in
 # ci/statements.sha256 like statement files, so editing them is a visible, recorded change. The axiom
 # audit (statementsFile) fails if a headline statement depends on a definition from any other
 # unhashed FPLean file, so this list cannot silently be too short.

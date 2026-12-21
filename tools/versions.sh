@@ -20,6 +20,14 @@ PY
   git submodule status | while read -r sha path rest; do
     echo "| Submodule \`$path\` | \`${sha#[-+]}\` |"
   done
+  url=$(sed -n 's/^WHEEL_URL="\(.*\)#sha256=.*"$/\1/p' ci/arm/install_torch.sh)
+  wsha=$(sed -n 's/^WHEEL_URL=".*#sha256=\([0-9a-f]*\)"$/\1/p' ci/arm/install_torch.sh)
+  [ -n "$url" ] && [ -n "$wsha" ] || { echo "cannot read the wheel pin from ci/arm/install_torch.sh" >&2; exit 1; }
+  echo "| torch wheel (\`ci/arm/install_torch.sh\`) | \`$url\` |"
+  echo "| torch wheel sha256 | \`$wsha\` |"
+  echo "| \`torch/lib/libtorch_cpu.so\` sha256 | \`$(awk '$2 == "libtorch_cpu.so" { print $1 }' kernels/torch_sum/wheel/bytes.sha256)\` |"
+  echo "| Listing manifest | \`kernels/torch_sum/wheel/bytes.sha256\` ($(grep -c 'raw.s' kernels/torch_sum/wheel/bytes.sha256) listings) |"
+  echo "| AArch64 disassembler (trap scan) | GNU Binutils 2.42: Ubuntu 24.04 \`binutils-aarch64-linux-gnu\` (Lean job, VM), native \`objdump\` (ARM runner) |"
   echo
   echo "Hardware and compiler versions for cosim runs are printed by the \`arm-cosim\` CI job."
 } > VERSIONS.md

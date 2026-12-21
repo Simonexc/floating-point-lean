@@ -214,93 +214,113 @@ The file table above lists the PROPOSED statements as of Checkpoint 1. Round 2 a
 `Kernels/TorchSum/StatementInputs.lean` (`NoUFC` and the concrete witness inputs that headline
 theorems mention, moved unchanged out of proof files so that their meaning is hashed).
 
-### Owner decisions (consolidated after round 3)
+### Owner decisions (consolidated after round 4)
 
-This list holds decisions only. "Astra" and "Fable" below are the round-3 reviews
-(`reports/reviews/2026-12-21-astra-round3.md`, `…-fable-round3-independent.md`); earlier rounds'
-recommendations are kept where they still apply. Round 3 fixed the items those reviews marked as
-fixable by the agent (§11); whether anything fixable remains is for the next independent review to
-say, not this report.
+This list holds decisions only. "Astra" and "Fable" below are the round-4 reviews
+(`reports/reviews/2026-12-21-astra-round4.md`, `…-fable-round4-independent.md`); earlier rounds'
+positions are kept where they still apply. Round 4 fixed the items those reviews marked as fixable by
+the agent (§12); whether anything fixable remains is for the next independent review to say.
 
-1. **Contract at model level: v2, v2.1 or v2.2.**
+1. **Contract at model level: v2, v2.1 or v2.2, and how much ∞ coverage.**
    - Options: (a) approve v2 (`TorchSumContractV2`); (b) approve v2.1 (`TorchSumContractV2_1`): +0 for
      every all-signed-zero input whatever `*out` is (the all-zero condition includes `o` being a
      signed zero), the sign of ∞ whenever every finite input has the infinity's sign (decides
-     `[+∞, maxFinite, 0, 0]`); (c) approve v2.2 (`TorchSumContractV2_2` = v2.1 plus `InfSignPost`):
-     the sign of ∞ whenever opposite-sign overflow is impossible, i.e. the budget-scaled magnitude of
-     the opposite-sign finite parts (with `*out`) stays below the overflow threshold; decides
-     `o = +0`, `x = [+∞, maxFinite, −1, +0]`, which v2.1 leaves open (v2.1 allows `−∞` there,
+     `[+∞, maxFinite, 0, 0]`); (c) approve v2.2 (`TorchSumContractV2_2` = v2.1 plus `InfSignPost`) with
+     its **proved sufficient condition**: the sign of ∞ is fixed when the budget-scaled magnitude of
+     the opposite-sign finite parts (with `*out`) stays below the overflow threshold; this decides
+     `o = +0`, `x = [+∞, maxFinite, −1, +0]`, which v2.1 leaves open (v2.1 allows `−∞`,
      `v2_1_allows_negInf_astra`; v2.2 rejects it, `v2_2_kills_negInf_astra`); (d) none yet.
-     The FPSR mask is **not** part of this decision: it is in the binary post (`visContractPost`),
-     decisions 4 and 5.
-   - v2.2 is proved at the model level for every variant and every `o`
-     (`torchSumContractV2_2_neonWheel`, `accSum_sumPostV2_2`), v2.2 ⇒ v2.1 for the post, the model
-     contract and the binary contract, and T1 (v2 shape) ⇒ binary v2.2 (`visContractV2_2_*_of_visT1V2`);
-     so like v2.1 it costs Phase 2 nothing beyond T1 (`contract_v2.md` §9).
-   - Astra: prefer v2.1 over v2, and decide explicitly whether to require the stronger mixed-sign
-     infinity guarantee (that is option (c)). Fable: v2.1.
-   - Mine: **(c), v2.2**: it is v2.1 plus the stronger ∞ clause, proved at the same cost.
+   - **1a. Stronger ∞ coverage later (separate from (c)).** v2.2's test is sufficient, not necessary:
+     on `o = +0`, `x = [+∞, −maxFinite, +0, +0]` no addition can overflow downwards, yet the budget test
+     fails and v2.2 still accepts `−∞` (`v2_2_allows_negInf_negMax`; `contract_v2.md` §9, *Scope*). Options: accept v2.2's
+     coverage as final, or require a stronger clause (the ∞ sign whenever opposite-sign overflow is
+     impossible under any tree) as a later, strictly stronger version.
+   - Scope of the proofs: every Neon-family variant (`Variant.IsNeonFamily`, including `neonWheel`),
+     not the other variants `Schedule.lean` defines; the general-`o` form holds for nonempty calls,
+     and the model contract fixes `o = +0`. v2.2 ⇒ v2.1 for the post, the model contract and the binary
+     contract, and T1 (v2 shape) ⇒ binary v2.2 (`visContractV2_2_*_of_visT1V2`), so v2.2 costs
+     Phase 2 nothing beyond T1. The FPSR mask is **not** part of this decision (decisions 4 and 5).
+   - Astra: approve v2.2 with its actual sufficient condition; decide explicitly whether stronger
+     coverage is required later. Fable: v2.2 (strictly stronger, proved at model level).
+   - Mine: **(c), v2.2; 1a: accept its coverage for CP1 and revisit only if a consumer needs the
+     stronger clause.**
 2. **Frozen accuracy budget.**
    - Options: (a) freeze `refDepthD` (= `depthD`; 461 at n = 2^31); (b) a tighter `depthNZ`-based
-     budget now. (Option (c) of round 2, the shared depth-3 budget, is withdrawn: it is disproved,
-     `s10_not_depth3`, so it is not a choice.)
-   - Astra: freeze `refDepthD`; any tighter budget needs a general-`o` certificate. Fable: freeze
-     `refDepthD`; any tighter budget later only as a strictly stronger v3.
+     budget now. (The shared depth-3 budget of round 2 is withdrawn: it is disproved,
+     `s10_not_depth3`.)
+   - Astra: freeze `refDepthD`; the withdrawal is correct. Fable: freeze `refDepthD`.
    - Mine: **(a)**.
 3. **Meaning of the judgment** (T-4 ii, T-8). The trusted judgment says every path reaches *some*
    state with `Returned ∧ CC ∧ post`; it may pass a returned-looking state that fails the post, and
    succeeds in zero steps if `x30₀ = entry` and the post already holds. It is AlphaProof Code's
-   `subroutine_ok` semantics, and ProofLib's adequacy theorem targets it. Three sub-decisions, each
-   separate:
+   `subroutine_ok` semantics, and ProofLib's adequacy theorem targets it. Three separate
+   sub-decisions:
    - **3a. First return.** Options: (i) accept the eventual outcome as the T-4 residual;
      (ii) require first-return semantics as a new trusted judgment (Phase 2 proofs could then no
-     longer use ProofLib's adequacy theorem unchanged); (iii) keep the judgment and add an **entry
-     hypothesis** that `x30₀` is not executable (or lies outside the function), and prove first return
-     as a corollary, by porting the vendor's `steps_to_stepsUntil_subroutineStop`
-     (`Equivalence/Proofs/NoSvcTrace.lean:2149`, stated for `pureMem`) to `StepExt`. Any first-return
-     option needs an **LR-entry policy**: which `x30₀` values the statement admits (today any value,
-     including the entry PC, which gives the zero-step success).
+     longer use ProofLib's adequacy theorem unchanged); (iii) keep the judgment and prove first return
+     as a corollary under extra entry hypotheses, porting a vendor lemma to `StepExt`. Two vendor
+     lemmas do this for `Program.pureMem`:
+     - `subroutine_ok_stepsUntil_of_sentinel_lr_proof` (`Arm64/Testing/Proofs/SpecAdequacyKit.lean:854`),
+       the closer one: from `subroutine_ok` and a sentinel hypothesis (every state reachable from
+       entry whose PC equals `x30₀` fetches nothing) it gives the first-return `StepsUntil` and the
+       outcome;
+     - `steps_to_stepsUntil_subroutineStop` (`Equivalence/Proofs/NoSvcTrace.lean:2149`), which
+       discharges that sentinel hypothesis from: `x30₀` not executable at entry
+       (`canExec … = false`); every executable address covered by an `rx` segment of the image
+       (executable-image coverage); the image well-formed; and no `svc`/`msr tpidr` in the image
+       (`RxNoSvc`, `RxNoMsrTpidr`), which make permissions **preserved** along the run.
+     "`x30₀` outside the function" alone does not suffice: without coverage and preservation (or
+     confinement, 3b) the run could make `x30₀` executable. Any first-return option needs an
+     **LR-entry policy**: which `x30₀` values the statement admits (today any value, including the
+     entry PC).
    - **3b. Execution confinement** (the run stays inside the function's code and its callees). Not
-     stated by the judgment. Options: accept as a residual, or state it as a separate Phase 2 property.
-   - **3c. Return by an actual `ret`.** `Returned` checks PC, SP and the running status, not that a
-     `ret` was executed. Options: accept, or add it to the post.
-   - Astra: accept the eventual outcome for CP1 evidence; decide 3a, 3b and 3c separately before
-     approving flagship claims. Fable: (iii) as a Phase 2 corollary, accept (i) until then.
-   - Mine: **3a (i) now and (iii) as a Phase 2 corollary, with the LR-entry policy "`x30₀` outside the
-     function's code"; 3b and 3c accepted as residuals, written into every claim.**
+     stated by the judgment; one route to 3a(iii)'s preservation condition. Options: accept as a
+     residual, or state it as a separate Phase 2 property.
+   - **3c. Return by an actual `ret`.** `Returned` checks PC, SP and the running status of the final
+     state. Whether a `ret` instruction was executed is a property of the last **transition**, not of
+     the final state, so it cannot be added to the existing post; it needs a trace-level statement.
+     Options: accept as a residual, or require a trace-level statement in Phase 2.
+   - Astra: accept the eventual outcome for CP1 evidence; target first return for Phase 2 with
+     explicit LR and preservation/confinement conditions; decide actual `ret` separately. Fable: 3a
+     (i) now and (iii) as a Phase 2 corollary under "`x30₀` not executable"; 3b and 3c residuals.
+   - Mine: **3a (i) now, (iii) as a Phase 2 corollary with the LR-entry policy "`x30₀` not executable
+     at entry", plus executable-image coverage and the image conditions as entry hypotheses; 3b and 3c
+     accepted as residuals, written into every claim.**
 4. **Binary-level statements** (`VisContractV2_*`, `VisContractV2_1_*` or `VisContractV2_2_*`,
    `VisT1V2_*`; v1 `VisT1`, `VisContract`).
    - Options: approve now, or keep them as the Phase 2 target without approval. Shape choices inside
      them: general initial `*out = o` (vs `o = +0`); `n ≥ 4` only, with `row_sum` (1 ≤ n < 4) as a
      separate scheduled statement; `visMaxN = 2^61`, with `n ≤ 2^46` proved as a **necessary** bound
      (not an exact characterisation of realisable inputs); the FPSR mask of the binary post
-     (`0x1D` in v2's `visContractPost`, `0x19` in v2.1's and v2.2's).
-   - **4a. The 48-bit input bound** (`contract_v2.md` §8): state the 48-bit address-space bound on the
-     input directly in the statement, or keep it derived (from the judgment's 48-bit hypothesis).
-     Astra: keep it derived. Mine: **keep it derived**.
-   - Astra: hold approval; keep general `o`, `4 ≤ n < 2^61`, separate short-input work. Fable: do not
-     approve yet; target the v2.1 shape.
+     (`0x1D` = `IOC|OFC|UFC|IXC` in v2's `visContractPost`, `0x15` = `IOC|OFC|IXC` in v2.1's and
+     v2.2's; corrected in round 4, earlier text said `0x19`, which would allow UFC and forbid OFC).
+   - **4a. The 48-bit input bound** (`contract_v2.md` §5): state it directly in the statement, or keep
+     it derived from the judgment's 48-bit hypothesis. Astra: keep it derived. Fable: keep it
+     derived. Mine: **keep it derived**.
+   - Astra: hold approval; general `o`, `4 ≤ n < 2^61`, separate short-input work. Fable: do not
+     approve yet; target the v2.2 binary shape.
    - Mine: **do not approve yet**; adopt the shape choices as listed, in the shape of decision 1.
 5. **FPSR policy.** Exact OR of the flags in the versioned T1, only "these bits may be set, nothing
-   cleared" in the contract. Mask `0x1D` (v2's binary post) or `0x19` (v2.1's and v2.2's binary post;
-   `fpAdd` never sets UFC, proved, `fpAdd32_noUFC`).
-   - **5a. IOC/OFC on admissible inputs** (`contract_v2.md` §8): exclude invalid-operation and overflow
-     flags on admissible inputs in the contract now, or defer. Astra: defer. Mine: **defer**.
-   - Astra: approve exact versioned T1 and mask `0x19`; explicitly defer the stronger exclusion.
-     Fable: mask `0x19`, with the v2.1 binary shape. Mine: **approve, with mask 0x19**.
+   cleared" in the contract. Mask `0x1D` (v2's binary post) or **`0x15`** (`IOC|OFC|IXC`, v2.1's and
+   v2.2's binary post; `fpAdd` never sets UFC, proved, `fpAdd32_noUFC`; the values are pinned by
+   `fpsrExcMask_v2_eq` and `fpsrExcMask_v2_1_eq`).
+   - **5a. IOC/OFC on admissible inputs** (`contract_v2.md` §5): exclude invalid-operation and overflow
+     flags on admissible inputs in the contract now, or defer. Astra: defer. Fable: defer. Mine:
+     **defer**.
+   - Astra: exact versioned T1 and contract mask `0x15`. Fable: mask `0x15` (its table said `0x19`
+     as worded; the other review showed the value is `0x15`). Mine: **approve, with mask 0x15**.
 6. **Trusted rows** (`TRUSTED.md`).
-   - Astra: approve T-3 narrowly, T-5 for spikes, T-7 as a hypothesis; T-4/T-8 subject to decision 3;
-     **hold T-11 until B9** (the round-3 trap/wheel hardening; T-11 is new in round 2); keep T-6a–f,
-     T-9, T-10 proposed; and **explicitly confirm the deferred Checkpoint 0 ISA/IEEE baseline**.
-     Fable: approve T-3, T-5 (spikes), T-7, T-8; T-4 after R3-1 (the first-return wording, fixed in
-     round 3); T-11 after R3-3 (fail-closed gates, round 3); keep T-6, T-9, T-10 proposed.
+   - Astra: confirm the CP0 baseline; approve T-3 narrowly, T-5 for spikes, T-7 as a hypothesis;
+     T-4/T-8 subject to decision 3; **hold T-11 until B14** (the round-4 fix of the wheel negative
+     controls); keep T-6, T-9, T-10 proposed. Fable: approve T-3, T-5 (spikes), T-7, T-8; T-4 with
+     decision 3; T-11 now; keep T-6a–f, T-9, T-10 proposed; confirm 6a.
    - **6a. Checkpoint 0 ISA/IEEE baseline**: confirm that the deferred baseline (the AlphaProof ISA
      model and its IEEE arithmetic taken as T-2, tested by cosim, not re-derived) stands.
-   - Mine: **approve T-3, T-4 (with decision 3), T-5 (spike objects), T-7, T-8; T-11 once the round-3
-     gates have a green run; keep T-6a–f, T-9, T-10 proposed; confirm the baseline (6a).**
+   - Mine: **approve T-3, T-4 (with decision 3), T-5 (spike objects), T-7, T-8; T-11 once the round-4
+     controls have a green run; keep T-6a–f, T-9, T-10 proposed; confirm the baseline (6a).**
 7. **T1 route.** Segment-and-glue over the separate `StepExt` relation, or a patched vendor fork. A
    vendor fork would also require an explicit change to the vendoring rule (`vendor/code-verification`
-   is not edited). Both reviews: segment-and-glue, conditionally, after the two de-risking spikes.
+   is not edited). Astra: conditional segment-and-glue. Fable: segment-and-glue after the two spikes.
    Mine: the same.
 8. **Phase 2 budget.** The estimate is at least 5 agent-days with no upper bound until the two
    de-risking spikes are done (§6.1). Astra and Fable: fund the two spikes only, then re-estimate.
@@ -308,48 +328,52 @@ say, not this report.
 9. **Scope hypotheses.** The pinned wheel; single thread, contiguous float32, FPCR = 0, SVE128 with SVE
    enabled, non-streaming, VL = 128, and a separate DEFAULT judgment; inputs with n < 4 outside the
    binary claim. Astra and Fable: approve. Mine: **approve**.
-10. **Skeleton v2** (`SkeletonSumTrustedV2`, power form, γ as corollary). Astra: approve the power form
-    and the conditional γ, and **retain `SumT1Trusted` explicitly** for unconditional safety. Fable:
-    approve. Mine: **approve, retaining `SumT1Trusted`**.
+10. **Skeleton v2** (`SkeletonSumTrustedV2`, power form, γ as corollary). Astra: approve v2 and the
+    conditional γ; retain `SumT1Trusted`. Fable: approve, retain `SumT1Trusted`. Mine: **approve,
+    retaining `SumT1Trusted`**.
 11. **The other proposed statements**: bridge (`SpecFAdd32`, `SpecVector`), T2 (`SumTree`,
     `SpecSumTree`), `Schedule.lean` as the versioned L1 model, `CertificateV2.lean`,
     `StatementInputs.lean`.
-    - **11a. `VSumT1` and `SveTailBlock`** (trusted-form spike statements, not ProofLib-form, so the
-      ProofLib-only exclusion does not cover them): classify as **evidence** (not approved) or as
-      statements to approve. Astra: classify explicitly. Mine: **evidence** (they demonstrate the
-      method on spike code, and no claim about PyTorch depends on them).
-    - Astra and Fable: approve bridge, generic T2, versioned schedule and certificate. Mine:
-      **approve**; the v1 contract and skeleton and the ProofLib-form spike statements: do not approve
-      (superseded or evidence only).
+    - **11a. `VSumT1` and `SveTailBlock`** (trusted-form spike statements): classify as **evidence**
+      or as statements to approve. Astra: both as evidence. Fable: evidence. Mine: **evidence**.
+    - Astra: approve bridge, generic T2, schedule, certificate and statement inputs. Fable: approve.
+      Mine: **approve**; the v1 contract and skeleton and the ProofLib-form spike statements: do not
+      approve (superseded or evidence only).
 12. **CI model-binding policy.** Hash plus a rotating sample on every push; full regeneration (12
     shards) whenever the model dependencies differ from every commit whose full regeneration passed
-    (round 3), weekly, and on demand. Astra: approve after B10 (fixed in round 3). Fable: accept after
-    R3-2. Mine: **accept as implemented**; a full run costs about 7 runner-hours (12 shards of 27–54
-    min, run 50809640207; 35 min on the 64-core VM).
+    (round 3; failing closed on every query and enumeration error since round 4), weekly, and on
+    demand. **Marker protection:** the verified commits are the branches
+    `ci-results/model-full-ok-<sha>`, created by CI's `model-full-mark` job; CI ignores a marker whose
+    name and target differ, but anyone with push access can create one, so the owner should decide
+    whether to protect the pattern (e.g. a ruleset allowing only the workflow to create it). Astra:
+    approve the policy after B13; protect marker authority. Fable: accept as implemented. Mine:
+    **accept, and protect the marker pattern**; a full run costs about 7 runner-hours (12 shards of
+    27–54 min).
 13. **Statement gate after approval.** Today it is a tripwire (`--update` regenerates it). Astra:
-    approve the protected-ref comparison; the owner controls protection and approval authority; the
-    comparator is agent work. Fable: a protected ref, on approval. Mine: **yes**.
-14. **Commit-message rule.** Commit messages name no reviewer. Astra: retain; already mandated by the
-    fix briefs, so **no decision is needed**. Fable: confirm. Mine: no decision needed (keep the rule).
+    approve a protected-ref comparison; the owner controls authority, the agent implements the
+    comparator. Fable: a protected ref on approval, **covering the marker refs too**. Mine: **yes,
+    one protection policy for the approved-statement ref and the marker pattern.**
 
-#### Round-3 recommendations at a glance
+(Round 3's decision 14, the commit-message rule, is dropped: both reviews say it needs no decision;
+the rule stays as the fix briefs mandate.)
+
+#### Round-4 recommendations at a glance
 
 | § | Astra | Fable | Mine |
 |---|---|---|---|
-| 1 | v2.1 over v2; decide the mixed-sign ∞ guarantee | v2.1 | v2.2 |
-| 2 | freeze `refDepthD`; delete (c) | freeze `refDepthD` | (a) |
-| 3 | eventual outcome for CP1; decide 3a/3b/3c separately, LR-entry policy | (iii) as Phase 2 corollary; (i) until then | 3a (i) then (iii); 3b, 3c residuals |
-| 4 | hold; general `o`, `4 ≤ n < 2^61`; `2^46` necessary only; keep derived 48-bit bound | hold; v2.1 shape | hold; keep derived bound |
-| 5 | exact T1, mask `0x19`; defer IOC/OFC exclusion | `0x19` | `0x19`; defer |
-| 6 | T-3, T-5, T-7; T-4/T-8 per 3; hold T-11 until B9; confirm CP0 baseline | T-3, T-5, T-7, T-8; T-4 after R3-1; T-11 after R3-3 | as Astra |
-| 7 | segment-and-glue; fork needs vendoring-rule change | segment-and-glue | segment-and-glue |
+| 1 | v2.2 with its actual sufficient condition; decide stronger coverage separately | v2.2 | v2.2; 1a: accept coverage for CP1 |
+| 2 | freeze `refDepthD` | freeze `refDepthD` | (a) |
+| 3 | eventual outcome for CP1; first return in Phase 2 with LR and preservation/confinement; `ret` separately | 3a (i) now, (iii) in Phase 2; 3b, 3c residuals | 3a (i), then (iii) with its hypotheses; 3b, 3c residuals |
+| 4 | hold; general `o`, `4 ≤ n < 2^61`; derived 48-bit bound | hold; v2.2 shape; derived bound | hold; derived bound |
+| 5 | exact T1, mask `0x15`; defer IOC/OFC | `0x15`; defer | `0x15`; defer |
+| 6 | confirm baseline; T-3, T-5, T-7; T-4/T-8 per 3; hold T-11 until B14; T-6, T-9, T-10 proposed | T-3, T-5, T-7, T-8; T-4 with 3; T-11 now; confirm 6a | T-11 after a green round-4 run; otherwise as both |
+| 7 | conditional segment-and-glue | segment-and-glue after the spikes | segment-and-glue |
 | 8 | spikes only | spikes only | spikes only |
 | 9 | approve | approve | approve |
-| 10 | approve; retain `SumT1Trusted` | approve | approve; retain |
-| 11 | approve; classify `VSumT1`, `SveTailBlock` | approve | approve; those two as evidence |
-| 12 | approve after B10 | accept after R3-2 | accept |
-| 13 | protected ref | protected ref | yes |
-| 14 | no decision needed | confirm | no decision needed |
+| 10 | approve; retain `SumT1Trusted` | approve; retain | approve; retain |
+| 11 | approve; both spikes as evidence | approve; evidence | approve; evidence |
+| 12 | approve after B13; protect markers | accept | accept; protect markers |
+| 13 | protected ref | protected ref, covering markers | one protection policy |
 
 ## 8. Fable reviews
 
@@ -455,7 +479,7 @@ docstrings, a STATUS header on `Trusted/ISAExt.lean` and `Trusted/Judgment.lean`
 | S7, N-7 | Audit checked theorems only | The audit checks every declaration in `FPLean.*` (2,287 theorems and 861 other declarations, 0 violations). Lint rejects `sorryAx`. Fixture `DefProof.lean` (`def bad : False := sorryAx False false`) fails as required. While planting, the lint was found to miss `set_option … in axiom …`; its axiom pattern now matches anywhere on a code line (fixture added) |
 | N-1, N-2 | Lint scope; STATUS header not enforced; `Atoms.lean` unhashed | Lint covers `lean/`, `tests/**/*.lean`, `ci/*.lean`. `check_statements.sh` fails if a `Spec*.lean`/`T1*.lean` (outside `Proofs/`) or `Trusted/*.lean` lacks the header; `Spikes/*/Atoms.lean`, `Spikes/SveTail/Chain.lean` and the audit lists are hashed |
 | S8, N-10 | Sampled binding; torch could skip comparison; conditional capability check | Offline corpora moved to `tools/experiments/torch_sum_offline.sh`; the gate takes no options and asserts auto = SVE128 and forced = DEFAULT unconditionally. Full regeneration (12 shards) runs when a model dependency or expectation changed since the previous pushed commit, weekly, and on dispatch (`ci/model_deps_changed.sh`, job `model-binding-full`); the sampled check stays as the fast path and runs in parallel on all cores (3 min locally instead of 18) |
-| S9, N-6 | Loose ∞/zero/UFC clauses; no v2 mutant kills | Contract **v2.1** drafted beside v2 (`SpecV2_1.lean`), all proved at model level: +0 for every all-zero input, ∞ sign when every finite input has its sign, FPSR mask `0x19` since `fpAdd32_noUFC` proves UFC is never set; v2.1 ⇒ v2 and T1 ⇒ binary v2.1 proved. Mutant kills for v2 (−0 on zeros, sNaN out, −∞ for `[+∞,0,0,0]`) and for v2.1 (`contract_v2.md` §7–§8). Choice is owner decision 1 |
+| S9, N-6 | Loose ∞/zero/UFC clauses; no v2 mutant kills | Contract **v2.1** drafted beside v2 (`SpecV2_1.lean`), all proved at model level: +0 for every all-zero input, ∞ sign when every finite input has its sign, FPSR mask `0x15` since `fpAdd32_noUFC` proves UFC is never set; v2.1 ⇒ v2 and T1 ⇒ binary v2.1 proved. Mutant kills for v2 (−0 on zeros, sNaN out, −∞ for `[+∞,0,0,0]`) and for v2.1 (`contract_v2.md` §7–§8). Choice is owner decision 1 |
 | S10 | Depth-3 suggestion fails for general `o` | Removed from `contract_v2.md`; the counterexample is a theorem (`s10_not_depth3`, model result `0x3F800004`), and the frozen budget holds there (`s10_frozen_budget`) |
 | S11 | No wheel → bytes link; T-10 overclaimed; T-6d | New row T-11 and `tools/checks/wheel_bytes.py` (ARM job, every push): pip installs the wheel by URL with sha256; installed `libtorch_cpu.so` sha256; all 2,757 listed words equal the library bytes; function byte hashes; a negative control. T-10 now names only the two torch witnesses; T-6d says n ≥ 1 |
 | S12 | P preservation for a restricted prefix; a concrete chain | Proved (`sve_spike.md` §6): `stepExt_sve_of_restricted`, `RReachesExt.with_sve`, `StepReachesExt.with_sve_of_restricted`; `sve_chain` composes a 9-word real prefix (with FADD .4S), the tail block and a ProofLib suffix over 17 real words. Open: the remainder bound comes in as a hypothesis, and the prefix is not yet a ProofLib segment |
@@ -496,12 +520,12 @@ Reviews: `reports/reviews/2026-12-21-astra-round3.md` (B8–B12, S13–S15, note
 | Item | Finding | Response |
 |---|---|---|
 | B8, R3-1 | "First returned state" survived in §2 T-4, §9 B3 and the `VisContract` docstring | §2 T-4 row and the docstring (`TorchSum/Spec.lean`) now say the post constrains the *reached* state (eventual outcome, possibly zero steps); the §9 row is marked superseded. Repository grep: no other occurrence outside reviews, briefs and the vendor. Statement hashes updated (meaning unchanged) |
-| B9, R3-2 | Trap scan read mnemonic text: `d4000001 .word 0xd4000001` and `d4000001 nop` passed; scanned listings, not the bytes | `tools/checks/scan_words.py` decides from the **words**: exception-generating class (`0xd4xxxxxx`: svc, hvc, smc, brk, hlt, dcps, tcancel), UDF (`0x0000xxxx`), and words the disassembler cannot decode (it disassembles the raw words and must print exactly one matching line per word). On the ARM runner it scans every word of every manifest range read from the installed `libtorch_cpu.so`, plus every word of the spike objects' executable sections. Fails closed on any error. 18 trap fixtures, including both of the review's |
+| B9, R3-3 | Trap scan read mnemonic text: `d4000001 .word 0xd4000001` and `d4000001 nop` passed; scanned listings, not the bytes | `tools/checks/scan_words.py` decides from the **words**: exception-generating class (`0xd4xxxxxx`: svc, hvc, smc, brk, hlt, dcps, tcancel), UDF (`0x0000xxxx`), and words the disassembler cannot decode (it disassembles the raw words and must print exactly one matching line per word). On the ARM runner it scans every word of every manifest range read from the installed `libtorch_cpu.so`, plus every word of the spike objects' executable sections. Fails closed on any error. 18 trap fixtures, including both of the review's |
 | B9 | `wheel_bytes.py` accepted a missing listing; unpinned torch installed before the gates | The manifest `kernels/torch_sum/wheel/bytes.sha256` now records each listing's name and address range; the set of listings must equal it, each listing must cover exactly its range. `ci/arm/install_torch.sh` installs the pinned wheel (URL + sha256) once into a fresh venv before the probe and every gate; the conformance gate installs nothing and refuses to run outside the venv. Three negative controls (changed word, missing listing, extra listing) |
-| B10, R3-3 | Full regeneration decided against `github.event.before`; errors and multiline imports failed open; workers lost exit statuses | `ci/model_deps_changed.sh` prints `false` only if some commit whose full regeneration **passed** (marker branches `ci-results/model-full-ok-<sha>`, pushed by the new `model-full-mark` job only after all 12 shards passed) has identical dependencies; any error → `true`. Dependencies now include `ci.yml` and the binding scripts. `model_hash.py` treats every identifier in the import header (comments removed) as a module, so multiline imports are covered; unterminated comments fail. Workers run `set -euo pipefail` and check each generator and model run explicitly. Fixtures for all of these |
+| B10, R3-2 | Full regeneration decided against `github.event.before`; errors and multiline imports failed open; workers lost exit statuses | `ci/model_deps_changed.sh` prints `false` only if some commit whose full regeneration **passed** (marker branches `ci-results/model-full-ok-<sha>`, pushed by the new `model-full-mark` job only after all 12 shards passed) has identical dependencies; any error → `true`. Dependencies now include `ci.yml` and the binding scripts. `model_hash.py` treats every identifier in the import header (comments removed) as a module, so multiline imports are covered; unterminated comments fail. Workers run `set -euo pipefail` and check each generator and model run explicitly. Fixtures for all of these |
 | R3-4 | Printed types could be elided | `pp.maxSteps` raised; a `⋯` in any printed headline type fails the audit. None today; the 56 earlier types hash exactly as before |
 | B11, R3-5 | Headline statements depended on unhashed definitions (`NoUFC`, the SVE prefix class, witness inputs) | `NoUFC`, `wZeros`, `wSNaN`, `wMax`, `wNegZeros`, `wInf`, `s10b`, `s10x` moved unchanged (same names and namespace) into `Kernels/TorchSum/StatementInputs.lean` (STATUS-headed, hashed). Spike glue files that headline statements depend on are hashed via `ci/pinned_files.txt` (`Spikes/VSum/Glue`, `Spikes/SveTail/PrefixP`, `Spikes/SveTail/Reentry`, `Lemmas/SumTreeWitness`, `Skeleton/ConcreteRun`). **New audit check:** the closure of every headline statement (types, definition bodies, constructors; not proofs) must use only FPLean constants from files recorded in `ci/statements.sha256` (739 constants today); fixture `UnpinnedDef.lean`. Header rule narrowed: every `Spec*.lean`/`T1*.lean` anywhere, except the three proof files named in `ci/header_exempt.txt`. Required theorems: the v2.1 wrappers, `v2_allows_negZero_negO` and the v2.2 theorems (77 total) |
-| S13 | v2.1 leaves the ∞ sign open for `o = +0`, `x = [+∞, maxFinite, −1, +0]` | **Contract v2.2** (`SpecV2_2.lean`, PROPOSED, beside v2.1, which is unchanged): `InfSignPost`, the ∞ sign whenever the budget-scaled opposite-sign finite parts cannot overflow. Proved at the model level for every variant and `o` (`accSum_infSign`, via a new `roundRNE32_mono`), v2.2 ⇒ v2.1, T1 ⇒ binary v2.2, and the review's case decided (`v2_2_kills_negInf_astra`, `v2_1_allows_negInf_astra`, `astraX_eval`). No open obligation (`contract_v2.md` §9). Owner decision 1(c) |
+| S13 | v2.1 leaves the ∞ sign open for `o = +0`, `x = [+∞, maxFinite, −1, +0]` | **Contract v2.2** (`SpecV2_2.lean`, PROPOSED, beside v2.1, which is unchanged): `InfSignPost`, the ∞ sign whenever the budget-scaled opposite-sign finite parts pass the no-overflow test (a sufficient condition). Proved at the model level for every Neon-family variant (including `neonWheel`) and every `o` on nonempty calls (corrected in round 4: not every variant, and the condition is sufficient, not necessary) (`accSum_infSign`, via a new `roundRNE32_mono`), v2.2 ⇒ v2.1, T1 ⇒ binary v2.2, and the review's case decided (`v2_2_kills_negInf_astra`, `v2_1_allows_negInf_astra`, `astraX_eval`). No open obligation (`contract_v2.md` §9). Owner decision 1(c) |
 | B12 | Four false TRUSTED claims | Corrected: FADDA directed pairs (5,000 cases with no active lane perform no addition); FPSR is cleared in instruction cosim only, never in whole-kernel conformance; `sve128`/`sve256` requests, the default 4 threads and `set_flush_denormal` *were* probed (once, N2, not gated); two FADDA encodings executed. The evidence table now separates instruction cosim, dispatch probes and whole-kernel conformance |
 | S14, notes | Stale text | Audit counts (§0), T-10 two-witness limit, T-11 row in §2, wheel chain closed and `depthNZ` = decision 2 (§8), `contract_v2.md` (certificate file, root imports), `sve_spike.md` (`Chain.lean` hashed), `SpecV2_1.lean` ("believed", not "true"), `SpecialV2_1.lean` (`posZ`: at least one zero node) |
 | S15 | Rattle overstated | `novelty.md`: Rattle's rounding example is not bit-exact on NaN (`Gives` requires only a NaN); its termination is conditional (total `main`, no starvation, resources) and the ray tracer's convergence needs "ordinary" scenes; our flagship binary T1 is a target, not a result. Checked against the files at `3237c14` |
@@ -531,3 +555,27 @@ Each attribution was reproduced locally. The new fixtures run on every push.
 | 50854311414 | `2f7eb54` (install fix, reports) | Neoverse-V3 | all green, including the full regeneration (marker written); library ranges scanned by word on the runner |
 | 50864202601 | `ac7a8df` (plant) | Neoverse-N2 | every planted gate fails, as required; the fast sample passes, shard 9 fails |
 | 50874609715 | `60dcf4b` (revert) | Neoverse-N2 | all green; full regeneration skipped (dependencies equal the verified `2f7eb54`) |
+| 50883765961 | `8288da0` (self-test record, costs) on `vm/work` | Neoverse-N2 | all green; full regeneration skipped |
+| 50892729892 | `8288da0` on `main` | Neoverse-N2 | MAINRUN |
+
+## 12. Round 4 corrections (`tasks/CP1_FIXES_R4.md`)
+
+Reviews: `reports/reviews/2026-12-21-astra-round4.md` (B13–B15, should-fix, notes) and
+`reports/reviews/2026-12-21-fable-round4-independent.md` (N1–N11). Gate defects and text only; two
+small theorems were added to make the corrected text checkable.
+
+| Item | Finding | Response |
+|---|---|---|
+| B13 | Full-regeneration selection failed open: one failing dependency query was hidden by `files=$(deps) \|\| …` and a length heuristic; `import\nLean` was not parsed; a shortened chunk enumeration went unnoticed | `ci/model_deps_changed.sh` runs every dependency query, existence check and diff as its own command with its status checked (no length heuristic). `ci/model_hash.py` parses the header by Lean's grammar with any whitespace between tokens (`import\nLean` works), and fails on `«`, any non-ASCII token or an `import` without a name in the header; the three model hashes are unchanged. `ci/check_model_binding.sh` checks each name's chunk query status and the enumerated count against an independently computed expectation (full mode: arithmetic per shard; sample mode: chunk 0 and the last chunk present, at most 4), and stops before running any chunk if enumeration fails. Fixtures: one failing query, one empty query, a marker whose name and target differ, a failing and a shortened `seq`, a shortened sample, a bare-newline import, a guillemet import |
+| B14 | The three wheel negative controls were vacuous (`neg` ran its label as the command) | `ci/arm/neg_control.sh NAME REGEX CMD…`: holds only if CMD exits nonzero **and** prints the expected diagnostic. Fixtures: a checker that is `true`, `false`, the label itself, or prints another diagnostic is reported as a FAIL. `TRUSTED.md` T-11 and the round-3 self-test record now say the round-3 controls were vacuous (the manifest check itself was effective: the round-3 plant's missing listing failed the real gate) |
+| B15.1 | FPSR mask stated as `0x19` | It is `0x15` (`IOC 0x01 | OFC 0x04 | IXC 0x10`); `0x19` would allow UFC and forbid OFC. Corrected in §7, `contract_v2.md` and the `SpecV2_1.lean` docstrings (meaning unchanged: the definitions use the named vendor flags; no hashed statement or definition used the literal `0x19`). New theorems pin the values: `fpsrExcMask_v2_eq` (`0x1D`), `fpsrExcMask_v2_1_eq` (`0x15`) |
+| B15.2 | v2.2's ∞ clause described as deciding every case where opposite-sign overflow is impossible | Described as a proved **sufficient** condition. The review's counterexample is now a theorem: on `o = +0`, `x = [+∞, −maxFinite, +0, +0]` v2.2 accepts `−∞` (`v2_2_allows_negInf_negMax`) while the model returns `+∞` (`negMax_eval`; `Proofs/ContractV2_2Scope.lean`). A stronger clause is owner decision 1a |
+| B15.3, N2 | "Every variant" | "Every Neon-family variant (`IsNeonFamily`, including `neonWheel`)"; general `o` for nonempty calls; the model contract fixes `o = +0` |
+| Should-fix | Trap decoder accepted a `.word` decode and a word with no mnemonic (mock disassembler) | `aarch64_words.classify` requires a mnemonic after the word and rejects any `.`-directive (`.word/.long/.byte/.short/.hword/.inst`); fixtures with mock disassemblers |
+| Should-fix, N3 | Lint escapes: `axiom«x y»`, `axiom«foo»`, an axiom after `r#"…"#` or after `'\"'` | `ci/lint_axioms.py` matches `axiom«…»` without a space and removes raw strings and char literals before scanning; fixtures for all four (the old lint missed all four) and a clean control |
+| Should-fix | Five pinned files lacked STATUS headers | Headers added (`Spikes/VSum/Glue`, `Spikes/SveTail/PrefixP`, `Spikes/SveTail/Reentry`, `Lemmas/SumTreeWitness`, `Skeleton/ConcreteRun`); `check_statements.sh` now requires the header on every pinned file |
+| N5 | External pins outside the tripwire | `ci/statements.sha256` now also records `lean-toolchain`, `lake-manifest.json`, `ci/arm/install_torch.sh` (wheel URL and sha256), `kernels/torch_sum/wheel/bytes.sha256`, and the vendor gitlink (as its commit id) |
+| Should-fix | Marker provenance | A marker `ci-results/model-full-ok-<sha>` is used only if its target equals `<sha>` (`--markers`; fixture). Who can create markers is documented in the script and in §7 decision 12 (the CI job, but also anyone with push access); protecting the pattern is an owner decision |
+| §7 | Mask, ∞ coverage, first-return prerequisites, marker protection, decision 14 | §7 rewritten: mask `0x15`; 1a (stronger ∞ coverage) separate from approving v2.2; 3a(iii) lists the vendor lemmas (`subroutine_ok_stepsUntil_of_sentinel_lr_proof`, `steps_to_stepsUntil_subroutineStop`) and their prerequisites (non-executable LR, executable-image coverage, well-formed image, permission preservation via no `svc`/`msr tpidr`); `ret` is a transition property (3c); marker protection in 12 and 13; decision 14 dropped; round-4 recommendations and table |
+| Notes, N1, N6, N7, N9, N10 | Stale text | "Not yet wired in" paragraph deleted (`contract_v2.md`); `check_model_binding.sh` header comment; §7 cross-references now `contract_v2.md` §5; R3-2/R3-3 labels in §11 swapped back; `posZ` comment (at least one zero node) in `SpecialV2_1.lean` and `contract_v2.md`; Rattle: flagship wording is now a target, and the ray tracer's termination condition (caller holds no locks; code: `lock_limit`) is separated from the convergence conditions (checked at `3237c14`); `VERSIONS.md` (generated by `tools/versions.sh`) lists the wheel URL, wheel and library sha256, the listing manifest and the binutils version; the `8288da0` runs are in §11 |
+| N11 | `Expr.proj` not walked by the pin check | Not changed; recorded as a known limit. `getUsedConstants` collects only constant nodes, so the structure name inside a primitive projection is not followed directly; the structure is still reached whenever a constant of it (its type, constructor or a projection function) occurs, which is how elaborated statements refer to structures. Neither review found a practical gap |

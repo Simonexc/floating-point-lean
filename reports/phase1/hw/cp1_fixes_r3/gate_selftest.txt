@@ -60,3 +60,10 @@ model_hash_multiline_import (control), model_hash_unterminated_comment.
 Audit: ci/audit_fixtures/UnpinnedDef.lean.
 ARM negative controls in the conformance gate: changed_word, missing_listing, extra_listing.
 All passed as required in runs 50854311414 and 50874609715.
+
+CORRECTION (round 4): the three ARM negative controls above were VACUOUS in round 3. The helper
+`neg` ran "$@" without removing its label, so it executed `changed_word` etc. as programs, and
+"command not found" counted as a rejection. They demonstrated nothing. The real manifest check was
+unaffected: plant Q3 (missing listing) failed the real wheel_bytes gate on ARM. Fixed in round 4
+(ci/arm/neg_control.sh requires a nonzero exit AND the expected diagnostic; Lean-job fixtures show a
+checker that accepts, or fails without the diagnostic, or is the label itself, is reported as a FAIL).

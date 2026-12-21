@@ -37,17 +37,19 @@ lib=$(python3 -c "import torch, os; print(os.path.join(os.path.dirname(torch.__f
 rc=0
 python3 "$here/tools/checks/wheel_bytes.py" "$lib" > "$dir/wheel_bytes.txt" 2>&1 || rc=1
 log "wheel bytes: $(tail -1 "$dir/wheel_bytes.txt")"
-# negative controls: each must be rejected
-neg() {  # neg NAME CMD...
-  if "$@" > /dev/null 2>&1; then log "FAIL: wheel_bytes accepted $1"; rc=1; else log "wheel bytes control $1: rejected as required"; fi; }
+# negative controls (ci/arm/neg_control.sh): each must be rejected WITH its expected diagnostic
+neg() {  # neg NAME REGEX CMD...
+  local r; r=$("$here/ci/arm/neg_control.sh" "$@") || rc=1; log "wheel bytes $r"; }
 W="$here/kernels/torch_sum/wheel"
+WB=(python3 "$here/tools/checks/wheel_bytes.py" "$lib")
 sed '0,/d65f03c0/s//d65f03c1/' "$W/vis_float_SVE128.raw.s" > "$work/vis_float_SVE128.raw.s"
-neg changed_word python3 "$here/tools/checks/wheel_bytes.py" "$lib" --listing "$work/vis_float_SVE128.raw.s"
+cmp -s "$W/vis_float_SVE128.raw.s" "$work/vis_float_SVE128.raw.s" && { log "FAIL: control setup (changed_word)"; rc=1; }
+neg changed_word 'words differ from the library' "${WB[@]}" --listing "$work/vis_float_SVE128.raw.s"
 mv "$W/cascade_sum_float_loop_SVE256.raw.s" "$work/"
-neg missing_listing python3 "$here/tools/checks/wheel_bytes.py" "$lib"
+neg missing_listing "missing \['cascade_sum_float_loop_SVE256.raw.s'\]" "${WB[@]}"
 mv "$work/cascade_sum_float_loop_SVE256.raw.s" "$W/"
 cp "$W/vis_float_SVE128.raw.s" "$W/extra_copy.raw.s"
-neg extra_listing python3 "$here/tools/checks/wheel_bytes.py" "$lib"
+neg extra_listing "extra \['extra_copy.raw.s'\]" "${WB[@]}"
 rm "$W/extra_copy.raw.s"
 python3 "$here/tools/checks/wheel_bytes.py" "$lib" > /dev/null 2>&1 || { log "FAIL: wheel listings not restored after the controls"; rc=1; }
 

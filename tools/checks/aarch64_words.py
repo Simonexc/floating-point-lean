@@ -132,6 +132,11 @@ def classify(words, objdump):
         m = INSN.match(l)
         if int(m.group(1), 16) != 4 * i or int(m.group(2), 16) != words[i]:
             raise Fail(f"{objdump} line {i} does not match word {words[i]:08x}: {l!r}")
-        if re.search(r"\.inst|undefined|<unknown>|\(bad\)|\budf\b", l):
+        # the decode is the text after the word: it must exist, must be a mnemonic (not a data
+        # directive such as .word/.long/.byte/.inst, nor any other `.`-directive), and must not be a
+        # disassembler's "cannot decode" marker (round 4)
+        mn = l[m.end():].strip()
+        if (not mn or mn.startswith(".") or not re.match(r"[a-z][a-z0-9.]*\b", mn)
+                or re.search(r"\.inst|\.word|\.long|\.byte|\.short|\.hword|undefined|<unknown>|\(bad\)|\budf\b", mn)):
             res["undecodable"].append(i)
     return res

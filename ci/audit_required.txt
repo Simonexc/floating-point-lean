@@ -77,3 +77,7 @@ FPLean.TorchSum.infSignPost_imp_V2_1_clauses
 FPLean.TorchSum.v2_2_kills_negInf_astra
 FPLean.TorchSum.v2_1_allows_negInf_astra
 FPLean.TorchSum.astraX_eval
+FPLean.TorchSum.v2_2_allows_negInf_negMax
+FPLean.TorchSum.negMax_eval
+FPLean.TorchSum.fpsrExcMask_v2_eq
+FPLean.TorchSum.fpsrExcMask_v2_1_eq

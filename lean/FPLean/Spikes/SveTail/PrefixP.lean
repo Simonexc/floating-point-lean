@@ -1,3 +1,4 @@
+-- STATUS: PROPOSED (not approved)
 import FPLean.Spikes.SveTail.VlPreserve
 import FPLean.Trusted.Proofs.ISAExt
 

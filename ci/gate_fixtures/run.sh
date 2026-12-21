@@ -44,6 +44,14 @@ must_fail trap_missing_file $SW --listing "$w/nonexistent.s"
 printf '#!/bin/sh\nexit 0\n' > "$w/silentobjdump"; chmod +x "$w/silentobjdump"
 must_fail trap_objdump_prints_nothing env OBJDUMP="$w/silentobjdump" $SW --listing "$L"
 must_fail trap_lib_missing $SW --lib "$w/nonexistent.so"
+# mock disassemblers (round 4): the decode text after each word decides; a data directive or a
+# missing mnemonic is undecodable, whatever the word
+mockdis() {  # mockdis FILE TEXT: an objdump stand-in printing "addr: word TEXT" for every word
+  printf '#!/usr/bin/env python3\nimport struct, sys\nb = open(sys.argv[-1], "rb").read()\nfor k in range(0, len(b), 4):\n    w = struct.unpack_from("<I", b, k)[0]\n    print("%%8x:\\t%%08x \\t%s" %% (k, w%s))\n' "$2" "$3" > "$1"; chmod +x "$1"; }
+mockdis "$w/dis_word" '.word\t0x%08x' ', w'; must_fail trap_decode_word_directive env OBJDUMP="$w/dis_word" $SW --listing "$L"
+mockdis "$w/dis_long" '.long\t0x%08x' ', w'; must_fail trap_decode_long_directive env OBJDUMP="$w/dis_long" $SW --listing "$L"
+mockdis "$w/dis_none" '' '';                 must_fail trap_decode_no_mnemonic env OBJDUMP="$w/dis_none" $SW --listing "$L"
+mockdis "$w/dis_nop" 'nop' '';               must_pass trap_decode_mock_mnemonic env OBJDUMP="$w/dis_nop" $SW --listing "$L"
 
 # --- source lint (ci/lint.sh) ---
 mkdir -p "$w/lint"
@@ -57,8 +65,22 @@ lintcase axiom_multiline $'axiom\n  foo : False'
 lintcase axiom_unicode 'axiom α₁ : False'
 lintcase axiom_guillemets 'axiom «x y» : False'
 lintcase axiom_in_newline $'set_option autoImplicit false in\naxiom foo : False'
+lintcase axiom_guillemets_nospace 'axiom«x y» : False'
+lintcase axiom_guillemets_nospace2 'axiom«foo» : False'
+lintcase axiom_after_raw_string $'def s := r#"a " b"#\naxiom\n  foo : False'
+lintcase axiom_after_char_literal $'def c := \'\\"\'\naxiom foo : False'
+printf 'def s := r#"axiom foo : False"#\ndef c := %sa%s\ndef x%s := "axiom y"\n' "'" "'" "'" > "$w/lint/ok3.lean"; must_pass lint_axiom_in_raw_string ci/lint.sh "$w/lint/ok3.lean"
 printf '/- axiom foo : False -/\ndef s := "axiom foo"\n#print axioms s\n' > "$w/lint/ok2.lean"; must_pass lint_axiom_in_comment_string ci/lint.sh "$w/lint/ok2.lean"
 printf 'theorem t : True := trivial\n-- a comment that mentions sorry\n' > "$w/lint/ok.lean"; must_pass lint_clean ci/lint.sh "$w/lint/ok.lean"
+
+# --- wheel negative controls (ci/arm/neg_control.sh, used by ci/arm/torch_sum_conformance.sh) ---
+# the controls must not be vacuous: a "checker" that accepts, or fails without the expected
+# diagnostic, or does not exist, must be reported as a FAIL
+must_fail negctl_checker_true ci/arm/neg_control.sh changed_word 'words differ from the library' true
+must_fail negctl_checker_false ci/arm/neg_control.sh changed_word 'words differ from the library' false
+must_fail negctl_label_as_command ci/arm/neg_control.sh changed_word 'words differ from the library' changed_word
+must_fail negctl_wrong_diagnostic ci/arm/neg_control.sh missing_listing 'missing \[' sh -c 'echo "FAIL: something else"; exit 1'
+must_pass negctl_expected_diagnostic ci/arm/neg_control.sh missing_listing 'missing \[' sh -c "echo \"FAIL: listings differ from the manifest: missing ['x.raw.s'], extra []\"; exit 1"
 
 # --- full-regeneration decision (ci/model_deps_changed.sh: "true" unless a verified commit matches) ---
 is_true() { [ "$("$@" 2>/dev/null)" = true ]; }   # passes iff the decision is a full regeneration
@@ -69,7 +91,37 @@ must_pass deps_malformed_commit is_true ci/model_deps_changed.sh zz
 must_pass deps_unknown_commit is_true ci/model_deps_changed.sh 0123456789012345678901234567890123456789
 mkdir -p "$w/bin"; printf '#!/bin/sh\nexit 3\n' > "$w/bin/python3"; chmod +x "$w/bin/python3"
 must_pass deps_list_fails_is_full is_true env PATH="$w/bin:$PATH" ci/model_deps_changed.sh "$H"
+# round 4 (B13): ONE failing dependency query must also give a full regeneration
+PYREAL=$(command -v python3); SEQREAL=$(command -v seq)
+mkdir -p "$w/bin1" "$w/bin2" "$w/bin3" "$w/bin4"
+printf '#!/bin/bash\n[[ "$*" == *"--list CosimExt"* ]] && exit 3\nexec %s "$@"\n' "$PYREAL" > "$w/bin1/python3"; chmod +x "$w/bin1/python3"
+must_pass deps_one_query_fails_is_full is_true env PATH="$w/bin1:$PATH" ci/model_deps_changed.sh "$H"
+printf '#!/bin/bash\n[[ "$*" == *"--list CosimExt"* ]] && exit 0\nexec %s "$@"\n' "$PYREAL" > "$w/bin4/python3"; chmod +x "$w/bin4/python3"
+must_pass deps_one_query_empty_is_full is_true env PATH="$w/bin4:$PATH" ci/model_deps_changed.sh "$H"
+# a marker whose name does not match its target is ignored (so no verified commit: full)
+printf '%s\trefs/heads/ci-results/model-full-ok-%s\n' "$(git rev-parse HEAD~1 2>/dev/null || echo 0000000000000000000000000000000000000000)" "$H" > "$w/markers_bad"
+must_pass deps_marker_name_target_differ is_true ci/model_deps_changed.sh --markers "$w/markers_bad"
+printf '%s\trefs/heads/ci-results/model-full-ok-%s\n' "$H" "$H" > "$w/markers_ok"
+must_pass deps_marker_valid_is_false bash -c "[ \"\$(ci/model_deps_changed.sh --markers $w/markers_ok 2>/dev/null)\" = false ]"
+# job enumeration (ci/check_model_binding.sh): a failing or shortened chunk query must fail the gate
+# before any chunk runs (the enumeration is checked against independently computed counts)
+printf '#!/bin/bash\nexit 1\n' > "$w/bin2/seq"; chmod +x "$w/bin2/seq"
+must_fail binding_seq_fails env PATH="$w/bin2:$PATH" ci/check_model_binding.sh --full 9 12
+printf '#!/bin/bash\n%s "$@" | head -n -1\n' "$SEQREAL" > "$w/bin3/seq"; chmod +x "$w/bin3/seq"
+must_fail binding_seq_shortened env PATH="$w/bin3:$PATH" ci/check_model_binding.sh --full 9 12
+printf '#!/bin/bash\n[[ "$*" == *hashlib* ]] && { echo 0; exit 0; }\nexec %s "$@"\n' "$PYREAL" > "$w/bin3/python3"; chmod +x "$w/bin3/python3"
+must_fail binding_sample_shortened env PATH="$w/bin3:$PATH" ci/check_model_binding.sh
 printf 'import A.B\n  C.D -- c\n/- E.F -/ import\n  G\ndef x := 1\nimport H\n' > "$w/m.lean"
+printf 'import\nLean\nimport\nFPLean.Trusted.ISAExt\n' > "$w/m3.lean"
+must_pass model_hash_bare_newline_import python3 -c "
+import importlib.util, sys
+s = importlib.util.spec_from_file_location('mh', 'ci/model_hash.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+sys.exit(0 if m.imports('$w/m3.lean') == ['Lean', 'FPLean.Trusted.ISAExt'] else 1)"
+printf 'import \xc2\xabFoo\xc2\xbb\n' > "$w/m4.lean"
+must_fail model_hash_guillemet_import python3 -c "
+import importlib.util
+s = importlib.util.spec_from_file_location('mh', 'ci/model_hash.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+m.imports('$w/m4.lean')"
 must_pass model_hash_multiline_import python3 -c "
 import importlib.util, sys
 s = importlib.util.spec_from_file_location('mh', 'ci/model_hash.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)

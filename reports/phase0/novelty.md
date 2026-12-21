@@ -232,11 +232,11 @@ existed as given.
   axioms. Known holes are listed (stale AnTT caches, custom axioms, misleading contracts). The
   x86 claim lists 49 numbered hardware assumptions, A1 to A49 (`x86-model/x86/docs/CLAIM.md`).
 
-### What we still do that it does not
+### What we aim to do that it does not (our side is a target: our binary T1 is not yet proved)
 
 | # | Candidate difference | Verdict | Evidence or reason |
 |---|---|---|---|
-| a | We verify an existing GCC-built production binary (the torch wheel), not output of our own compiler. | **Confirmed** for what the docs show. | Rattle's theorems cover executables built by its own compiler: "Rattle makes no guarantees for a program that's built without proofs". For C code: "Calls to C take their declared contract as an axiom, and no theorem covers the resulting executable" (`README.md`). The x86 model *runs* GCC-built binaries, but running is testing, not proof. Caveat: the model has a Lean version, and `x86-demo` proves the binaries that a small compiler emits correct against it (`x86-model/README.md`). Nothing stops someone from using it on a third-party binary, but no doc shows that done. |
+| a | We target an existing GCC-built production binary (the torch wheel), not output of our own compiler; its T1 is stated, not yet proved (Phase 2). | **Confirmed** for what the docs show. | Rattle's theorems cover executables built by its own compiler: "Rattle makes no guarantees for a program that's built without proofs". For C code: "Calls to C take their declared contract as an axiom, and no theorem covers the resulting executable" (`README.md`). The x86 model *runs* GCC-built binaries, but running is testing, not proof. Caveat: the model has a Lean version, and `x86-demo` proves the binaries that a small compiler emits correct against it (`x86-model/README.md`). Nothing stops someone from using it on a third-party binary, but no doc shows that done. |
 | b | AArch64 with SVE, not x86-64. | **Confirmed.** | "We currently only support x86-64 Linux with no glibc" (`README.md`). The processor model is x86 only (`x86-model/README.md`). No Arm, NEON or SVE in any doc read. |
 | c | Bit-exact per-binary result spec (T1) plus a real error bound (T2). | **Partly.** | The ray tracer does not give a bit-exact result. Its contract is membership in a set of images, with a geometric tolerance and "each output byte may be rounded in either direction". It has no error bound on one image, only convergence in the limit and a bias bound shown small for one scene (ray tracer README). So for the ray tracer, both T1 and a T2-style numeric bound are absent. The rounding example is tied to ℝ: the result is "the `f32` nearest to the real value" (`rattle/examples/rounding/README.md`), bit-exact for non-NaN results. It is **not** bit-exact for NaN: its `Nearest` is defined with `Gives` ([`specs/Lib.antt` L17–19 at `3237c14`](https://github.com/anthropics/rattle/blob/3237c14/rattle/examples/rounding/specs/Lib.antt#L17-L19)), whose NaN case only requires *a* NaN, not a payload ([`Numbers/Elementary.antt` L43–51](https://github.com/anthropics/rattle/blob/3237c14/rattle/library/core/specs/Numbers/Elementary.antt#L43-L51)). Still a T1+T2-style pair for scalar functions, through its own compiler, and it is a **result**. Ours is a **target**: our flagship binary T1 (`VisT1V2_*`) is stated, not proved (Phase 2); what we have proved is T2 at the model level, the model-level contract, and T1 for spike code. Our remaining difference is the binary (a), the vector reduction and exact NaN payloads in the statement, not the T1+T2 shape, and only once our T1 is proved. |
 | d | Hardware co-simulation of the trusted ISA extension on the target CPUs. | **Not a difference.** | Rattle also tests its machine model on hardware: "large amounts of fuzz testing on real hardware" (`x86-model/README.md`), with a detailed per-claim test record (`x86-model/x86/docs/CLAIM.md`). Its testing is far larger than ours. |
@@ -245,18 +245,21 @@ existed as given.
 ### What it does that we do not
 
 - **A verified optimising compiler.** "A fully verified, self-hosted O3 backend that is competitive
-  with LLVM O3" (`README.md`). We trust nothing about GCC, but we also verify only one function.
+  with LLVM O3" (`README.md`). We trust nothing about GCC, but we also target only one function, and have not yet proved it.
 - **Whole programs.** Absence of undefined behaviour for any input and thread schedule, data-race and
   deadlock freedom, termination, a Linux process model with system calls
-  (`rattle/docs/THREAT_MODEL.md`, ray tracer README). We verify one leaf kernel. Qualification: its
+  (`rattle/docs/THREAT_MODEL.md`, ray tracer README). We target one leaf kernel (binary proof not yet done). Qualification: its
   termination is conditional: a verified build "terminates if `main` is total, no thread is starved,
   and Linux answers the runtime's calls", a program may still abort by running out of stack, heap or
   threads (a stack overflow satisfies any contract), and there are no claims about time or memory
   ([`THREAT_MODEL.md` L9–17 at `3237c14`](https://github.com/anthropics/rattle/blob/3237c14/rattle/docs/THREAT_MODEL.md#L9-L17)).
-  The ray tracer's convergence theorem holds only for "ordinary" scenes (every surface absorbs some
-  light, shapes sharing an exposed face share a material, the camera is outside every shape, non-zero
-  view and sun area) ([ray tracer README L208–210](https://github.com/anthropics/rattle/blob/3237c14/rattle/examples/ray_tracer/README.md#L208-L210)).
-  (Checked against the files at `3237c14` in round 3.)
+  The ray tracer's termination is conditional too: "`render` is additionally proven to terminate (if
+  its caller holds no locks) and to never panic" (its code states `total_if { 100 < this-call.lock_limit }`)
+  ([ray tracer README L208–210](https://github.com/anthropics/rattle/blob/3237c14/rattle/examples/ray_tracer/README.md#L208-L210)).
+  Separately, its *convergence* theorem (`SpecConverges`) holds only for "ordinary" scenes (every
+  surface absorbs some light, shapes sharing an exposed face share a material, the camera is outside
+  every shape, non-zero view and sun area); those conditions concern convergence, not termination.
+  (Checked against the files at `3237c14` in rounds 3 and 4.)
 - **A much larger hardware model.** Full x86 with paging, interrupts, virtual machines and memory
   order; it boots Linux (`x86-model/README.md`). Our ISA extension adds two instructions to an
   existing AArch64 semantics.

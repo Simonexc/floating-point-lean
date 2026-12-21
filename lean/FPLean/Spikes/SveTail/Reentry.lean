@@ -1,3 +1,4 @@
+-- STATUS: PROPOSED (not approved)
 import FPLean.Spikes.SveTail.Block
 import FPLean.Spikes.VSum.Glue
 import FPLean.Spikes.Sum.Lemmas

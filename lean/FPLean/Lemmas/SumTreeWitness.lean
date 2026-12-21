@@ -1,3 +1,4 @@
+-- STATUS: PROPOSED (not approved)
 import FPLean.Lemmas.SumTreeProofs
 
 /-!

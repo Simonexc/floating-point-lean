@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Axiom-declaration lint (ci/lint.sh): fails on any `axiom` keyword followed by a name, on the same
-or a following line, with any (also Unicode or «guillemet») name, after removing comments (`--`, nested
-`/- -/`, doc comments) and string literals. Usage: lint_axioms.py PATH... (files or directories)."""
+or a following line, with any (also Unicode or «guillemet», with or without a space) name, after
+removing comments (`--`, nested `/- -/`, doc comments), string literals, raw strings (`r#"…"#`) and
+char literals (`'\"'`). Usage: lint_axioms.py PATH... (files or directories)."""
 import pathlib, re, sys
 
-KW = re.compile(r"(?<![\w.'!?])axiom\s+(?=[^\s:({\[])", re.UNICODE)
+KW = re.compile(r"(?<![\w.'!?])axiom(?:\s+(?=[^\s:({\[])|(?=«))", re.UNICODE)
+IDCHAR = re.compile(r"[\w.'!?]", re.UNICODE)
 
 
 def code_only(text, path):
@@ -22,7 +24,27 @@ def code_only(text, path):
             while i < n and text[i] != "\n":
                 i += 1
             continue
-        if text[i] == '"' and not (i and text[i - 1] == "'" and i + 1 < n and text[i + 1] == "'"):
+        prev_id = i > 0 and IDCHAR.match(text[i - 1]) is not None
+        # raw string r"…", r#"…"#, r##"…"## (round 4): ends at a quote followed by the same hashes
+        if text[i] == "r" and not prev_id:
+            j = i + 1
+            while j < n and text[j] == "#":
+                j += 1
+            if j < n and text[j] == '"':
+                close = '"' + "#" * (j - i - 1)
+                k = text.find(close, j + 1)
+                k = n if k < 0 else k + len(close)
+                out.append(" " + "\n" * text[i:k].count("\n")); i = k; continue
+        # char literal: 'c' or an escape like '\"', '\n', '\x41', '\u{41}' (round 4); a quote after an
+        # identifier character is part of the identifier (x')
+        if text[i] == "'" and not prev_id:
+            if i + 1 < n and text[i + 1] == "\\":
+                k = text.find("'", i + 3)
+                if k > 0 and "\n" not in text[i:k]:
+                    out.append(" "); i = k + 1; continue
+            elif i + 2 < n and text[i + 2] == "'" and text[i + 1] != "\n":
+                out.append(" "); i += 3; continue
+        if text[i] == '"':
             j = i + 1
             while j < n and text[j] != '"':
                 j += 2 if text[j] == "\\" else 1

@@ -291,7 +291,7 @@ are Astra round 2 S9 and Fable round 2 N-6.
 |---|---|---|---|---|
 | Signed zeros | all signed zeros ⇒ `r` is a zero; `r = +0` if `o = +0` | all signed zeros ⇒ `r = +0`, for either sign of `o` | proved at model level; binary unproved (follows from T1) | `accSum_zero_V2_1` (`Proofs/ContractV2_1.lean`); `innerTree_posZ`, `eval_posZ` (`Proofs/SpecialV2_1.lean`); model value `negZeros_negO_eval` (`Proofs/MutantsV2.lean`) |
 | Sign of `∞` | clause 6: no NaN, one infinity sign, and the finite parts pass the no-overflow test | clause 6 kept; new clauses 7/8: some `+∞` and every input `+∞` or finite `≥ 0` ⇒ `r = +∞` (symmetric for `−∞`, finite `≤ 0`) | proved at model level; binary unproved (follows from T1) | `accSum_infOf`, `accSum_specialV2_1` (`Proofs/ContractV2_1.lean`); `fadd32_sameSide`, `eval_sameSide` (`Proofs/SpecialV2_1.lean`) |
-| FPSR | only `IOC|OFC|UFC|IXC` (`0x1D`) gained | only `IOC|OFC|IXC` (`0x19`) gained | `UFC`-freedom of `fpAdd` proved; binary unproved (follows from T1) | `fpAdd32_noUFC`, `accFlags_justV2_1` (`Proofs/SpecialV2_1.lean`) |
+| FPSR | only `IOC|OFC|UFC|IXC` (`0x1D`) gained | only `IOC|OFC|IXC` (`0x15`) gained | `UFC`-freedom of `fpAdd` proved; binary unproved (follows from T1) | `fpAdd32_noUFC`, `accFlags_justV2_1` (`Proofs/SpecialV2_1.lean`) |
 | NaN, non-finite, `+∞` with `−∞` | clauses 2–5 | unchanged | proved at model level | `accSum_specialV2_1` |
 | Accuracy (three forms) | as in §1 | unchanged | proved at model level | `accSum_sumPostV2_1` |
 | Model contract | `TorchSumContractV2` | `TorchSumContractV2_1` | proved | `torchSumContractV2_1_neonWheel` |
@@ -304,7 +304,7 @@ are Astra round 2 S9 and Fable round 2 N-6.
   the inner sum has the running `final_acc` as an operand: the scalar tail (`FADDA` or `fadd s1, s1,
   s2`) and the eight horizontal additions. Under RNE `(+0) + (±0) = (±0) + (+0) = +0`. So
   `inner = +0` on all-signed-zero input, and `*out + inner = (±0) + (+0) = +0`. In the model this is
-  `SumTree.posZ`: every root path meets a `+0` constant. `innerTree_posZ` proves it for every inner
+  `SumTree.posZ`: the tree contains at least one `+0` constant node (one suffices: under RNE an addition with a `+0` operand and a signed-zero operand gives `+0`, and the `+0` propagates to the root). `innerTree_posZ` proves it for every inner
   tree of the NEON family.
 - *Sign of `∞`.* If every operand is `+∞` or finite `≥ 0`, so is the RNE sum. Rounding keeps the sign
   of the exact sum, an overflow of a non-negative sum is `+∞`, and `+∞ + y = +∞` for such `y`. So no
@@ -346,7 +346,9 @@ The v2 rejections carry over to v2.1 through `sumPost_of_V2_1`.
 Draft only. `SpecV2_2.lean` is PROPOSED and sits beside v2 and v2.1, which are unchanged. It answers
 Astra round 3 S13: v2.1 decides the sign of an infinite result only when the *whole* finite part
 passes the no-overflow test (clause 6) or when every finite input already has the infinity's sign
-(clauses 7/8). v2.2 decides it whenever an overflow of the opposite sign is impossible.
+(clauses 7/8). v2.2 decides it under a proved **sufficient** condition: the budget-scaled
+opposite-sign finite parts pass the no-overflow test. The test is not necessary: it does not decide
+every input on which opposite-sign overflow is impossible (see *Scope* below).
 
 **The clause** (`V2_2.InfSignPost`; `SumPostV2_2 := SumPostV2_1 ∧ InfSignPost`, so every v2.1 clause is
 kept). For every infinity `inf`: if some input (`o` or an `xᵢ`) is `inf`, and every input is finite or
@@ -379,7 +381,7 @@ follows from T1.
 | RNE rounding is monotone below the overflow threshold | `roundRNE32_mono` (from the nearest-value property `roundRNE32_nearest`) |
 | One addition: lower bound or `inf` | `fadd32_lower` |
 | Any summation tree: `inf`, or finite and at least the opposite-sign tree | `GenericInf.eval_lower` |
-| One call satisfies the clause, any initial `o`, `n ≥ 1` | `accSum_infSign`, `accSum_sumPostV2_2` |
+| One call satisfies the clause, every Neon-family variant (`Variant.IsNeonFamily`, including `neonWheel`), any initial `o`, nonempty calls (`n ≥ 1`) | `accSum_infSign`, `accSum_sumPostV2_2` |
 | Model contract v2.2 | `torchSumContractV2_2_neonWheel` |
 | v2.2 ⇒ v2.1 (post, model contract, binary contract) | `sumPostV2_1_of_V2_2`, `torchSumContractV2_1_of_V2_2`, `visContractV2_1_of_V2_2` (and `_SVE128`, `_DEFAULT`) |
 | The new clause contains v2.1's clauses 6, 7, 8 | `infSignPost_imp_V2_1_clauses` |
@@ -403,7 +405,11 @@ at `maxFinite`, clause 7 fails on `−1`, clause 8 needs a `−∞` input. The m
 **Owner decision.** Adopt v2.2, v2.1 or v2. Adopting v2.2 costs Phase 2 nothing beyond T1
 (`visContractV2_2_of_visT1V2`).
 
-**Not yet wired in.** The new modules (`FPLean.Kernels.TorchSum.SpecV2_2`,
-`FPLean.Kernels.TorchSum.Proofs.ContractV2_2`) are not yet imported from `lean/FPLean.lean`. Their
-headline theorems are not yet in `ci/audit_required.txt`, and `SpecV2_2.lean` is not yet recorded in
-`ci/statements.sha256`.
+**Scope (round 4).** The budget test is sufficient, not necessary. Example (round-4 review):
+`o = +0`, `x = [+∞, −maxFinite, +0, +0]`. No addition can overflow downwards (the negative finite
+inputs total `−maxFinite`), but `(1+u)^15 · maxFinite ≥ 2^128 − 2^103`, so the test fails, clauses 6–8
+do not apply, and v2.2 still accepts `−∞` (`v2_2_allows_negInf_negMax`, `Proofs/ContractV2_2Scope.lean`). The model returns `+∞` (`negMax_eval`). A clause that decides every case
+where opposite-sign overflow is impossible would be stronger; whether to require it is part of owner
+decision 1. The model-level theorems cover every Neon-family variant (`IsNeonFamily`, including
+`neonWheel`), not the other variants `Schedule.lean` defines; the general-`o` form holds for nonempty
+calls, and the model contract fixes `o = +0`.

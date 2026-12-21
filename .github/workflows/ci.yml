@@ -93,9 +93,11 @@ jobs:
           # below only after every shard passed. No marker, or any error, means a full regeneration.
           if [ "${{ github.event_name }}" = schedule ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then full=true
           else
-            verified=$(git ls-remote --heads origin 'ci-results/model-full-ok-*' | sed -n 's|.*refs/heads/ci-results/model-full-ok-\([0-9a-f]\{40\}\)$|\1|p') || verified=
-            git fetch -q origin $(for v in $verified; do echo "$v"; done) 2>/dev/null || true
-            full=$(ci/model_deps_changed.sh $verified) || full=true
+            # the script validates each marker (its name's sha must equal its target) and fails closed
+            if git ls-remote --heads origin 'ci-results/model-full-ok-*' > /tmp/markers; then
+              git fetch -q origin $(awk '{ print $1 }' /tmp/markers) 2>/dev/null || true
+              full=$(ci/model_deps_changed.sh --markers /tmp/markers) || full=true
+            else full=true; fi
           fi
           [ "$full" = false ] || full=true
           echo "full=$full" | tee -a "$GITHUB_OUTPUT"

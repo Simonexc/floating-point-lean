@@ -12,7 +12,7 @@ A draft beside v2.1 (`SpecV2_1.lean`), written after the round-3 review
 
 Like v2 and v2.1, this file does not import the schedule model.
 
-## What changes from v2.1: the sign of `∞` whenever opposite-sign overflow is impossible
+## What changes from v2.1: the sign of `∞` under a proved sufficient condition
 
 v2.1 decides the sign of an infinite result in two cases: v2's clause 6 (the *whole* finite part
 passes the no-overflow test) and clauses 7/8 (every finite input already has the infinity's sign).
@@ -26,7 +26,7 @@ the no-overflow test with the frozen budget,
 `(1+u)^D(n) · (|opp o| + Σ|opp xᵢ|) < 2^128 - 2^103`, where `opp a` is `a` if `a` is finite with
 the sign bit opposite to `inf`'s and `+0` otherwise (`oppFinPart`), then `r = inf`.
 
-Why this is the right condition. The result can be `-∞` only if some addition of finite values
+Why the condition suffices. The result can be `-∞` only if some addition of finite values
 overflows downwards (`+∞` absorbs finite values, `+∞ + +∞ = +∞`, and no `-∞` or NaN is an input). RNE
 rounding is monotone, so every partial sum of the finite values in a subtree is at least the same
 tree evaluated on the negative inputs alone (positive inputs replaced by `+0`); the no-overflow test
@@ -35,6 +35,16 @@ that tree never overflows, so no partial sum reaches `-∞`. With one `+∞` inp
 finite, hence `+∞`. The test reads only the opposite-sign inputs, so large inputs of the infinity's
 own sign never weaken it. It implies v2.1's clauses 6, 7 and 8 (the opposite-sign part is at most the
 finite part; in clauses 7/8 it is all zeros); v2.2 still keeps them verbatim.
+
+**Scope (corrected in round 4).** The test is **sufficient, not necessary**: it does not decide every
+input on which opposite-sign overflow is impossible. Example (round-4 review): `o = +0`,
+`x = [+∞, -maxFinite, +0, +0]`. The only opposite-sign input is `-maxFinite`, and no addition tree can
+overflow downwards (the negative finite parts total `-maxFinite`), but the budget test fails
+(`(1+u)^D(4) · maxFinite ≥ 2^128 - 2^103`, as in `v2_allows_negInf_maxFinite`), so v2.2 still accepts
+`-∞` there (`v2_2_allows_negInf_negMax`). Requiring the sign of `∞` in all such cases would be a stronger, separate clause (owner
+decision 1). The model-level theorems hold for every Neon-family variant (`Variant.IsNeonFamily`,
+including `neonWheel`), and the general-`o` form (`accSum_sumPostV2_2`) for nonempty calls (`n ≠ 0`);
+the model contract itself fixes `o = +0`.
 -/
 
 set_option autoImplicit false
