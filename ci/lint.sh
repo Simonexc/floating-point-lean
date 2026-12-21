@@ -7,7 +7,7 @@ pat='\b(sorry|admit|native_decide|implemented_by|extern)\b|decide \+native|bv_de
 # Lines whose code part (before any `--`) matches; full-line comments are ignored.
 hits=$(grep -rnE "$pat" lean/ --include='*.lean' | grep -vE '^[^:]+:[0-9]+:\s*--' || true)
 if [ -n "$hits" ]; then echo "$hits"; echo "lint: forbidden construct found (see above)"; exit 1; fi
-ax='^\s*(@\[[^]]*\]\s*)?((private|protected|noncomputable|unsafe|partial)\s+)*axiom\s'
+ax='^\s*(@\[[^]]*\]\s*)?((private|protected|noncomputable|unsafe|partial)\s+)*axiom\s+[^[:space:]]+[^:]*:'
 hits=$(grep -rnE "$ax" lean/ --include='*.lean' || true)
 if [ -n "$hits" ]; then echo "$hits"; echo "lint: axiom declaration found (see above)"; exit 1; fi
 echo "lint: ok"

@@ -21,3 +21,6 @@ FPLean.Skeleton.skeleton_v1_of_v2
 FPLean.TorchSum.scheduleCertifiesV2_neonWheel
 FPLean.TorchSum.torchSumContractV2_neonWheel
 FPLean.TorchSum.modelContractV1_of_V2
+FPLean.Spikes.SveTail.sveTailBlock
+FPLean.Spikes.SveTail.tail_then_segment
+FPLean.Spikes.SveTail.segment_then_tail
