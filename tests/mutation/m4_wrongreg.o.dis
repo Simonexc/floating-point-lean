@@ -1,0 +1,7 @@
+       0: 2f00e400     	movi	d0, #0000000000000000
+       4: b40000a1     	cbz	x1, 0x18 <sum+0x18>
+       8: bc404401     	ldr	s1, [x0], #0x4
+       c: f1000421     	subs	x1, x1, #0x1
+      10: 1e212801     	fadd	s1, s0, s1
+      14: 54ffffa1     	b.ne	0x8 <sum+0x8>
+      18: d65f03c0     	ret

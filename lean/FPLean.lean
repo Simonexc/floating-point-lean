@@ -15,3 +15,5 @@ import FPLean.Trusted.ISAExt
 import FPLean.Trusted.Proofs.ISAExt
 import FPLean.Bridge.SpecVector
 import FPLean.Bridge.Proofs.Vector
+import FPLean.Skeleton.AxiomCheck
+import FPLean.Mutation.AxiomCheck
