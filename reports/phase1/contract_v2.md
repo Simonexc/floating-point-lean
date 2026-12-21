@@ -51,7 +51,7 @@ certify against it (`ScheduleCertifiesV2 v`):
 - its leaves are a permutation of `range n`;
 - `(schedule v n).depth ≤ refDepthD n`.
 
-This certificate is a theorem in `Proofs/`, not part of the spec.
+This certificate is a statement in its own hashed file, `Kernels/TorchSum/CertificateV2.lean` (moved out of `Proofs/` in round 2); its proofs are in `Proofs/`.
 
 **Pointwise post `SumPost o n x r`**, shared by the model level and the binary level:
 - **Accuracy, power form (conditional):** `AdmissibleFor D(n) o n x → r finite ∧ |r − (o + s)| ≤ ((1+u)^D(n) − 1)(|o| + A)`.
@@ -268,8 +268,8 @@ These are not formalised either:
 6. **Effective domain.** The formal bound stays at `n < 2^61`, which comes from the signed
    arithmetic. The realisable domain is `n < 2^46`, and `n ≤ 2^46` is proved. Should the
    precondition state `inP + 4n ≤ 2^48` directly? It is equivalent for satisfiable calls.
-7. **Root imports.** Done: the v2 modules are imported from `lean/FPLean.lean`. The v2.1, mutant and
-   counterexample modules (§7, §8) still have to be added there.
+7. **Root imports.** Done: the v2, v2.1, v2.2, mutant and counterexample modules are imported from
+   `lean/FPLean.lean` (the audit fails on any module under `lean/FPLean/` it does not import).
 
 ## 6. Build and cost
 

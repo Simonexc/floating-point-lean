@@ -25,7 +25,9 @@ Two harnesses live here.
     max finite; the exact overflow tie max + 2^103 is not among them), ±inf, qNaN/sNaN with distinct payloads). `fadd_4s` places every pair in every lane;
     `fadda_s` crosses accumulator × element pairs with 12 predicate patterns (all-true, all-false,
     whilelo prefixes, sparse, non-element bits set); since gen version 2 the element is placed in the
-    pattern's first active lane, so each pair is the first addition FADDA performs (version 1 placed it
+    pattern's first active lane, so each pair is the first addition FADDA performs for the 10 patterns
+    with an active lane (for the 2 with none, `0x0000` and `0xeeee`, 5,000 cases, FADDA performs no
+    addition and returns the accumulator) (version 1 placed it
     in lane `(q + t) mod 4`, which could be inactive or preceded by other active lanes).
   - Then seeded random (splitmix64): uniform bits, special values, subnormal and near-overflow
     exponents, close exponents (cancellation), half-ulp offsets (ties), short significands; random

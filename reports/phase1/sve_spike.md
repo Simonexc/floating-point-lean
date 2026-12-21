@@ -390,9 +390,9 @@ included.
   `done` fetches a restricted word) has not been discharged from a ProofLib `Reaches` proof. That
   would need a code-region invariant on the reachable states, and no such lemma exists yet.
 - The element array is still owned as exactly the tail's sub-array (§2 item 3).
-- `Chain.lean` carries its own `#guard` word pins (like `Atoms.lean`) but is not in
-  `ci/statements.sha256`. This round was not allowed to touch `ci/`. If the pins are to be gated
-  like `Atoms.lean`, whoever merges must add the file.
+- `Chain.lean` carries its own `#guard` word pins (like `Atoms.lean`); it is hashed in
+  `ci/statements.sha256` (since round 2), and `PrefixP.lean` and `Reentry.lean`, whose definitions the
+  required chain theorems mention, are hashed too (round 3, `ci/pinned_files.txt`).
 
 ### 6.4 Cost
 
