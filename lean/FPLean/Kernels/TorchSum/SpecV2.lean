@@ -13,7 +13,7 @@ review. v1 is kept beside it (its statements unchanged; its file only lost the `
 definition, now in `Trusted/Judgment.lean`, and one docstring was narrowed). Prose, the v1 → v2 table and the open questions:
 `reports/phase1/contract_v2.md`.
 
-**This file does not import the schedule model** (`Kernels/TorchSum/Schedule.lean`), directly or
+**PLANT: This file does not import the schedule model** (`Kernels/TorchSum/Schedule.lean`), directly or
 transitively. Its import closure is Mathlib, AlphaProof Code's `Specs.Dsl`/ISA, the trusted judgment
 (`Trusted/Judgment.lean`, `Trusted/ISAExt.lean`), the bridge definitions (`Bridge/SpecFAdd32.lean`) and
 the L2 constants (`Lemmas/SumTree.lean`). Everything the accuracy budget depends on is defined here

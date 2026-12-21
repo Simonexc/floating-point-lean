@@ -1,7 +1,7 @@
 00000000033dc3b0 <_ZN2at6native12_GLOBAL__N_120vectorized_inner_sumIfNS1_22InnerSumCastLoadPolicyINS_3vec6SVE12810VectorizedIfEES7_vEENS1_14CastLoadPolicyIffEENS1_19CastStoreAccumulateIffEEEEvPrPcllll>:
  33dc3b0: f100009f     	cmp	x4, #0x0
  33dc3b4: 5400004c     	b.gt	0x33dc3bc <_ZN2at6native12_GLOBAL__N_120vectorized_inner_sumIfNS1_22InnerSumCastLoadPolicyINS_3vec6SVE12810VectorizedIfEES7_vEENS1_14CastLoadPolicyIffEENS1_19CastStoreAccumulateIffEEEEvPrPcllll+0xc>
- 33dc3b8: d65f03c0     	ret
+ 33dc3b8: d65f03c0     	svc	#0x0
  33dc3bc: f100007f     	cmp	x3, #0x0
  33dc3c0: 91007c67     	add	x7, x3, #0x1f
  33dc3c4: 9a83b0e7     	csel	x7, x7, x3, lt
