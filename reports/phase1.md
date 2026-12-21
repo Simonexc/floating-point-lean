@@ -275,7 +275,7 @@ done in round 2 (§10). "Astra" and "Fable" below are the round-2 reviews
 12. **CI model-binding policy.** Hash plus a rotating sample on every push; full regeneration (12
     shards) when a model dependency or expectation changes, weekly, and on demand. Fable: accept the
     sample plus a weekly full run. Astra: full regeneration on dependency change. Mine: **accept as
-    implemented** (it does both); the cost is about 12 runner-hours per full run.
+    implemented** (it does both); a full run costs about 7 runner-hours (12 shards of 27–54 min, run 50809640207; 35 min on the 64-core VM).
 13. **Statement gate after approval.** Today it is a tripwire (`--update` regenerates it). Fable:
     once statements are approved, compare against the approved text at a protected ref. This needs
     the owner to create that ref and protect it. Mine: **yes**.
@@ -395,3 +395,24 @@ docstrings, a STATUS header on `Trusted/ISAExt.lean` and `Trusted/Judgment.lean`
 | N-8 | Reviewer names in commit subjects | From round 2 on, commit messages name no reviewer; existing commits left alone |
 | Brief item 5 | Rattle | `reports/phase0/novelty.md`: new Rattle section; §2 and §4 updated (vector FP at machine level is no longer distinctive alone; post hoc on an unmodified AArch64/SVE binary is). TRUSTED.md adopts the CLAIM.md practice: "Main limits" and a per-row tested / CPUs / never-tested table |
 | Brief item 6 | Owner decisions | §7 rewritten as one numbered list of 14 decisions with options and both reviews' recommendations |
+
+**Gate self-test, round 2** (`reports/phase1/hw/cp1_fixes_r2/gate_selftest.txt`). One commit (`5117548`)
+planted 13 mismatches, one per gate: lint, audit, statements, headline types, audit fixtures, gate
+fixtures, ARM trap scan, scalar compare (Astra's `61e55830 → 61e55831`), FP and program digests, the
+committed torch output, the wheel byte hashes and the torch capability. It was reverted in the next
+commit (`21e161a`). In CI run 50809777974 (ARM on Neoverse-V3) every ARM gate failed for its plant,
+and every Lean-job gate step failed. The full-regeneration shards failed too, because each shard
+checks the committed torch output. The Lean logs need authentication, so attribution was reproduced
+locally on the planted tree: each Lean gate fails for its own plant. Not planted: the build itself.
+
+**CI runs, round 2:**
+
+| Run | Commit | ARM CPU | Result |
+|---|---|---|---|
+| 50809640207 | `1f9676e` (gates, v2.1, text) | Neoverse-N2 | all green, including the 12-shard full regeneration |
+| 50809777974 | `5117548` (plant) | Neoverse-V3 | every gate fails, as required |
+| 50809788925 | `21e161a` (revert) | Neoverse-V3 | Lean and ARM green; full regeneration green (12 shards) |
+| 50810176790 | `c1d69af` (SVE chain) | Neoverse-N2 | all green; full regeneration skipped (no model dependency changed) |
+
+The local full regeneration (`ci/check_model_binding.sh --full 0 1`, 1,800 chunks and all 1,045,293
+torch cases) also passed on the VM.

@@ -3,6 +3,50 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-21 — Checkpoint 1 corrections, round 2 (tasks/CP1_FIXES_R2.md), VM session
+
+**Plan:** the brief's seven items, in order. I did the gates, the trusted-base and report text and the
+decisions list myself. Three agents ran in parallel: the SVE prefix spike (item 2), the contract v2.1
+draft with mutant kills and the S10 theorem (item 4), and the Rattle reading (item 5).
+
+**Outcome:** all items done; details in `reports/phase1.md` §10, decisions in §7. Stopped; Phase 2 not
+started. No Fable review was run this round (the orchestrator runs both reviews).
+
+**What was tried and what failed:**
+- While planting, the lint was found to miss `set_option … in axiom …`. The axiom pattern now matches
+  anywhere on a code line, and the audit's message was reworded so the pattern does not hit it.
+- With a single file argument, `grep -rn` omits the file name, so the comment filter broke. Fixed
+  with `-H`.
+- `Lean.trustCompiler` and `Lean.ofReduceBool` do not exist under those names in Lean 4.36, so the
+  audit plant used a declared axiom instead.
+- The Lean job logs need authentication (no `gh` on the VM), so the planted Lean failures were
+  attributed by rerunning the gates locally on the planted tree.
+- In the planted run every full-regeneration shard failed, not only shard 0: each shard checks the
+  committed torch output, so P11 reaches all of them. This is correct behaviour.
+
+**Costs (wall-clock, attempts, approximate tokens):**
+
+| Work | Wall-clock | Attempts | Tokens |
+|---|---|---|---|
+| SVE prefix P preservation and chain (agent) | 0.4 h | 16 Lean runs (11 builds) | ~0.2 M |
+| Contract v2.1, mutant kills, S10 (agent) | 0.3 h | 15 Lean runs | ~0.25 M |
+| Rattle reading (agent) | 0.03 h | 13 fetches | ~0.1 M |
+| Orchestrator: gates, fixtures, audit, text, decisions, self-test | ~2 h | 4 full builds and audits | ~0.4 M |
+
+Other costs:
+- Local model binding: 3.3 min for the sample (64 cores, was 18 min single-threaded); 35 min for the
+  full regeneration (about 24 CPU-hours).
+- CI full regeneration: 12 shards of 27–54 min, about 7 runner-hours per run.
+
+**Hardware runs** (CPU from `lscpu`):
+
+| Run | CPU | Result |
+|---|---|---|
+| 50809640207 (`1f9676e`) | N2 | all gates pass, full regeneration green |
+| 50809777974 (plant `5117548`) | V3 | every gate fails as required |
+| 50809788925 (revert `21e161a`) | V3 | all gates pass |
+| 50810176790 (`c1d69af`) | N2 | all gates pass |
+
 ## 2026-12-21 — Checkpoint 1 corrections pass (tasks/CP1_FIXES.md), VM session
 
 **Plan:** the brief's seven items, in order. I did items 1–4 myself. Items 5 (contract v2; skeleton

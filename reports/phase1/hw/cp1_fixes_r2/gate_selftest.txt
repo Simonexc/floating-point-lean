@@ -1,0 +1,125 @@
+# Round-2 gate self-test (2026-12-21)
+
+Planted commit 5117548 (one mismatch per gate), reverted in 21e161a. CI run 50809777974 on the plant,
+50809788925 on the revert, 50809640207 on the commit before (1f9676e).
+
+## Plants
+P1 lint          tests/plant/PlantLint.lean: `by admit` (not built)
+P2 audit         lean/FPLean/Plant.lean: `set_option ... in axiom plantAx : 1 = 2` and a theorem using it
+P3 statements    SpecV2.lean docstring changed, not recorded
+P4 types         ci/required_types.sha256: one recorded hash changed (statement record updated for it)
+P5 audit fixt.   ci/audit_fixtures/Clean.lean: a fixture that passes the audit
+P6 gate fixt.    no_trap_insns.sh no longer recognises `.inst`
+P7 trap (ARM)    vis_float_SVE128.raw.s: mnemonic text of the first `ret` changed to `svc #0x0` (word unchanged)
+P8 scalar        expected_fadd32.txt line 1010: 61e55830 -> 61e55831 (Astra's B5 case)
+P9 fp            digests.txt fadd_s chunk 0: last hex digit of the output hash
+P10 prog         prog_digests.txt dup chunk 0: same
+P11 torch        model_neonWheel.txt.gz line 100: 00000000 -> 0000000f
+P12 wheel bytes  bytes.sha256: recorded hash of vis_float_DEFAULT
+P13 capability   the gate's auto run forced to ATEN_CPU_CAPABILITY=default
+Not planted: the Lean build itself (a broken build would hide every later gate).
+
+## CI run 50809777974 (plant), ARM job on Neoverse-V3: all ARM gates fail
+fp_cosim exit 1
+prog_cosim exit 1
+no_trap_insns exit 1
+torch_sum_conformance exit 1
+overall exit 1
+scalar:
+FAIL: tests/fp_cosim/expected_fadd32.txt and ci-out/hw_fadd32.txt differ (1 lines of tests/fp_cosim/expected_fadd32.txt changed or missing)
+< 1010 61e55831 00
+> 1010 61e55830 00
+fp_cosim:
+[13:20:38] fadd_s: 10000000 cases (2500 directed), 100 chunks, 1 failing chunks, 4s
+[13:20:50] RESULT: FAIL (see chunks.txt and mismatch/)
+prog_cosim:
+[13:21:24] dup: 10000000 cases, 100 chunks, 1 failing chunks, 34s
+[13:27:53] RESULT: FAIL (see chunks.txt and mismatch/)
+trap:
+kernels/torch_sum/wheel/vis_float_SVE128.raw.s: 369 instructions, 1 trap, 0 undecodable
+FAIL: kernels/torch_sum/wheel/vis_float_SVE128.raw.s: trap instructions
+no_trap_insns: FAIL
+torch_sum_conformance:
+[13:28:13] wheel bytes: wheel_bytes: FAIL
+[13:28:14] wheel bytes negative control: rejected as required
+[13:30:00] FAIL: auto run did not use SVE128: torch 2.16.0+cpu git 3136e671b6655d0fc6b0ac390914ce030fdb473c capability DEFAULT threads 1 byteorder little
+[13:30:02] FAIL: auto vs Lean model (neonWheel): cases 1045293 mismatches 1 malformed 0 length-ok True
+[13:30:03] FAIL: default vs Lean model (neonWheel): cases 1045293 mismatches 1 malformed 0 length-ok True
+[13:30:03] RESULT: FAIL
+cascade_sum_float_loop_DEFAULT.raw.s: 278 words 0x4fdc2c0..0x4fdc718, all equal to the library
+FAIL: vis_float_DEFAULT.raw.s: function bytes sha256 5d3b47138fd4ece3fd1650c0bf6ee4944f2924af6407d1092cb9b760ebcd29b3, recorded 0d3b47138fd4ece3fd1650c0bf6ee4944f2924af6407d1092cb9b760ebcd29b3
+vis_float_DEFAULT.raw.s: 354 words 0x4fc2720..0x4fc2ca8, 1 problems
+wheel_bytes: FAIL
+
+## CI run 50809777974, Lean job: every gate step failed
+Steps (from the run's job record): Build, Axiom audit, Headline theorem types, Axiom audit fixtures,
+Comparison-gate fixtures, Lint, Statement files, Model expectations, Hardware expectations (fast path):
+all `failure`. model-binding-full: shards 0-11 fail (every shard checks the committed torch output
+digest, so P11 fails all; shard 0 also has P9 and P10).
+The job logs need authentication, so attribution was reproduced locally on the planted tree
+(worktree of 5117548, same commands as CI):
+
+### lake build (the audit target is part of the default build)
+error: ci/AxiomAuditBuild.lean:23:0: FAIL plantAudit (FPLean.Plant) uses [plantAx]
+error: ci/AxiomAuditBuild.lean:23:0: FAIL unapproved declared axiom plantAx in FPLean.Plant
+info: ci/AxiomAuditBuild.lean:23:0: axiom audit: 2209 theorems and 813 other declarations checked, 2 violations
+
+### ci_check_required_types_sh
+< 03931c6ce77fe15c84c158315e0e5dee63297cca5362608ac0123e4d73bcc6eb  FPLean.Bridge.fadd32_R1_holds
+> a3931c6ce77fe15c84c158315e0e5dee63297cca5362608ac0123e4d73bcc6eb  FPLean.Bridge.fadd32_R1_holds
+required types: FAIL (lines '<' recorded, '>' current; review, then --update)
+
+### ci_audit_fixtures_run_sh
+fixture ci/audit_fixtures/Clean.lean: DID NOT FAIL as required (exit 0)
+
+### ci_gate_fixtures_run_sh
+FIXTURE NOT CAUGHT: scalar_61e55830_to_61e55831
+CONTROL FAILED: trap_listing
+FAIL: kernels/torch_sum/wheel/vis_float_SVE128.raw.s: trap instructions
+no_trap_insns: FAIL
+FIXTURE NOT CAUGHT: trap_inst
+CONTROL FAILED: types_as_recorded
+< 03931c6ce77fe15c84c158315e0e5dee63297cca5362608ac0123e4d73bcc6eb  FPLean.Bridge.fadd32_R1_holds
+> a3931c6ce77fe15c84c158315e0e5dee63297cca5362608ac0123e4d73bcc6eb  FPLean.Bridge.fadd32_R1_holds
+required types: FAIL (lines '<' recorded, '>' current; review, then --update)
+gate fixtures: FAILED
+
+### ci_lint_sh
+lint: forbidden construct found (see above)
+
+### ci_check_statements_sh
+< 7c1673b90034a79c19d28c56a2c74e8b17c30a7f06943c9a791bf2eb944f810e  lean/FPLean/Kernels/TorchSum/SpecV2.lean
+> 34d228302b8477a0426c5046d83dc8f16992c9544104d0de9a55ee4d26f587f9  lean/FPLean/Kernels/TorchSum/SpecV2.lean
+statements: FAIL (lines '<' recorded, '>' current; run ci/check_statements.sh --update and review)
+
+### lint on lean/ alone (the first lint check stops at P1; P2 is caught by the axiom pattern)
+lean/FPLean/Plant.lean:2:set_option autoImplicit false in axiom plantAx : (1 : Nat) = 2
+lint: axiom declaration found (see above)
+
+### model expectations (cosim_model regenerated, diff)
+1010c1010
+< 61e55831 00
+---
+> 61e55830 00
+
+### check_model_binding.sh (fast path)
+model hash ok: tests/fp_cosim/digests.txt (7ed07aa96468e6a7022f180a7f15a18bf6cdaaf921de95c0fe405a24a75523ec)
+model hash ok: tests/fp_cosim/prog_digests.txt (70d3a1eafb8bfc39f7856cca764357e56b73c8500ae8bc968e5acdc28a04d6c3)
+model hash ok: tests/conformance/model_digests.txt (ea5e36a12e8b7bfc9089f46fee4a51dea040ebeca31a494b03044b70da531af6)
+checking 71 chunks (sample) on 64 cores
+MODEL-BINDING FAIL: fp fadd_s chunk 0: model gives '4fd670e60c90851e296c5a28f456255b6444aa67c8db35044289fa780ffa5822 f483836fab9dddbafbc86c7bc5de643b4df5b95afaa2bc4e69a6992d251cb856', committed '4fd670e60c90851e296c5a28f456255b6444aa67c8db35044289fa780ffa5822 f483836fab9dddbafbc86c7bc5de643b4df5b95afaa2bc4e69a6992d251cb850'
+MODEL-BINDING FAIL: prog dup chunk 0: model gives 'a3c03d56ce4890b28c3a03a0ce3871a5683bacb1b40302f892b13bbc42f553b4 7e1fc2030c6362521bd88b8a548051063a4b3bec327aa903d67429a605f41c2e', committed 'a3c03d56ce4890b28c3a03a0ce3871a5683bacb1b40302f892b13bbc42f553b4 7e1fc2030c6362521bd88b8a548051063a4b3bec327aa903d67429a605f41c20'
+MODEL-BINDING FAIL: not every chunk reported ok
+conformance case file sha256 ok
+MODEL-BINDING FAIL: model_neonWheel.txt.gz does not match tests/conformance/model_digests.txt
+MODEL-BINDING FAIL: torchsum_model differs from committed output on a sample of the cases
+compiled model = kernel-evaluated witnesses
+model binding: FAIL
+
+Interactions: the gate fixtures also report scalar_61e55830_to_61e55831 as not caught, because P8 had
+already changed that expected line (the fixture's mutation is then a no-op), and the trap and types
+controls fail because of P7 and P4. Each gate fails for at least its own plant.
+
+## Revert and neighbours
+run 50809640207: CPU Neoverse-N2; ARM overall exit 0
+run 50809788925: CPU Neoverse-V3; ARM overall exit 0
