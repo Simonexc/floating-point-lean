@@ -1,5 +1,6 @@
 import FPLean.Kernels.TorchSum.Proofs.SpecialV2
 import FPLean.Kernels.TorchSum.Proofs.Contract
+import FPLean.Kernels.TorchSum.CertificateV2
 
 /-!
 # Contract v2: certification of the schedule, the model-level contract, and T1 ⇒ binary contract
@@ -43,11 +44,7 @@ theorem absSum_v2 (n : ℕ) (x : ℕ → BitVec 32) : V2.absSum n x = absSum n x
 theorem refDepthD_le_refDepthBound (n : ℕ) : V2.refDepthD n ≤ V2.refDepthBound n :=
   depthD_le_depthBound n
 
-/-- **Certificate** of a schedule against the frozen contract: every input read exactly once, and
-the addition depth within `V2.refDepthD`. -/
-def ScheduleCertifiesV2 (v : Variant) : Prop :=
-  (∀ n : ℕ, (schedule v n).leaves.Perm (List.range n)) ∧
-    ∀ n : ℕ, (schedule v n).depth ≤ V2.refDepthD n
+-- `ScheduleCertifiesV2` (the certificate statement) is in `Kernels/TorchSum/CertificateV2.lean`.
 
 theorem scheduleCertifiesV2 (v : Variant) (hv : v.IsNeonFamily) : ScheduleCertifiesV2 v :=
   ⟨schedule_coverage v hv, schedule_depth_le_depthD v hv⟩

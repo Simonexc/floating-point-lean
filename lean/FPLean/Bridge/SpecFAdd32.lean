@@ -138,7 +138,8 @@ def FAdd32_RelError : Prop :=
       toReal32 (fadd32 a b).1 = (toReal32 a + toReal32 b) * (1 + δ)
 
 /-- **R3.** Bit-level special cases (NaN propagation per `FPProcessNaNs`, `DN = 0`; infinities;
-signed zeros under RNE; `x + ±0 = x`). -/
+signed zeros under RNE; `x + ±0 = ±0 + x = x` for **finite nonzero** `x`: not for `x = ±0`, which
+the zero clause covers, nor for NaN or ∞). -/
 def FAdd32_Special : Prop :=
   (∀ a b : BitVec 32, IsSNaN32 a → fadd32 a b = (a ||| 0x00400000#32, fpsrIOC)) ∧
   (∀ a b : BitVec 32, ¬ IsSNaN32 a → IsSNaN32 b → fadd32 a b = (b ||| 0x00400000#32, fpsrIOC)) ∧

@@ -1,7 +1,8 @@
 # Phase 0 report: reconnaissance and the decisive spike
 
-Session 2026-12-20/21 on the x86 VM. Hardware evidence comes from the GitHub `ubuntu-24.04-arm` runner
-(Neoverse-N2). Detailed sub-reports are in `reports/phase0/`:
+Session 2026-12-20/21 on the x86 VM. Hardware evidence comes from the GitHub `ubuntu-24.04-arm` runner,
+which is a **Neoverse-N2 or a Neoverse-V3** depending on the run (corrected in round 2: this line said
+N2 for all runs). The CPU of each run is in `reports/phase1.md` §3. Detailed sub-reports are in `reports/phase0/`:
 - `novelty.md`
 - `wheel_recon.md`
 - `binary_spikes.md`
@@ -89,7 +90,7 @@ Wheel: `torch-2.16.0+cpu-cp312-cp312-manylinux_2_28_aarch64.whl`
 - `libtorch_cpu.so` sha256 `342e7ba0…57072`
 
 Dispatch (`DispatchStub.cpp`):
-- SVE + BF16 with VL 128 → **SVE128**: the N2 runner, Graviton4 and Grace.
+- SVE + BF16 with VL 128 → **SVE128**: the GitHub ARM runners (Neoverse-N2 and Neoverse-V3), Graviton4 and Grace.
 - VL 256 → SVE256: Graviton3.
 - Anything else → DEFAULT.
 - `ATEN_CPU_CAPABILITY=default` forces DEFAULT.
@@ -117,7 +118,7 @@ SVE128 compiles the same NEON 4-lane `Vectorized<float>` source as DEFAULT (`ilp
 
 **Flagship variant: SVE128** (`0x33dc3b0`). It is what current Arm servers run by default, and it
 needs only one more unsupported form than DEFAULT (`FADDA`, a sequential `FPAdd` fold from ASL,
-cosimmable on the N2 runner).
+cosimmable on the ARM runners).
 
 Scope hypothesis: **VL = 128**, which dispatch guarantees for this variant.
 
@@ -139,7 +140,8 @@ and `lean/FPLean/Lemmas/RoundEven.lean` / `RoundRNE32Props.lean`, 1,775 lines in
   - sNaN quieting with IOC, and qNaN propagation with the first operand first;
   - ∞ + ∞, ∞ − ∞ (default NaN with IOC) and ∞ + finite;
   - signed zeros: (+0)+(−0) = +0 and (−0)+(−0) = −0;
-  - x + ±0 = x.
+  - x + ±0 = ±0 + x = x for finite nonzero x (for x = ±0 the signed-zero rule above applies; NaN
+    and ∞ follow the NaN and ∞ rules).
 - Non-vacuity: `fadd32_nonvacuous`, an inexact case that rounds up.
 - Before any proof, the formulas were checked against `fpAdd` on 201,024 pairs
   (`tests/bridge/FAdd32RationalCheck.lean`, reproduced in 8.5 s). The ties-away mutant
@@ -203,7 +205,9 @@ only which NaN payload propagates.
 
 **Conformance on real hardware** (`reports/phase0/hw/conformance/RESULT.md`):
 - **0 mismatches in 1,045,293 cases** (1.42·10^8 elements), NaN payloads included.
-- Runs: torch 2.16.0 on the N2 runner, single thread, both SVE128 (auto) and DEFAULT.
+- Runs: torch 2.16.0 on the ARM runner, single thread, both SVE128 (auto) and DEFAULT. The Phase 0
+  run 50699988780 was on a **Neoverse-V3** (an earlier version said N2); the re-runs in Phase 1 are on
+  N2 (run 50773983031) and V3 (run 50772885339).
 - Lengths covered:
   - every n in 0..200 at high multiplicity (every `n mod 32` and `n mod 8`, and n < 4);
   - lengths up to 32,767;

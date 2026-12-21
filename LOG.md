@@ -70,10 +70,13 @@ Proved (all statements PROPOSED):
 - **Flagship model-level contract** for all n: coverage, exact depth bound, accuracy, special values.
 - **Mutation:** 6 mutants, each killed by a Lean proof.
 
-Hardware (N2 runner), all with 0 mismatches:
-- FP cosim: 4·10^7 cases.
-- Data-path cosim: 2.1·10^7 cases, including the SVE128 tail loop.
-- L1 conformance at `level_power = 5`: 16 cases, 4.6·10^8 elements.
+Hardware, all with 0 mismatches (CPU per run corrected in round 2; this entry first said "N2 runner"
+for all):
+- FP cosim: 4·10^7 cases (run 50702303017, Neoverse-N2).
+- Data-path cosim: 2.01·10^7 cases over 12 programs, including the SVE128 tail loop (run 50705352114,
+  Neoverse-V3; first logged as 2.1·10^7).
+- L1 conformance at `level_power = 5`: 16 cases, 326,031,569 elements (run 50704564773, Neoverse-N2;
+  first logged as 4.6·10^8).
 
 Open: the flagship binary T1 (`VisT1`, Phase 2+). See `reports/phase1.md` §6.
 
@@ -120,7 +123,8 @@ Report: `reports/phase0.md`. All of G1–G4 hold; no stop rule fired.
   - two recompiled variants (repair demo).
 - **Flagship:** SVE128 variant of `vectorized_inner_sum` (`0x33dc3b0`, 369 instructions). It needs
   two forms AlphaProof lacks: vector `FADD .4S` and SVE `FADDA`. FPCR = 0 is confirmed on hardware.
-- **L1 schedule model:** 0 mismatches against `torch.sum` on the N2 runner, over 1,045,293 cases,
+- **L1 schedule model:** 0 mismatches against `torch.sum` on the ARM runner (run 50699988780,
+  Neoverse-V3; first logged as N2), over 1,045,293 cases,
   for both SVE128 and DEFAULT, NaN payloads included.
 
 ## 2026-12-21 — Phase 0 and Phase 1 session on the VM (orchestrator plus parallel subagents)

@@ -1,3 +1,4 @@
+-- STATUS: PROPOSED (not approved)
 import Specs.Dsl
 import FPLean.Trusted.ISAExt
 
@@ -21,17 +22,21 @@ clause, with two changes:
 What it means (read with the vendor definitions): for every ghost value `x`, every caller frame `R`
 and every state `s0` with `AapcsEntry s0 entry` (`pc = entry`, `.Running`, `sp` 16-byte aligned),
 `WellFormedEntry s0`, `entryInv s0`, the code loaded (`codeLoaded s0.mem`) and `s0.mem ⊨ pre ∗ R`:
-every `StepExt` execution from `s0` stays `.Running` and can step until it reaches a state that
-satisfies `SubroutineOutcome` (returned: `pc = x30₀`, `sp = sp₀`, `.Running`; callee-saved registers
-preserved under `.sysv`; `post ∗ R` holds of the final memory). `onPanic`/`onExit`/`onOom` are
+every `StepExt` execution path from `s0` stays `.Running` and can step until it reaches **some**
+state that satisfies `SubroutineOutcome` (returned: `pc = x30₀`, `sp = sp₀`, `.Running`; callee-saved
+registers preserved under `.sysv`; `post ∗ R` holds of that state's memory). `onPanic`/`onExit`/`onOom` are
 `False`, so no execution may fault, halt, exit or run out of memory.
 
 What it does **not** mean (see TRUSTED.md T-4/T-8):
 * `Program.pureMem` is the vendor's full modelled Linux syscall table, not "no syscalls";
   an `SVC` would run that model.
-* The outcome is a property of the *first reached* returned state on every path; it does not
-  constrain intermediate memory accesses, beyond the fact that executions never fault, and
-  separation-logic framing (`R` intact) is checked only at that final state.
+* It is **not** a statement about the *first* return. `StepReachesExt.step` has no `¬ Returned`
+  guard: a path may pass a state that looks returned (`pc = x30₀`, `sp = sp₀`, `.Running`) but fails
+  the post, and continue to a later state that satisfies the whole outcome. `StepReachesExt.here`
+  allows **zero steps**: if `x30₀ = entry` and the outcome already holds at `s0`, nothing is executed.
+  Whether first-return semantics are required is an owner decision (TRUSTED.md T-4).
+* It does not constrain intermediate memory accesses, beyond the fact that executions never fault,
+  and separation-logic framing (`R` intact) is checked only at the reached state.
 * `Returned` tests `pc`, `sp` and status; it does not require that a `ret` was executed.
 -/
 

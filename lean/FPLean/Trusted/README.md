@@ -59,7 +59,8 @@ no hook to refine. So the extension is a separate, explicitly larger relation:
 4. **Hardware cosim** (`tests/fp_cosim/`, `ci/arm/fp_cosim.sh`): the model is executed through the
    same dispatch as `StepExt` (`decodeExt`/`execExt`, else AlphaProof `decode`/`execInstPure`) on
    10^7 generated cases per form (TestFloat-style directed + seeded random; full 128-bit destination
-   register and full FPSR compared), against real AArch64 hardware (Neoverse-N2 GitHub runner).
+   register and full FPSR compared), against real AArch64 hardware (GitHub ARM runner: Neoverse-N2 in run 50773983031, Neoverse-V3 in
+   run 50772885339, 0 mismatches on both).
 
 ### What is NOT covered (do not rely on it)
 
@@ -85,7 +86,7 @@ separation-logic judgments over `Step Program.pureMem`; turning a ProofLib `Reac
 
 | # | What | Why trusted | Backed by | Status |
 |---|---|---|---|---|
-| T-3 | ISA extension `lean/FPLean/Trusted/ISAExt.lean`: `decodeExt`, `execExt`, `StepExt`/`StepsExt`/`StepReachesExt` for `FADD <Vd>.4S, <Vn>.4S, <Vm>.4S` and SVE `FADDA <Sdn>, <Pg>, <Sdn>, <Zm>.S` (both rejected by T-2) | Transcribes Arm ASL (`FADD (vector)`, `FADDA`) using only T-2's `fpAdd fpFormat32 .RNE`, state accessors and `orFpsr`; same `FPCR = 0` assumption as T-2. Proved conservative over T-2 (`stepExt_iff_step`, `base_step_not_running`) | `tests/fp_cosim` via `ci/arm/fp_cosim.sh`: 10^7 directed + random cases per form, full V0 (128 bits) and FPSR vs Neoverse-N2 (SVE VL = 128) | QEMU: 0 mismatches; hardware: pending runner |
+| T-3 | ISA extension `lean/FPLean/Trusted/ISAExt.lean`: `decodeExt`, `execExt`, `StepExt`/`StepsExt`/`StepReachesExt` for `FADD <Vd>.4S, <Vn>.4S, <Vm>.4S` and SVE `FADDA <Sdn>, <Pg>, <Sdn>, <Zm>.S` (both rejected by T-2) | Transcribes Arm ASL (`FADD (vector)`, `FADDA`) using only T-2's `fpAdd fpFormat32 .RNE`, state accessors and `orFpsr`; same `FPCR = 0` assumption as T-2. Proved conservative over T-2 (`stepExt_iff_step`, `base_step_not_running`) | `tests/fp_cosim` via `ci/arm/fp_cosim.sh`: 10^7 directed + random cases per form, full V0 (128 bits) and FPSR vs Neoverse-N2 (SVE VL = 128) | QEMU: 0 mismatches; hardware: 0 mismatches on Neoverse-N2 (run 50773983031) and Neoverse-V3 (run 50772885339) |
 
 and amend T-2's "Backed by"/"Status" with: scalar `FADD s` and `FADDP s, v.2s` now also run in
 `ci/arm/fp_cosim.sh` (10^7 cases each, full V0 + FPSR).

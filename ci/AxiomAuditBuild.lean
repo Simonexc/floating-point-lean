@@ -7,7 +7,8 @@ import AxiomAuditLib
 # Axiom audit (strict allowlist), run at build time
 
 `lake build AxiomAuditBuild` elaborates this file after building all of `FPLean`; it fails on any
-violation found by `FPLeanAudit.run` (`ci/AxiomAuditLib.lean`): a theorem in an `FPLean.*` module
+violation found by `FPLeanAudit.run` (`ci/AxiomAuditLib.lean`): a declaration (theorem, def,
+opaque, instance, auxiliary) in an `FPLean.*` module
 (any name, internal or private included) with an axiom outside `[propext, Classical.choice,
 Quot.sound]` plus `ci/approved_axioms.txt`; an unapproved `axiom` declaration in `FPLean.*`; a
 headline theorem of `ci/audit_required.txt` missing; a file under `lean/FPLean/` not imported.
@@ -17,4 +18,6 @@ fixtures in `ci/audit_fixtures/`, each of which must fail.
 
 def requiredFile : System.FilePath := "ci/audit_required.txt"
 
-run_cmd FPLeanAudit.run (includeLocal := false) (checkFiles := true) (requiredFile := requiredFile)
+def typesOut : System.FilePath := ".lake/work/audit/required_types.txt"
+
+run_cmd FPLeanAudit.run (includeLocal := false) (checkFiles := true) (requiredFile := requiredFile) (typesOut := typesOut)

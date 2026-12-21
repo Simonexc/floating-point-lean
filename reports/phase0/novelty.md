@@ -76,8 +76,11 @@ compiled production kernels. The claim must be narrowed as below.
 **Scoop risk: high, and concentrated in the Lean ecosystem.** lean-hardware-float (scalar A64 + FPCR,
 x86 SSE + MXCSR) with Kraken or AlphaProof Code, plus FloatLib's depth theorem, gives anyone the
 ingredients for scalar binary T1+T2 in weeks. Lean FRO's verified C compiler would yield a Lean
-RealCake. What none of these give is vector (NEON) FP semantics, which is out of scope for
-lean-hardware-float and rejected by AlphaProof's evaluator.
+RealCake. None of these give vector (NEON) FP semantics, which is out of scope for
+lean-hardware-float and rejected by AlphaProof's evaluator. **Since 2026-12-17 Rattle does** (proved
+AVX2/AVX-512 floating-point assembly on x86-64, through its own compiler and type theory; see the
+Rattle section below): vector FP at machine level is no longer a gap by itself. What remains
+distinctive is post-hoc verification of an unmodified third-party binary, on AArch64 with SVE.
 
 ## 3. FloatLib facts needed for the T2 lemma
 
@@ -132,7 +135,8 @@ gradual underflow":
 > machine code, NEON vector loop and tails included, computes bit-for-bit a Lean IEEE-754 summation
 > model under default FPCR, with (T2) a reduction-tree bound |ŝ − s| ≤ ((1+u)^D − 1)·Σ|xᵢ| whose
 > depth D = O(n^¼) we derive for PyTorch's cascade. Prior work either reaches machine code only through
-> its own verified compiler and for straight-line kernels (RealCake), proves accuracy at the IR level
+> its own verified compiler, either for straight-line kernels (RealCake) or, since 2026-12-17, for
+whole programs with loops, SIMD and per-operation IEEE error bounds on x86-64 (Rattle), proves accuracy at the IR level
 > under a per-operation round-off model with `ptxas` and SMT trusted and per fixed instance
 > (TensorLean), handles hand-written instruction sequences (Harrison's IA-64 work), or proves
 > bit-exact FP semantics or accuracy without connecting the two (lean-hardware-float, AlphaProof Code,
@@ -147,7 +151,9 @@ Every qualifier in that claim is load-bearing:
 - "composed"
 
 If the NEON loop or the wheel binary is dropped, the claim collapses to a near-RealCake or
-near-Harrison result in Lean. That would still be publishable, but it would not be first-of-kind.
+near-Harrison result in Lean. Since Rattle, "composed T1+T2" and "vector FP at machine level" are not
+distinctive on their own; the load-bearing qualifiers are "unmodified shipped binary from a
+conventional compiler, post hoc" and "AArch64 with SVE". That would still be publishable, but it would not be first-of-kind.
 
 ## 5. Items not verified
 
@@ -163,3 +169,101 @@ near-Harrison result in Lean. That would still be publishable, but it would not 
 - The Lean Zulip was not exhaustively searched.
 - Leo de Moura's slide contents, Hallman–Ipsen's journal version, VeriTile, arXiv 2611.04447,
   2609.37844 and 2611.21570 were seen at abstract or snippet level only, or not read.
+
+## Rattle (released 2026-12-17)
+
+Added 2026-12-21. Source: `github.com/anthropics/rattle`, branch `main`, commit `3237c14`
+(2026-12-17). I read the five docs below in full, plus `rattle/examples/rounding/README.md` and the
+first 60 lines of `rattle/examples/ray_tracer/lemmas/specs/Near.antt`. I did not read proofs, the
+x86 model's Lean code, `THREAT_MODEL_DETAILS.md` or `x86-user/docs/CLAIM.md`. All paths below are in
+that repo. The ray tracer's README is at `rattle/examples/ray_tracer/README.md`. The other four paths
+existed as given.
+
+### What it is
+
+- **Language.** "Rattle is a Rust-like, dependently-typed language". Functions carry `requires` and
+  `ensures` contracts written in AnTT (`README.md`).
+- **Proof assistant.** AnTT is "the dependent type theory and proof assistant in which contracts and
+  proofs are written". It implements Cartesian cubical type theory. Mathlib has been translated into
+  it: "over 230,000 theorems, translated and checked" (`README.md`).
+- **Level reached.** The goal is verification "all the way down to their executable's bytes running
+  on the target processor". Proofs are about MIR. "The compiler then lowers MIR into an x86 Linux
+  executable via its verified backends, and each backend has to prove that it preserves the original
+  program's semantics." Source-to-MIR lowering is trusted (`README.md`). So the theorem reaches
+  x86-64 machine code, through Rattle's own verified compiler. It also has "a fully verified,
+  self-hosted O3 backend" (`README.md`).
+- **Target.** "We currently only support x86-64 Linux with no glibc" (`README.md`, Open questions).
+  The threat model assumes "an x86-64-v3 processor that our model covers and a kernel that behaves
+  as Linux 6.18 intends" (`rattle/docs/THREAT_MODEL.md`).
+- **Guarantee.** Given a correct trusted base, every run of a verified executable "has no undefined
+  behavior, for any input and any thread schedule" and "meets `main`'s contract". Termination is
+  also covered under conditions. No claims about time, memory use or side channels
+  (`rattle/docs/THREAT_MODEL.md`).
+- **x86 model.** A model of x86 processors and Linux processes, "in both Lean and AnTT"
+  (`x86-model/README.md`). Its Lean version is executable. It runs GCC, Python, Java and Doom, and
+  boots Linux (`README.md`). "That real systems behave as the model says is tested, not proved"
+  (`x86-model/README.md`). The claim covers Intel from Haswell and AMD from Zen
+  (`x86-model/x86/docs/CLAIM.md`, Scope).
+- **Ray tracer.** Two theorems (`rattle/examples/ray_tracer/README.md`):
+  1. `SpecConverges`: a real-number, non-deterministic path tracer (about 170 lines of AnTT)
+     converges to the rendering equation, assuming excluded middle and a non-degenerate scene.
+  2. Each implementation refines that specification:
+     `ensures { result ∈ picture (3 ÷ 100_000) net scene.now }`. The image is a member of a set of
+     acceptable images, not one fixed image.
+- **IEEE 754 in the ray tracer.** "Our proof bounds the IEEE 754 rounding error of each operation and
+  then shows that the accumulated error stays within the tolerance" (ray tracer README).
+  `lemmas/specs/Near.antt` defines `Near size error a x`: float `a` is finite and within `error` of
+  real `x`. Per-op error is `ulp f = bit (prec f) * 9/8`, "which covers underflow". The tolerance ε
+  is geometric (3·10⁻⁵ for `fast`, 10⁻⁹ for `plain`, on coordinates in [−1, 1]). The README says the
+  theorems "do not bound the error of an individual image". A per-pixel bias bound at fixed ε exists,
+  but "we have only proven that it is small for one test scene".
+- **AVX2 / AVX-512.** `fast` uses 8-wide AVX2 throughout. A "hand-written AVX2 and FMA kernel" in
+  inline assembly traverses the BVH, and an AVX-512 version is "verified" too. The AVX-512 build
+  "assumes, without checking, a processor with VBMI2, VNNI and VPOPCNTDQ" (ray tracer README). The
+  zlib demo also has proved inline AVX-512 assembly (`README.md`).
+- **Correctly rounded f32 functions.** Seventeen functions "are proved to return the `f32` nearest to
+  the real value, for every argument", and `sin`, `cos`, `tan` for angles up to 6.5
+  (`rattle/examples/rounding/README.md`).
+- **Trusted base** (`rattle/docs/THREAT_MODEL.md`): AnTT's kernel, elaborator and cache ("no person
+  has read the kernel line by line"); the front end (source to MIR); the semantics of MIR, the
+  program logic and theorem statements; the x86 and Linux models, "tested (often on an emulated
+  processor) but not proven to match real systems"; the driver; the `rattle` executable, its
+  bootstrap and the AnTT and musl it links; Bazel and SHA-256. Foreign functions' contracts become
+  axioms. Known holes are listed (stale AnTT caches, custom axioms, misleading contracts). The
+  x86 claim lists 49 numbered hardware assumptions, A1 to A49 (`x86-model/x86/docs/CLAIM.md`).
+
+### What we still do that it does not
+
+| # | Candidate difference | Verdict | Evidence or reason |
+|---|---|---|---|
+| a | We verify an existing GCC-built production binary (the torch wheel), not output of our own compiler. | **Confirmed** for what the docs show. | Rattle's theorems cover executables built by its own compiler: "Rattle makes no guarantees for a program that's built without proofs". For C code: "Calls to C take their declared contract as an axiom, and no theorem covers the resulting executable" (`README.md`). The x86 model *runs* GCC-built binaries, but running is testing, not proof. Caveat: the model has a Lean version, and `x86-demo` proves the binaries that a small compiler emits correct against it (`x86-model/README.md`). Nothing stops someone from using it on a third-party binary, but no doc shows that done. |
+| b | AArch64 with SVE, not x86-64. | **Confirmed.** | "We currently only support x86-64 Linux with no glibc" (`README.md`). The processor model is x86 only (`x86-model/README.md`). No Arm, NEON or SVE in any doc read. |
+| c | Bit-exact per-binary result spec (T1) plus a real error bound (T2). | **Partly.** | The ray tracer does not give a bit-exact result. Its contract is membership in a set of images, with a geometric tolerance and "each output byte may be rounded in either direction". It has no error bound on one image, only convergence in the limit and a bias bound shown small for one scene (ray tracer README). So for the ray tracer, both T1 and a T2-style numeric bound are absent. But the rounding example *is* bit-exact and tied to ℝ: the result is "the `f32` nearest to the real value" (`rattle/examples/rounding/README.md`). That is a T1+T2 pair of a stronger kind, for scalar functions, through its own compiler. Our remaining difference is the binary (a) and the vector reduction, not the T1+T2 shape. |
+| d | Hardware co-simulation of the trusted ISA extension on the target CPUs. | **Not a difference.** | Rattle also tests its machine model on hardware: "large amounts of fuzz testing on real hardware" (`x86-model/README.md`), with a detailed per-claim test record (`x86-model/x86/docs/CLAIM.md`). Its testing is far larger than ours. |
+| e | Proof checked by an established kernel (Lean 4). | **Confirmed**, but a weak point. | Rattle uses AnTT, whose "kernel and elaborator are new, and no person has read the kernel line by line" (`rattle/docs/THREAT_MODEL.md`). Note that the x86 model also exists in Lean. |
+
+### What it does that we do not
+
+- **A verified optimising compiler.** "A fully verified, self-hosted O3 backend that is competitive
+  with LLVM O3" (`README.md`). We trust nothing about GCC, but we also verify only one function.
+- **Whole programs.** Absence of undefined behaviour for any input and thread schedule, data-race and
+  deadlock freedom, termination, a Linux process model with system calls
+  (`rattle/docs/THREAT_MODEL.md`, ray tracer README). We verify one leaf kernel.
+- **A much larger hardware model.** Full x86 with paging, interrupts, virtual machines and memory
+  order; it boots Linux (`x86-model/README.md`). Our ISA extension adds two instructions to an
+  existing AArch64 semantics.
+- **Hand-written vector assembly, proved.** AVX2, FMA and AVX-512 inline assembly (ray tracer
+  README). This is vector floating point at machine level, which §2 above names as the gap that no
+  other work fills. It is x86, not Arm.
+- **Specification checked against physics.** Convergence to the rendering equation, plus theorems
+  about the specification itself (ray tracer README).
+- **Correctly rounded libm** for 17 `f32` functions (`rattle/examples/rounding/README.md`).
+
+### Effect on §2 and §4
+
+S1 still does not fire. Rattle, like RealCake, reaches machine code only through its own verified
+compiler. But it removes RealCake's limits: it has loops, SIMD, threads, hand-written AVX assembly
+and floating point with per-operation IEEE error bounds. §2 and §4 above were updated accordingly (round 2). Our claim
+rests on (a), the unmodified GCC-built wheel, and (b), AArch64 vector and SVE code. "Composed T1+T2"
+alone is no longer distinctive. Scoop risk rises: the Lean x86 model, which has its own decoder, could be
+used on a third-party x86 binary, though Rattle's docs show no such use.

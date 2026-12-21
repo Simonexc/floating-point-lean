@@ -3,7 +3,8 @@
 # Every gate below runs on every push; the script exits non-zero if ANY of them fails, and the CI
 # step is not continue-on-error, so a mismatch fails the workflow.
 # Done one-offs: Phase 0.2 dispatch probe (tools/wheel/dispatch_probe.py) -> reports/phase0/hw/;
-#   level_power=5 conformance: GEN_EXTRA=--lp5-only GEN_TAG=_lp5 ci/arm/torch_sum_conformance.sh OUT.
+#   level_power=5 conformance (offline experiment, not a gate):
+#   GEN_EXTRA=--lp5-only GEN_TAG=_lp5 tools/experiments/torch_sum_offline.sh OUT.
 set -uo pipefail
 OUT="${1:?output dir}"
 mkdir -p "$OUT"

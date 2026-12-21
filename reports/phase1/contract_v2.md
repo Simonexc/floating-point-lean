@@ -1,7 +1,9 @@
 # Phase 1 corrections, item 5: contract v2 for `torch.sum` (float32, contiguous 1-D, AArch64)
 
-Status: **PROPOSED, not approved.** v2 sits beside v1. v1 (`Kernels/TorchSum/Spec.lean`,
-`reports/phase1/contract.md`) is unchanged.
+Status: **PROPOSED, not approved.** v2 sits beside v1. v1's statements (`Kernels/TorchSum/Spec.lean`,
+`reports/phase1/contract.md`) are unchanged in meaning. The file itself did change: the
+`subroutineOkExt` definition moved to `Trusted/Judgment.lean` (v1 now uses it from there), and one
+docstring was narrowed. A further draft, v2.1, sits beside v2 (§7); v2 is unchanged by it.
 
 The brief is `tasks/CP1_FIXES.md` item 5. The review items it answers are in
 `reports/reviews/2026-12-21-astra-checkpoint1.md` (B4, S2, S3, N3, decisions 1, 4 and 5) and
@@ -18,6 +20,10 @@ The brief is `tasks/CP1_FIXES.md` item 5. The review items it answers are in
 | `lean/FPLean/Kernels/TorchSum/Proofs/BinaryV2.lean` | Monotonicity of `subroutineOkExt`, T1 ⇒ binary contract v2, and v2 ⇒ v1 at binary level. |
 | `lean/FPLean/Kernels/TorchSum/Proofs/RealisableV2.lean` | A satisfiable precondition has `in + 4n ≤ 2^48`, so `n ≤ 2^46`. |
 | `lean/FPLean/Kernels/TorchSum/Proofs/WitnessV2.lean` | Non-vacuity witnesses. |
+| `lean/FPLean/Kernels/TorchSum/Proofs/MutantsV2.lean` | Mutant kills: concrete wrong outputs that v2 (and v2.1) reject (§8). |
+| `lean/FPLean/Kernels/TorchSum/Proofs/BudgetCounterexample.lean` | The review counterexample S10: a depth-3 budget at `n = 4` is false of the model (§5 item 1). |
+| `lean/FPLean/Kernels/TorchSum/SpecV2_1.lean` | **Draft v2.1 statements** (namespace `FPLean.TorchSum.V2_1`), PROPOSED, for the owner to choose (§7). |
+| `lean/FPLean/Kernels/TorchSum/Proofs/SpecialV2_1.lean`, `Proofs/ContractV2_1.lean` | v2.1 lemmas (no `UFC`, `+0` for signed zeros, sign of `∞`), the model contract v2.1, v2.1 ⇒ v2, T1 ⇒ binary v2.1. |
 
 **Import closure of `SpecV2.lean`.** I checked it with `#eval` over `env.header.moduleNames`. Its
 `FPLean` modules are only:
@@ -125,7 +131,7 @@ These come from `kernels/torch_sum/wheel/vis_float_{SVE128,DEFAULT}.s`.
 | # | v1 (`Spec.lean`) | v2 (`SpecV2.lean`) | Why (review item) |
 |---|---|---|---|
 | 1 | `depthD`/`depthBound` use `levelPower` from `Schedule.lean`; `Admissible` depends on schedule code | `refDepthD`/`refDepthBound` with their whole dependency closure in `SpecV2.lean`; the spec does not import `Schedule.lean` | Astra **B4**; decision 5 ("freeze an independent reference `depthD`") |
-| 2 | `ModelContract v` includes `Schedule_Coverage`, `Schedule_Depth` | `TorchSumContractV2 f` is about input/output only. Coverage and depth form the **certificate** `ScheduleCertifiesV2` (`Proofs/ContractV2.lean`) | Astra **B4** ("ModelContract also embeds structural properties of the current schedule") |
+| 2 | `ModelContract v` includes `Schedule_Coverage`, `Schedule_Depth` | `TorchSumContractV2 f` is about input/output only. Coverage and depth form the **certificate** `ScheduleCertifiesV2` (statement in `Kernels/TorchSum/CertificateV2.lean`, proof in `Proofs/ContractV2.lean`) | Astra **B4** ("ModelContract also embeds structural properties of the current schedule") |
 | 3 | Model contract over `Variant` (`torchSum v`) | Over any function `f : ℕ → (ℕ → BitVec 32) → BitVec 32`; proved for `torchSum .neonWheel` and `.neon` | B4 (frozen statement independent of the model) |
 | 4 | `VisContract`: `Admissible → subroutineOkExt …`; no safety guarantee for NaN, `±∞` or overflow inputs | Judgment holds for **all** inputs. Accuracy sits inside the post as `AdmissibleFor → …` | Astra **S3**; decision 1 |
 | 5 | Output word must hold `+0` on entry; result `+0 ⊕ inner` | Any initial `o`; post specifies `o + Σxᵢ` with budget term `|o| + A` | Fable minor (generalise `*out = +0`); the binary accumulates (§2) |
@@ -153,9 +159,10 @@ Kept unchanged:
 ## 4. What is proved and what is only stated
 
 All theorems below build, with axioms `{propext, Classical.choice, Quot.sound}` only.
-`fpAdd_flags_just` uses only `{propext, Quot.sound}`. The output of `#print axioms` is in
-`.lake/work/cp1_contract/audit.log`. There is no `sorry`, `native_decide`, `bv_decide`, `axiom` or
-`extern`, and `ci/lint.sh` passes.
+`fpAdd_flags_just` uses only `{propext, Quot.sound}`. To reproduce, run the axiom audit as CI does
+(`lake build AxiomAuditBuild`, after removing `.lake/build/lib/lean/AxiomAuditBuild*`), or
+`#print axioms <name>` in a file that imports the module. There is no `sorry`, `native_decide`,
+`bv_decide`, `axiom` or `extern`, and `ci/lint.sh` passes.
 
 **Certification and budget (`Proofs/ContractV2.lean`)**
 - `refDepthD_eq_depthD n : V2.refDepthD n = depthD n` (`rfl`).
@@ -229,44 +236,107 @@ These are not formalised either:
    the `+0` starts and the `*out` addition, as v1 does. Astra recommends freezing an independent
    `depthD` and using `depthNZ` internally, and the proofs already go through `depthNZ ≤ depth ≤ D`.
 
-   A tighter frozen budget is possible. It would be a closed form for `depthNZ`, for example
-   D(4) = 3 instead of 15, and 6 lower at large `n`. That needs a new closed form and a new
-   certificate (`depthNZ ≤ budget`), and neither is written. **Recommendation:** freeze `refDepthD`
-   as in v2 now. Add a `depthNZ`-based budget later only as a strictly stronger v3.
+   An earlier version of this item suggested a tighter budget of depth 3 at `n = 4`. That is
+   **withdrawn**: it is false for a general initial `o`. Review counterexample S10: `x = [1, b, b, b]`,
+   `o = b`, `b = 0x33800001`. The model call returns `0x3F800004`. The error is `≈ 3.99999952·u`,
+   above the depth-3 allowance `((1+u)^3 − 1)(|o| + Σ|xᵢ|) ≈ 3.00000089·u`. Proved in
+   `Proofs/BudgetCounterexample.lean`:
+   - `s10_eval`: the model result is `0x3F800004` (`decide +kernel`);
+   - `s10_not_depth3 : ¬ V2.AccuracyPost 3 s10b 4 s10x (accSum .neonWheel s10b 4 s10x)` (the input is
+     admissible for depth 3);
+   - `s10_depth4`: the depth-4 bound holds at this input;
+   - `s10_frozen_budget`: `refDepthD 4 = 15` and the v2 accuracy clause holds there (an instance of
+     `accSum_sumPost`).
+
+   **Recommendation:** keep the frozen `refDepthD`.
 2. **The `∞` sign condition** (clause 6) is a sufficient condition. It requires the finite parts,
    with infinities replaced by `+0`, to satisfy the power-form no-overflow test with `D(n)`. Inputs
-   such as `[+∞, maxFinite, maxFinite, …]` can still return `+∞`, but v2 does not promise it.
-   Approve the condition, or ask for a sharper one, for example one stated per subtree.
-3. **FPSR.** v2 says only "only `IOC|OFC|UFC|IXC` may be set; nothing is cleared". Stronger
-   contract-level facts are possible but not stated. One example: admissible inputs never set `IOC`
-   or `OFC`. Should they be added?
+   such as `[+∞, maxFinite, 0, 0]` return `+∞`, but v2 also accepts `−∞`
+   (`v2_allows_negInf_maxFinite`). The draft v2.1 (§7) adds a sign-based clause that decides these
+   inputs.
+3. **FPSR.** v2 says only "only `IOC|OFC|UFC|IXC` may be set; nothing is cleared". `UFC` is in
+   fact never set: `fpAdd32_noUFC` (§7) proves it for binary32 addition with `FPCR = 0`. The draft
+   v2.1 uses the mask `IOC|OFC|IXC`. Other stronger facts are possible but not stated. One example:
+   admissible inputs never set `IOC` or `OFC`. Should they be added?
 4. **General `o`.** v2 specifies the binary for any initial `*out`. `torch.sum` itself always passes
    `+0` (`fill_(0)`). Keep the generalisation: it costs nothing in the proofs, and it makes the
    binary contract independent of a trusted dispatch fact. Or restrict to `o = +0` as in v1.
 5. **Signed zeros with `o = −0`.** For all-zero inputs the model returns `+0` even when `o = −0`,
-   because every accumulator starts from `+0`. v2 promises only "a zero" in that case. Strengthening
-   it needs a zero-rootedness lemma for the whole schedule, which is not written.
+   because every accumulator starts from `+0`. v2 promises only "a zero" in that case. The
+   zero-rootedness lemma is now proved (`innerTree_posZ`, `eval_posZ`), and the draft v2.1 promises
+   `+0` (§7).
 6. **Effective domain.** The formal bound stays at `n < 2^61`, which comes from the signed
    arithmetic. The realisable domain is `n < 2^46`, and `n ≤ 2^46` is proved. Should the
    precondition state `inP + 4n ≤ 2^48` directly? It is equivalent for satisfiable calls.
-7. **Root imports.** I did not edit `lean/FPLean.lean`. These lines should be added there, since the
-   audit checks that every module is imported:
-   ```
-   import FPLean.Kernels.TorchSum.SpecV2
-   import FPLean.Kernels.TorchSum.T1V2
-   import FPLean.Kernels.TorchSum.Proofs.SpecialV2
-   import FPLean.Kernels.TorchSum.Proofs.ContractV2
-   import FPLean.Kernels.TorchSum.Proofs.BinaryV2
-   import FPLean.Kernels.TorchSum.Proofs.RealisableV2
-   import FPLean.Kernels.TorchSum.Proofs.WitnessV2
-   ```
+7. **Root imports.** Done: the v2 modules are imported from `lean/FPLean.lean`. The v2.1, mutant and
+   counterexample modules (§7, §8) still have to be added there.
 
 ## 6. Build and cost
 
-- **Build:** `lake build` of the 7 new modules succeeds (log: `.lake/work/cp1_contract/build_all.log`).
-  The incremental build took about 21 s wall.
+- **Build:** `lake build FPLean.Kernels.TorchSum.Proofs.WitnessV2 FPLean.Kernels.TorchSum.Proofs.RealisableV2`
+  builds the 7 v2 modules. The incremental build took about 21 s wall.
 - **Agent wall-clock:** about 0.5 h.
 - **Proof iterations:** about 30 `lake env lean` runs. The ones that needed real work were:
   - the `fpAdd` flag lemma, which took about 7 attempts to find a tactic shape that does not blow up on `roundDyadic`;
   - the quiet-NaN lemma, which hit a `2^128 : ℝ` recursion-depth issue, avoided by case-splitting on finiteness instead;
   - the unifier hints in `BinaryV2`.
+
+## 7. v2 → v2.1 (owner options, round 2)
+
+Draft only. `SpecV2_1.lean` is PROPOSED and sits beside v2; v2 is unchanged. It reuses v2's
+vocabulary and accuracy clauses and changes the special values and the FPSR mask. The review items
+are Astra round 2 S9 and Fable round 2 N-6.
+
+| Clause | v2 | v2.1 | Status | Evidence |
+|---|---|---|---|---|
+| Signed zeros | all signed zeros ⇒ `r` is a zero; `r = +0` if `o = +0` | all signed zeros ⇒ `r = +0`, for either sign of `o` | proved at model level; binary unproved (follows from T1) | `accSum_zero_V2_1` (`Proofs/ContractV2_1.lean`); `innerTree_posZ`, `eval_posZ` (`Proofs/SpecialV2_1.lean`); model value `negZeros_negO_eval` (`Proofs/MutantsV2.lean`) |
+| Sign of `∞` | clause 6: no NaN, one infinity sign, and the finite parts pass the no-overflow test | clause 6 kept; new clauses 7/8: some `+∞` and every input `+∞` or finite `≥ 0` ⇒ `r = +∞` (symmetric for `−∞`, finite `≤ 0`) | proved at model level; binary unproved (follows from T1) | `accSum_infOf`, `accSum_specialV2_1` (`Proofs/ContractV2_1.lean`); `fadd32_sameSide`, `eval_sameSide` (`Proofs/SpecialV2_1.lean`) |
+| FPSR | only `IOC|OFC|UFC|IXC` (`0x1D`) gained | only `IOC|OFC|IXC` (`0x19`) gained | `UFC`-freedom of `fpAdd` proved; binary unproved (follows from T1) | `fpAdd32_noUFC`, `accFlags_justV2_1` (`Proofs/SpecialV2_1.lean`) |
+| NaN, non-finite, `+∞` with `−∞` | clauses 2–5 | unchanged | proved at model level | `accSum_specialV2_1` |
+| Accuracy (three forms) | as in §1 | unchanged | proved at model level | `accSum_sumPostV2_1` |
+| Model contract | `TorchSumContractV2` | `TorchSumContractV2_1` | proved | `torchSumContractV2_1_neonWheel` |
+| v2.1 ⇒ v2 | — | every v2.1 post, model contract, FPSR policy and binary contract implies the v2 one | proved | `sumPost_of_V2_1`, `torchSumContractV2_of_V2_1`, `fpsrPost_of_V2_1`, `visContractV2_of_V2_1` |
+| T1 ⇒ binary v2.1 | `visContractV2_of_visT1V2` | `visContractV2_1_of_visT1V2` (and `_SVE128`, `_DEFAULT`) | proved; T1 itself unproved | `Proofs/ContractV2_1.lean` |
+
+**Why each new clause holds.**
+- *Signed zeros.* `final_acc` starts as `+0`: `movi v2.2s, #0` (SVE128 `0x33dc78c`, and `0x33dc8d4`
+  when there is no scalar tail) and `movi v1.2s, #0` (DEFAULT `0x4fc2ad4`). Every later addition of
+  the inner sum has the running `final_acc` as an operand: the scalar tail (`FADDA` or `fadd s1, s1,
+  s2`) and the eight horizontal additions. Under RNE `(+0) + (±0) = (±0) + (+0) = +0`. So
+  `inner = +0` on all-signed-zero input, and `*out + inner = (±0) + (+0) = +0`. In the model this is
+  `SumTree.posZ`: every root path meets a `+0` constant. `innerTree_posZ` proves it for every inner
+  tree of the NEON family.
+- *Sign of `∞`.* If every operand is `+∞` or finite `≥ 0`, so is the RNE sum. Rounding keeps the sign
+  of the exact sum, an overflow of a non-negative sum is `+∞`, and `+∞ + y = +∞` for such `y`. So no
+  subtree produces `−∞` or NaN. One input is `+∞`, so the result is not finite, hence `+∞`. The
+  clause decides `[+∞, maxFinite, 0, 0]`, which v2 leaves open. *Not taken:* "the negative finite
+  parts cannot overflow, `(1+u)^D · Σ|negative finite parts| < 2^128 − 2^103`, ⇒ `+∞`". It is
+  also true, but its proof needs monotonicity of RNE addition, which is not formalised.
+- *No `UFC`.* AlphaProof Code's `roundDyadic` sets `UFC` only for a result that is tiny **and**
+  inexact (`FZ = 0`). In `addFiniteDyadic`, when the exponents differ by at most 52 the exact sum is
+  passed: the sticky bit is clear and the exponent is at least `-149`, so a tiny result is exact.
+  When they differ by more, the sum has at least 52 significant bits and is not tiny. The
+  `processNaNs2`, infinity and zero branches return `0` or `IOC`. Proved for every operand pair
+  (`roundDyadic32_noUFC`, `addFiniteDyadic32_noUFC`, `fpAdd32_noUFC`), by reasoning on the
+  definitions, not by enumeration.
+
+**Owner decision.** Adopt v2.1 as the contract, or keep v2. Adopting it costs Phase 2 nothing beyond
+T1 (`visContractV2_1_of_visT1V2`).
+
+The modules are imported from `lean/FPLean.lean` and audited; their headline theorems are in
+`ci/audit_required.txt`.
+
+## 8. Mutant kills
+
+Each row is a theorem in `Proofs/MutantsV2.lean`: a concrete wrong output that the post rejects
+(`n = 4`).
+
+| Mutant | Input | v2 | v2.1 | Theorem(s) |
+|---|---|---|---|---|
+| `−0` returned | `[+0, +0, +0, +0]`, `o = +0` | rejected | rejected | `v2_kills_negZero` |
+| signalling NaN returned unchanged | `[0x7F800001, +0, +0, +0]`, `o = +0` | rejected | rejected | `v2_kills_sNaN` |
+| `−∞` returned | `[+∞, +0, +0, +0]`, `o = +0` | rejected | rejected | `v2_kills_negInf` |
+| `−∞` returned | `[+∞, maxFinite, +0, +0]`, `o = +0` | **accepted** | rejected | `v2_allows_negInf_maxFinite`, `v2_1_kills_negInf_maxFinite` (model: `wMax_eval`, `+∞`) |
+| `−0` returned | `[−0, −0, −0, −0]`, `o = −0` | **accepted** | rejected | `v2_allows_negZero_negO`, `v2_1_kills_negZero_negO` (model: `negZeros_negO_eval`, `+0`) |
+
+The v2 rejections carry over to v2.1 through `sumPost_of_V2_1`.

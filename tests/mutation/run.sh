@@ -44,6 +44,6 @@ cmp -s "$W/ce_orig.txt" "$W/ce_model.txt" && echo "orig == sumModel on all count
 nr=$(wc -l < "$W/rand.txt")
 cmp -s "$W/rand_orig.txt" "$W/rand_model.txt" && echo "orig == sumModel on $nr random arrays"
 for f in $MUTS; do
-  d=$(paste "$W/rand_$f.txt" "$W/rand_model.txt" | awk '$1 != $2' | wc -l)
+  d=$(paste "$W/rand_$f.txt" "$W/rand_model.txt" | awk '($1 "") != ($2 "")' | wc -l)
   echo "$f: differs from sumModel on $d / $nr random arrays"
 done

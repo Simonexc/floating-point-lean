@@ -1,3 +1,4 @@
+-- STATUS: PROPOSED (not approved)
 import Arm64.Trusted.ISA.Semantics
 
 /-!

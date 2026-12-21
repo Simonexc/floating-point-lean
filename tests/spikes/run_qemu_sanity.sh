@@ -30,4 +30,4 @@ lake env lean --run tests/spikes/VSumModel.lean < $W/vsum_cases.txt > $W/vsum_mo
 lake env lean --run tests/spikes/VSumModel.lean corder < $W/vsum_cases.txt > $W/vsum_model_c.txt
 qemu-aarch64 $W/h_vsum < $W/vsum_cases.txt > $W/vsum_qemu.txt
 cmp $W/vsum_qemu.txt $W/vsum_model.txt && echo "vsum: $(wc -l < $W/vsum_cases.txt) arrays match (vsumModel, vsumFlags)"
-echo "vsum: C-operand-order lane fold differs from the binary on $(paste -d' ' $W/vsum_qemu.txt $W/vsum_model_c.txt | awk '$1!=$3' | wc -l) arrays (NaN payloads)"
+echo "vsum: C-operand-order lane fold differs from the binary on $(paste -d' ' $W/vsum_qemu.txt $W/vsum_model_c.txt | awk '($1 "") != ($3 "")' | wc -l) arrays (NaN payloads)"

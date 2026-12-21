@@ -134,7 +134,8 @@ def TorchSum_AccuracyGamma (v : Variant) : Prop :=
   ∀ (n : ℕ) (x : ℕ → BitVec 32), Admissible n x → (depthD n : ℝ) * u32 < 1 →
     |toReal32 (torchSum v n x) - realSum n x| ≤ gamma32 (depthD n) * absSum n x
 
-/-- **Accuracy with Astra's bound** `3B + ⌊m/B³⌋ + 18` (a corollary: weaker hypothesis, looser bound). -/
+/-- **Accuracy with Astra's bound** `3B + ⌊m/B³⌋ + 18` (a corollary: a *stronger* admissibility
+hypothesis, since `depthD n ≤ depthBound n`, and a looser bound). -/
 def TorchSum_AccuracyAstra (v : Variant) : Prop :=
   ∀ (n : ℕ) (x : ℕ → BitVec 32), AdmissibleFor (depthBound n) n x →
     IsFinite32 (torchSum v n x) ∧

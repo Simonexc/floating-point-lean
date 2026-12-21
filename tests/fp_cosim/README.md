@@ -21,8 +21,8 @@ Two harnesses live here.
   argument evaluation order is sequenced explicitly). Each case is a pure function of
   `(FORM, SEED, i)`.
   - Directed cases first: all ordered pairs of 50 special values (±0, ±min/max subnormal, ±min
-    normal, ±1, ties at 1 + 2^-24 and 2^24 + 1, odd/even significands, ±max finite, the overflow tie
-    edge 2^104, ±inf, qNaN/sNaN with distinct payloads). `fadd_4s` places every pair in every lane;
+    normal, ±1, ties at 1 + 2^-24 and 2^24 + 1, odd/even significands, ±max finite, ±2^104 (one ulp of
+    max finite; the exact overflow tie max + 2^103 is not among them), ±inf, qNaN/sNaN with distinct payloads). `fadd_4s` places every pair in every lane;
     `fadda_s` crosses accumulator × element pairs with 12 predicate patterns (all-true, all-false,
     whilelo prefixes, sparse, non-element bits set); since gen version 2 the element is placed in the
     pattern's first active lane, so each pair is the first addition FADDA performs (version 1 placed it

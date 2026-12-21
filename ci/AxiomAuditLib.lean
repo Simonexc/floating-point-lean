@@ -5,13 +5,18 @@ import Lean
 
 `FPLeanAudit.run` checks, in the current environment:
 
-1. **Every theorem** declared in an `FPLean.*` module (and, with `includeLocal`, every theorem of the
-   module being elaborated) depends only on `[propext, Classical.choice, Quot.sound]` plus the names
-   in `ci/approved_axioms.txt`. There is **no name-based exclusion**: private theorems, auxiliary
-   `proof_N`/`match_N`/equation lemmas and other internal names are checked like any other.
+1. **Every declaration** declared in an `FPLean.*` module (and, with `includeLocal`, every
+   declaration of the module being elaborated) depends only on `[propext, Classical.choice,
+   Quot.sound]` plus the names in `ci/approved_axioms.txt`: theorems, and also `def`s, `opaque`s,
+   instances, inductives and every auxiliary constant (a proof packaged as a `def` is caught too).
+   There is **no name-based exclusion**: private names, auxiliary `proof_N`/`match_N`/equation
+   lemmas and other internal names are checked like any other.
 2. **No `axiom` declaration** lives in an `FPLean.*` module (or the local module), unless approved.
 3. With `requiredFile`: every name listed there exists and is a theorem (so the headline results
-   cannot silently disappear from the audited set).
+   cannot silently disappear from the audited set), and its type, printed with `pp.all`, is written
+   to `typesOut`, one `name<TAB>type` line each; `ci/check_required_types.sh` compares their sha256
+   with `ci/required_types.sha256` (so a headline theorem cannot be replaced by a weaker one of the
+   same name).
 4. With `checkFiles`: every `.lean` file under `lean/FPLean/` is a module of the environment, i.e.
    is imported by the audit (so a file cannot escape by not being imported).
 
@@ -41,8 +46,8 @@ partial def leanModules (root : System.FilePath) (pfx : Name) : IO (List Name) :
       acc := (pfx.str (e.fileName.dropEnd 5).toString) :: acc
   return acc
 
-def run (includeLocal : Bool) (checkFiles : Bool) (requiredFile : Option System.FilePath) :
-    CommandElabM Unit := do
+def run (includeLocal : Bool) (checkFiles : Bool) (requiredFile : Option System.FilePath)
+    (typesOut : Option System.FilePath := none) : CommandElabM Unit := do
   let env ← getEnv
   let allowed := baseAllowed ++ (← readNames "ci/approved_axioms.txt")
   let inScope (name : Name) : Option Name :=
@@ -51,40 +56,49 @@ def run (includeLocal : Bool) (checkFiles : Bool) (requiredFile : Option System.
       let modName := env.header.moduleNames[modIdx.toNat]!
       if (`FPLean).isPrefixOf modName then some modName else none
     | none => if includeLocal then some env.mainModule else none
-  let mut checked : Nat := 0
+  let mut thms : Nat := 0
+  let mut others : Nat := 0
   let mut bad : Nat := 0
   let consts := env.constants.map₁.toList ++
     (if includeLocal then env.constants.map₂.toList else [])
   for (name, ci) in consts do
     let some modName := inScope name | continue
-    match ci with
-    | .axiomInfo _ =>
+    if let .axiomInfo _ := ci then
       unless allowed.contains name do
         bad := bad + 1
-        logError m!"FAIL axiom declaration {name} in {modName} is not approved"
-    | .thmInfo _ =>
-      let axs ← liftCoreM (collectAxioms name)
-      checked := checked + 1
-      let extra := axs.filter (fun a => !allowed.contains a)
-      unless extra.isEmpty do
-        bad := bad + 1
-        logError m!"FAIL {name} ({modName}) uses {extra.toList}"
-    | _ => pure ()
+        logError m!"FAIL unapproved declared axiom {name} in {modName}"
+      continue
+    let axs ← liftCoreM (collectAxioms name)
+    if let .thmInfo _ := ci then thms := thms + 1 else others := others + 1
+    let extra := axs.filter (fun a => !allowed.contains a)
+    unless extra.isEmpty do
+      bad := bad + 1
+      logError m!"FAIL {name} ({modName}) uses {extra.toList}"
   if let some f := requiredFile then
     unless ← f.pathExists do
       bad := bad + 1; logError m!"FAIL required-theorem list {f} is missing"
+    let mut lines : Array String := #[]
     for n in ← readNames f do
       match env.find? n with
-      | some (.thmInfo _) => pure ()
+      | some (.thmInfo ti) =>
+        let ty ← liftTermElabM <| withOptions (fun o => o.setBool `pp.all true) do
+          return toString (← Meta.ppExpr ti.type)
+        -- one line: whitespace runs (line breaks and indentation of the printer) become one space
+        let ty := String.ofList (ty.toList.map (fun c => if c.isWhitespace then ' ' else c))
+        let ty := " ".intercalate ((ty.splitOn " ").filter (· ≠ ""))
+        lines := lines.push s!"{n}\t{ty}"
       | some _ => bad := bad + 1; logError m!"FAIL required {n} is not a theorem"
       | none => bad := bad + 1; logError m!"FAIL required theorem {n} is missing"
+    if let some out := typesOut then
+      if let some d := out.parent then IO.FS.createDirAll d
+      IO.FS.writeFile out (String.intercalate "\n" lines.toList ++ "\n")
   if checkFiles then
     let mods := env.header.moduleNames
     for m in ← leanModules "lean/FPLean" `FPLean do
       unless mods.contains m do
         bad := bad + 1
         logError m!"FAIL module {m} (a file under lean/FPLean) is not imported by the audit"
-  logInfo m!"axiom audit: {checked} theorems checked, {bad} violations"
-  if checked == 0 then logError "axiom audit: no theorems found"
+  logInfo m!"axiom audit: {thms} theorems and {others} other declarations checked, {bad} violations"
+  if thms == 0 then logError "axiom audit: no theorems found"
 
 end FPLeanAudit

@@ -5,7 +5,10 @@ name: ci
 #  - pass the strict axiom allowlist audit and the source lint,
 #  - keep the committed model expectations in sync with the trusted model,
 #  - pass the audit fixtures (each must fail) and the statement-hash check,
-#  - keep the committed hardware expectations bound to the current Lean models,
+#  - keep the committed hardware expectations bound to the current Lean models (hash + sample on
+#    every push; FULL regeneration, sharded, whenever a model dependency or expectation changed
+#    since the previous pushed commit, weekly, and on manual dispatch),
+#  - pin the type of every headline theorem, and pass the comparison-gate negative fixtures,
 #  - agree bit-for-bit with real AArch64 hardware on the cosim cases, the data-path programs and the
 #    torch.sum conformance corpus (ci/arm_experiments.sh; any mismatch fails the job).
 
@@ -13,6 +16,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'   # weekly: includes the full model-binding regeneration
 
 jobs:
   lean:
@@ -41,9 +46,15 @@ jobs:
           rm -rf .lake/build/lib/lean/AxiomAuditBuild* .lake/build/ir/AxiomAuditBuild*
           lake build AxiomAuditBuild 2>&1 | tee /tmp/audit.log
           grep -q "axiom audit: .* 0 violations" /tmp/audit.log
+      - name: Headline theorem types as recorded (ci/required_types.sha256)
+        if: ${{ !cancelled() }}
+        run: ci/check_required_types.sh
       - name: Axiom audit fixtures (each must fail the audit)
         if: ${{ !cancelled() }}
         run: ci/audit_fixtures/run.sh
+      - name: Comparison-gate fixtures (scalar exact compare, trap scan; each must fail)
+        if: ${{ !cancelled() }}
+        run: ci/gate_fixtures/run.sh
       - name: Lint
         if: ${{ !cancelled() }}
         run: ci/lint.sh
@@ -55,12 +66,59 @@ jobs:
         run: |
           lake exe cosim_model < tests/fp_cosim/cases_fadd32.txt > tests/fp_cosim/expected_fadd32.txt
           git diff --exit-code tests/fp_cosim/expected_fadd32.txt
-      - name: Hardware expectations bound to the current Lean models (hash + regenerated sample)
+      - name: Hardware expectations bound to the current Lean models (hash + regenerated sample; fast path)
         if: ${{ !cancelled() }}
         shell: bash
         run: |
           lake build fp_cosim_model prog_cosim_model torchsum_model
           ci/check_model_binding.sh
+
+  model-deps:
+    runs-on: ubuntu-24.04
+    outputs:
+      full: ${{ steps.d.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: d
+        name: Did a model dependency or expectation change since the previous pushed commit?
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = schedule ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then full=true
+          elif [ "${{ github.event_name }}" = pull_request ]; then full=$(ci/model_deps_changed.sh "${{ github.event.pull_request.base.sha }}")
+          else full=$(ci/model_deps_changed.sh "${{ github.event.before }}"); fi
+          echo "full=$full" | tee -a "$GITHUB_OUTPUT"
+
+  model-binding-full:
+    needs: model-deps
+    if: ${{ needs.model-deps.outputs.full == 'true' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', '.gitmodules') }}
+      - name: Mathlib cache
+        run: lake exe cache get
+      - name: Build the model executables
+        timeout-minutes: 120
+        run: lake build fp_cosim_model prog_cosim_model torchsum_model
+      - name: Full regeneration, shard ${{ matrix.shard }} of 12
+        timeout-minutes: 240
+        shell: bash
+        run: ci/check_model_binding.sh --full ${{ matrix.shard }} 12
 
   arm-cosim:
     runs-on: ubuntu-24.04-arm
@@ -73,13 +131,15 @@ jobs:
           mkdir -p ci-out
           { lscpu; grep -m1 -i '^Features' /proc/cpuinfo; gcc --version | head -1; } | tee ci-out/hardware.txt
       - name: FADD binary32 cosim against the trusted model
+        shell: bash
         run: |
           gcc -O2 -Wall -o fadd32 tests/fp_cosim/fadd32.c
           ./fadd32 < tests/fp_cosim/cases_fadd32.txt > ci-out/hw_fadd32.txt
-          paste -d' ' tests/fp_cosim/cases_fadd32.txt tests/fp_cosim/expected_fadd32.txt ci-out/hw_fadd32.txt \
-            | awk '$3!=$5 || $4!=$6' > ci-out/fadd32_mismatches.txt
-          if [ -s ci-out/fadd32_mismatches.txt ]; then head -50 ci-out/fadd32_mismatches.txt; exit 1; fi
-          echo "cosim: $(wc -l < ci-out/hw_fadd32.txt) cases, 0 mismatches" | tee ci-out/fadd32_summary.txt
+          # exact byte comparison plus record counts and format (ci/compare_exact.sh; fixtures in
+          # ci/gate_fixtures/run.sh). No awk: awk compares hex strings like 042570e0 as numbers.
+          ci/compare_exact.sh tests/fp_cosim/expected_fadd32.txt ci-out/hw_fadd32.txt \
+            "$(wc -l < tests/fp_cosim/cases_fadd32.txt)" '[0-9a-f]{8} [0-9a-f]{2}' ci-out/fadd32_mismatches.txt \
+            | tee ci-out/fadd32_summary.txt
       - name: PyTorch CPU capability probe (informational)
         continue-on-error: true
         run: |

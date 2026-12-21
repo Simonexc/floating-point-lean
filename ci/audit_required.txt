@@ -1,4 +1,5 @@
-# Headline theorems that must exist (as theorems) in the audited environment.
+# Headline theorems that must exist (as theorems) in the audited environment. The type of each is
+# pinned by ci/required_types.sha256 (ci/check_required_types.sh).
 FPLean.Bridge.fadd32_R1_holds
 FPLean.Bridge.fadd32_relError_holds
 FPLean.Bridge.fadd32_special_holds
@@ -24,3 +25,29 @@ FPLean.TorchSum.modelContractV1_of_V2
 FPLean.Spikes.SveTail.sveTailBlock
 FPLean.Spikes.SveTail.tail_then_segment
 FPLean.Spikes.SveTail.segment_then_tail
+FPLean.TorchSum.visContractV2_of_visT1V2
+FPLean.TorchSum.visContractV2_SVE128_of_visT1V2
+FPLean.TorchSum.visContractV2_DEFAULT_of_visT1V2
+FPLean.TorchSum.visContract_of_visContractV2
+FPLean.TorchSum.accSum_sumPost
+FPLean.TorchSum.accuracyV2_nonvacuous_554
+FPLean.TorchSum.infClause_nonvacuous
+FPLean.TorchSum.visPre_input_below_2pow48
+FPLean.TorchSum.visPre_n_le_2pow46
+FPLean.Spikes.SveTail.stepExt_vlLen
+FPLean.Spikes.SveTail.StepReachesExt.with_vlLen
+FPLean.TorchSum.fpAdd32_noUFC
+FPLean.TorchSum.torchSumContractV2_1_neonWheel
+FPLean.TorchSum.accSum_sumPostV2_1
+FPLean.TorchSum.sumPost_of_V2_1
+FPLean.TorchSum.torchSumContractV2_of_V2_1
+FPLean.TorchSum.visContractV2_of_V2_1
+FPLean.TorchSum.visContractV2_1_of_visT1V2
+FPLean.TorchSum.v2_kills_negZero
+FPLean.TorchSum.v2_kills_sNaN
+FPLean.TorchSum.v2_kills_negInf
+FPLean.TorchSum.v2_1_kills_negInf_maxFinite
+FPLean.TorchSum.v2_allows_negInf_maxFinite
+FPLean.TorchSum.v2_1_kills_negZero_negO
+FPLean.TorchSum.s10_not_depth3
+FPLean.TorchSum.s10_frozen_budget

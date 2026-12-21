@@ -39,8 +39,8 @@ static const uint32_t D[] = {
   0x4b7fffff, 0xcb7fffff,              // +-(2^24 - 1)
   0x7f7fffff, 0xff7fffff,              // +-max finite
   0x7f7ffffe, 0x7f000000,              // max finite - ulp, 2^127
-  0x73800000, 0xf3800000,              // +-2^104 (half ulp of max finite): overflow tie edge
-  0x73800001, 0x7effffff,              // just above the overflow tie, below 2^127
+  0x73800000, 0xf3800000,              // +-2^104 (one full ulp of max finite; the overflow tie is max + 2^103)
+  0x73800001, 0x7effffff,              // just above 2^104, just below 2^127
   0x7f800000, 0xff800000,              // +-inf
   0x7fc00000, 0xffc00000,              // default qNaN, negative qNaN
   0x7fc12345, 0xffd5a5a5,              // qNaN payloads
