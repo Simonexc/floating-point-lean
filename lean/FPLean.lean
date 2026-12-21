@@ -17,3 +17,9 @@ import FPLean.Bridge.SpecVector
 import FPLean.Bridge.Proofs.Vector
 import FPLean.Skeleton.AxiomCheck
 import FPLean.Mutation.AxiomCheck
+import FPLean.Kernels.TorchSum.Spec
+import FPLean.Kernels.TorchSum.Proofs.Depth
+import FPLean.Kernels.TorchSum.Proofs.Coverage
+import FPLean.Kernels.TorchSum.Proofs.Special
+import FPLean.Kernels.TorchSum.Proofs.Contract
+import FPLean.Kernels.TorchSum.Proofs.Witness
