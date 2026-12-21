@@ -11,3 +11,5 @@ import FPLean.Lemmas.SpecSumTree
 import FPLean.Lemmas.SumTreeProofs
 import FPLean.Lemmas.SumTreeWitness
 import FPLean.Lemmas.SumTreeTorch
+import FPLean.Trusted.ISAExt
+import FPLean.Trusted.Proofs.ISAExt

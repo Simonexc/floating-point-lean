@@ -1,4 +1,6 @@
 import FPLean
+-- Heavy (≈10 GB, ≈5 min): built here, after the rest of FPLean, so it never runs beside other big jobs.
+import FPLean.Trusted.Proofs.ISAExtDecode
 import Lean
 
 /-!

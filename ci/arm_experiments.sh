@@ -6,4 +6,5 @@
 set -uo pipefail
 OUT="${1:?output dir}"
 mkdir -p "$OUT"
-echo "no experiments pending" > "$OUT/experiments_status.txt"
+# Phase 1.2: generalised FP cosim (scalar FADD, vector FADD .4S, FADDA, FADDP), 10^7 cases per form.
+ci/arm/fp_cosim.sh "$OUT"; echo "fp_cosim exit $?" >> "$OUT/experiments_status.txt"
