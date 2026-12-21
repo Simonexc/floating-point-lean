@@ -22,3 +22,12 @@ for k in sum sum_unroll2 sum_n2; do
   qemu-aarch64 "$W/h_$k" < $W/sum_cases.txt > "$W/${k}_qemu.txt"
   cmp "$W/${k}_qemu.txt" $W/sum_model.txt && echo "$k: $(wc -l < $W/sum_cases.txt) arrays match (sumModel, sumFlags)"
 done
+# NEON vsum (kernels/spike_vsum/vsum.o, loop contains fadd v0.4s): model vsumModel/vsumFlags.
+$CC -O1 -static tests/spikes/harness_vsum.c kernels/spike_vsum/vsum.o -o $W/h_vsum
+lake build FPLean.Spikes.VSum.SpecModel >/dev/null
+python3 tests/spikes/gen_vsum_cases.py "${NV:-5000}" "$SEED" > $W/vsum_cases.txt
+lake env lean --run tests/spikes/VSumModel.lean < $W/vsum_cases.txt > $W/vsum_model.txt
+lake env lean --run tests/spikes/VSumModel.lean corder < $W/vsum_cases.txt > $W/vsum_model_c.txt
+qemu-aarch64 $W/h_vsum < $W/vsum_cases.txt > $W/vsum_qemu.txt
+cmp $W/vsum_qemu.txt $W/vsum_model.txt && echo "vsum: $(wc -l < $W/vsum_cases.txt) arrays match (vsumModel, vsumFlags)"
+echo "vsum: C-operand-order lane fold differs from the binary on $(paste -d' ' $W/vsum_qemu.txt $W/vsum_model_c.txt | awk '$1!=$3' | wc -l) arrays (NaN payloads)"

@@ -18,6 +18,7 @@ build spike_add add.c add.o -O2
 build spike_sum sum.c sum.o -O2 -fno-vectorize -fno-slp-vectorize
 build spike_sum_unroll2 sum_unroll2.c sum_unroll2.o -O2 -fno-vectorize -fno-slp-vectorize
 build spike_sum_n2 sum.c sum_n2.o -O2 -fno-vectorize -fno-slp-vectorize -mcpu=neoverse-n2
+build spike_vsum vsum.c vsum.o -O2   # NEON intrinsics; loop has fadd v0.4s (StepExt)
 # -O1 gives byte-identical code for sum.c (recorded, not committed as a separate object):
 "$CLANG" -O1 -fno-vectorize -fno-slp-vectorize $TGT -c spike_sum/sum.c -o /dev/stdout 2>/dev/null \
   | cmp - spike_sum/sum.o >/dev/null && echo "sum.c: -O1 object identical to -O2" || echo "sum.c: -O1 differs from -O2"

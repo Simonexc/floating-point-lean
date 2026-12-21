@@ -23,3 +23,4 @@ import FPLean.Kernels.TorchSum.Proofs.Coverage
 import FPLean.Kernels.TorchSum.Proofs.Special
 import FPLean.Kernels.TorchSum.Proofs.Contract
 import FPLean.Kernels.TorchSum.Proofs.Witness
+import FPLean.Spikes.VSum.AxiomCheck

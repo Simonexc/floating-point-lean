@@ -19,3 +19,4 @@ check kernels/spike_add/add.o add 64 8 lean/FPLean/Spikes/Add/Atoms.lean
 check kernels/spike_sum/sum.o sum 64 28 lean/FPLean/Spikes/Sum/Atoms.lean
 check kernels/spike_sum_unroll2/sum_unroll2.o sum 64 88 lean/FPLean/Spikes/SumUnroll2/Atoms.lean
 check kernels/spike_sum_n2/sum_n2.o sum 64 148 lean/FPLean/Spikes/SumN2/Atoms.lean
+check kernels/spike_vsum/vsum.o vsum 64 224 lean/FPLean/Spikes/VSum/Atoms.lean

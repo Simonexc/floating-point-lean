@@ -1,0 +1,62 @@
+
+vsum.o:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000000000 <vsum>:
+       0: f100103f     	cmp	x1, #0x4
+       4: 54000082     	b.hs	0x14 <vsum+0x14>
+       8: 6f00e400     	movi	v0.2d, #0000000000000000
+       c: aa1f03e8     	mov	x8, xzr
+      10: 1400000b     	b	0x3c <vsum+0x3c>
+      14: 6f00e400     	movi	v0.2d, #0000000000000000
+      18: aa1f03e9     	mov	x9, xzr
+      1c: aa0003ea     	mov	x10, x0
+      20: 3cc10541     	ldr	q1, [x10], #0x10
+      24: 9100212b     	add	x11, x9, #0x8
+      28: 91001128     	add	x8, x9, #0x4
+      2c: eb01017f     	cmp	x11, x1
+      30: 4e21d400     	fadd	v0.4s, v0.4s, v1.4s
+      34: aa0803e9     	mov	x9, x8
+      38: 54ffff49     	b.ls	0x20 <vsum+0x20>
+      3c: 7e30d801     	faddp	s1, v0.2s
+      40: 5e140402     	mov	s2, v0.s[2]
+      44: eb080029     	subs	x9, x1, x8
+      48: 5e1c0400     	mov	s0, v0.s[3]
+      4c: 1e212841     	fadd	s1, s2, s1
+      50: 1e212800     	fadd	s0, s0, s1
+      54: 54000449     	b.ls	0xdc <vsum+0xdc>
+      58: f100213f     	cmp	x9, #0x8
+      5c: 54000343     	b.lo	0xc4 <vsum+0xc4>
+      60: 8b08080b     	add	x11, x0, x8, lsl #2
+      64: 927df12a     	and	x10, x9, #0xfffffffffffffff8
+      68: 8b0a0108     	add	x8, x8, x10
+      6c: aa0a03ec     	mov	x12, x10
+      70: 9100416b     	add	x11, x11, #0x10
+      74: ad7f8961     	ldp	q1, q2, [x11, #-0x10]
+      78: f100218c     	subs	x12, x12, #0x8
+      7c: 9100816b     	add	x11, x11, #0x20
+      80: 5e0c0423     	mov	s3, v1.s[1]
+      84: 1e212800     	fadd	s0, s0, s1
+      88: 5e140424     	mov	s4, v1.s[2]
+      8c: 5e1c0421     	mov	s1, v1.s[3]
+      90: 1e232800     	fadd	s0, s0, s3
+      94: 5e140443     	mov	s3, v2.s[2]
+      98: 1e242800     	fadd	s0, s0, s4
+      9c: 1e212800     	fadd	s0, s0, s1
+      a0: 5e0c0441     	mov	s1, v2.s[1]
+      a4: 1e222800     	fadd	s0, s0, s2
+      a8: 1e212800     	fadd	s0, s0, s1
+      ac: 5e1c0441     	mov	s1, v2.s[3]
+      b0: 1e232800     	fadd	s0, s0, s3
+      b4: 1e212800     	fadd	s0, s0, s1
+      b8: 54fffde1     	b.ne	0x74 <vsum+0x74>
+      bc: eb0a013f     	cmp	x9, x10
+      c0: 540000e0     	b.eq	0xdc <vsum+0xdc>
+      c4: 8b080809     	add	x9, x0, x8, lsl #2
+      c8: cb080028     	sub	x8, x1, x8
+      cc: bc404521     	ldr	s1, [x9], #0x4
+      d0: f1000508     	subs	x8, x8, #0x1
+      d4: 1e212800     	fadd	s0, s0, s1
+      d8: 54ffffa1     	b.ne	0xcc <vsum+0xcc>
+      dc: d65f03c0     	ret
