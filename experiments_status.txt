@@ -1,0 +1,2 @@
+fp_cosim exit 0
+torch_sum_lp5 exit 0

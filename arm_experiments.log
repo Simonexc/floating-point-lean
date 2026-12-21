@@ -1,0 +1,16 @@
+[01:01:03] host aarch64, 4 cpus, runner prefix '', cc gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+[01:01:03] FPCR = 0 and SVE VL = 128 bits confirmed by hw
+[01:01:09] fadd_s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 6s
+[01:01:14] fadd_4s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 5s
+[01:01:19] fadda_s: 10000000 cases (30000 directed), 100 chunks, 0 failing chunks, 5s
+[01:01:24] faddp_s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 5s
+[01:01:24] RESULT: PASS, 0 mismatching chunks
+[01:01:24] seed 20261221 scale 1.0 host aarch64 python Python 3.12.3
+/home/runner/.local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+2.16.0+cpu 3136e671b6655d0fc6b0ac390914ce030fdb473c
+1e53aef26bc8f1e383aadadb6c7530b45734471c88ecf25494d79393d6bf740a  cases.txt
+[01:08:17] generated 16 cases, 2934284373 bytes in 411s
+[01:08:27] auto: torch 2.16.0+cpu git 3136e671b6655d0fc6b0ac390914ce030fdb473c capability SVE128 threads 1 byteorder little, 16 results in 10s
+[01:08:27] default: torch 2.16.0+cpu git 3136e671b6655d0fc6b0ac390914ce030fdb473c capability DEFAULT threads 1 byteorder little, 16 results in 10s
+[01:08:27] auto and default results are identical
