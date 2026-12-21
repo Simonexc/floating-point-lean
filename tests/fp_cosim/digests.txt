@@ -1,5 +1,5 @@
 # FP instruction cosim digests (tests/fp_cosim/README.md). gen version 2, seed 20261221, 10000000 cases per form, chunk 100000.
-# model-hash c08cbd16e6029a180dc4465c55ce2eea9660ec2da9fc2bff75c78dc941ab8424 (ci/model_hash.py CosimExt)
+# model-hash ed62ca9872bf46bbf09256cc2d3fe52e9a0bf28ceaf98d08df39a80762305f9b (ci/model_hash.py CosimExt)
 # form chunk sha256(case lines) sha256(model output lines)
 fadd_s 0 4fd670e60c90851e296c5a28f456255b6444aa67c8db35044289fa780ffa5822 f483836fab9dddbafbc86c7bc5de643b4df5b95afaa2bc4e69a6992d251cb856
 fadd_s 1 edf11bb338cd3c375db2e45dcb50e9dc6a3ca04e5c7e1d96d99234c3b2fdc5a4 341c347f09a63026eb749a8bb08f9eb94ec03ce7ff8466e6b217cb45b68f2a18

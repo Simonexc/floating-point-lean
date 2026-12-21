@@ -139,7 +139,7 @@ These come from `kernels/torch_sum/wheel/vis_float_{SVE128,DEFAULT}.s`.
 | 13 | `TorchSum_AccuracyAstra` docstring: "weaker hypothesis" | Documented as a stronger hypothesis with a looser bound | Astra **N3** |
 | 14 | `n < 2^61`, `inP + 4n ≤ 2^64`, effective domain not stated | Same formal bounds, justified from the signed arithmetic (§2). **Proved:** a satisfiable precondition has `inP + 4n ≤ 2^48`, so `n ≤ 2^46` (`RealisableV2.lean`) | Astra **S2** (48-bit realisability); Fable minor (`visMaxN` from the binary) |
 | 15 | T1 (`VisT1`): `r = torchSum`, flags of `schedule` | T1V2: `r = o ⊕ inner`, flags `accFlags`. The judgment is the unified `Trusted/Judgment.lean` one, as in v1 after `6583cd1` | Follows #5, #6 |
-| 16 | v1 ⇒ ? | **v2 ⇒ v1 proved**, at both levels (`modelContractV1_of_V2`, `visContract_of_visContractV2`) | "Never weaken": v2 is at least as strong as v1 |
+| 16 | v1 ⇒ ? | **v2 ⇒ v1 proved** at binary level (`visContract_of_visContractV2`). At model level `modelContractV1_of_V2` gives accuracy (three forms) and special values, four of `ModelContract`'s six conjuncts; coverage and depth are in `ScheduleCertifiesV2`, proved separately (row 2) | "Never weaken": v2 is at least as strong as v1 |
 
 Kept unchanged:
 - `n ≥ 4` for the inner binary (Astra decision 1: "keep n ≥ 4");

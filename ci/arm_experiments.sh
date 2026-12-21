@@ -20,6 +20,8 @@ gate fp_cosim ci/arm/fp_cosim.sh "$OUT"
 # Data-path program cosim (lane moves, Q/D/S/X loads and stores, integer forms, whilelo+NZCV, ld1w,
 # the SVE128 tail loop), 10^7 cases per program.
 gate prog_cosim ci/arm/prog_cosim.sh "$OUT"
+# TRUSTED.md T-4: no trap instructions (svc/hvc/smc/brk/hlt/udf) in the code our statements cover.
+gate no_trap_insns env OBJDUMP=objdump tools/checks/no_trap_insns.sh
 # torch.sum L1 conformance against the committed Lean model output (1,045,293 cases).
 gate torch_sum_conformance ci/arm/torch_sum_conformance.sh "$OUT"
 echo "overall exit $status" >> "$OUT/experiments_status.txt"

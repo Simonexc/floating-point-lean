@@ -9,7 +9,8 @@ import FPLean.Lemmas.SumTree
 
 Second version of `Kernels/TorchSum/Spec.lean` (v1), written after the Astra Checkpoint 1 review
 (`reports/reviews/2026-12-21-astra-checkpoint1.md`, items B4, S2, S3, N3) and the Fable Phase 1
-review. v1 is kept unchanged beside it. Prose, the v1 → v2 table and the open questions:
+review. v1 is kept beside it (its statements unchanged; its file only lost the `subroutineOkExt`
+definition, now in `Trusted/Judgment.lean`, and one docstring was narrowed). Prose, the v1 → v2 table and the open questions:
 `reports/phase1/contract_v2.md`.
 
 **This file does not import the schedule model** (`Kernels/TorchSum/Schedule.lean`), directly or

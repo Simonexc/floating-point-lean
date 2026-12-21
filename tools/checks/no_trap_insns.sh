@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 pat='\s(svc|hvc|smc|brk|hlt|udf)\s'
 rc=0
 for o in kernels/spike_*/*.o; do
-  n=$(aarch64-linux-gnu-objdump -d "$o" | grep -cE "$pat" || true)
+  n=$("${OBJDUMP:-aarch64-linux-gnu-objdump}" -d "$o" | grep -cE "$pat" || true)
   echo "$o: $n trap instructions"; [ "$n" = 0 ] || rc=1
 done
 for s in kernels/torch_sum/wheel/*.raw.s; do

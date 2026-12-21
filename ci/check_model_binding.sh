@@ -4,9 +4,13 @@
 #     AlphaProof commit and toolchain; the recorded hash must equal the recomputed one. Any change to
 #     a model therefore fails CI until the expectations are regenerated with the script named below.
 #  2. Independently of the hash, a sample is regenerated from the freshly built model executables and
-#     compared: chunk 0 and the last chunk of every FP form and every data-path program, and for
-#     torch.sum the full case-file sha256 plus the model's results on 20,000 leading cases and on
-#     every 4999th case.
+#     compared: chunk 0 (the directed cases), the last chunk and 2 further chunks of every FP form and
+#     every data-path program (the 2 rotate: chosen from the commit hash, so successive commits
+#     check different chunks), and for torch.sum the full case-file sha256 plus the model's results on
+#     20,000 leading cases and on every 4999th case.
+#  This is a recorded hash plus a sample, not a full regeneration: a model change committed together
+#  with a hand-edited hash line is caught only if a sampled chunk differs. Full regeneration:
+#  tests/fp_cosim/model_digests.sh, prog_model_digests.sh, tests/conformance/model_outputs.sh.
 # Exit status 0 iff everything matches. Needs: lake build fp_cosim_model prog_cosim_model torchsum_model.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,8 +34,12 @@ bin=.lake/build/bin
 cc -O2 -Wall -o "$work/gen" tests/fp_cosim/gen.c
 cc -O2 -Wall -o "$work/pgen" tests/fp_cosim/pgen.c
 nch=$(( (FP_COSIM_N + FP_COSIM_CHUNK - 1) / FP_COSIM_CHUNK ))
+rev=$(git rev-parse HEAD 2>/dev/null || echo 0)
+pick() {  # pick NAME NCHUNKS: chunk 0, the last chunk and 2 chunks chosen from the commit hash
+  python3 -c "import hashlib,sys; n=int(sys.argv[2]); h=lambda k: int(hashlib.sha256(('%s %s %d' % (sys.argv[3], sys.argv[1], k)).encode()).hexdigest(), 16) % n; print(*sorted({0, n - 1, h(0), h(1)}))" "$1" "$2" "$rev"
+}
 for form in $FP_COSIM_FORMS; do
-  for c in 0 $((nch - 1)); do
+  for c in $(pick "$form" "$nch"); do
     start=$((c * FP_COSIM_CHUNK)); cnt=$FP_COSIM_CHUNK; (( start + cnt > FP_COSIM_N )) && cnt=$((FP_COSIM_N - start))
     "$work/gen" "$form" "$FP_COSIM_SEED" "$start" "$cnt" > "$work/in"
     got="$(sha256sum < "$work/in" | cut -c1-64) $("$bin/fp_cosim_model" "$form" < "$work/in" | sha256sum | cut -c1-64)"
@@ -41,7 +49,7 @@ for form in $FP_COSIM_FORMS; do
 done
 while read -r name n; do
   pn=$(( (n + FP_COSIM_CHUNK - 1) / FP_COSIM_CHUNK ))
-  for c in 0 $((pn - 1)); do
+  for c in $(pick "$name" "$pn"); do
     start=$((c * FP_COSIM_CHUNK)); cnt=$FP_COSIM_CHUNK; (( start + cnt > n )) && cnt=$((n - start))
     "$work/pgen" "$name" "$FP_COSIM_SEED" "$start" "$cnt" > "$work/in"
     got="$(sha256sum < "$work/in" | cut -c1-64) $("$bin/prog_cosim_model" tests/fp_cosim/progs.txt "$name" < "$work/in" | sha256sum | cut -c1-64)"

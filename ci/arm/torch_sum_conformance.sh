@@ -55,6 +55,12 @@ if [ $rc = 0 ]; then
 fi
 if [ $rc = 0 ] && [ -z "${GEN_EXTRA:-}" ] && [ "$seed $scale" = "20261221 1.0" ]; then
   d="$here/tests/conformance/model_digests.txt"
+  # TRUSTED.md T-6a: on a CPU with SVE (max VL 128) and BF16, the auto run must use SVE128 and the
+  # forced run DEFAULT; otherwise the gate would silently test DEFAULT twice.
+  if grep -qw sve /proc/cpuinfo && grep -qw bf16 /proc/cpuinfo; then
+    grep -q "capability SVE128" "$dir/torch_sum_auto.meta" || { log "FAIL: auto run did not use SVE128: $(cat "$dir/torch_sum_auto.meta")"; rc=1; }
+  fi
+  grep -q "capability DEFAULT" "$dir/torch_sum_default.meta" || { log "FAIL: forced run did not use DEFAULT"; rc=1; }
   if [ "$(cut -c1-64 "$dir/cases.sha256")" != "$(sed -n 's/^cases-sha256 //p' "$d")" ]; then
     log "FAIL: case file sha256 differs from $d"; rc=1
   fi

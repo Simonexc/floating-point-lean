@@ -1,0 +1,29 @@
+# Local gate self-test (2026-12-21), complementing CI run 50779743107
+
+## ci/check_statements.sh and ci/lint.sh on the planted tree fcade9e
+2c2
+< 236832d7ab01816faa92b3b83d186068611bbf111d462d8d5aa6b2d718c1b5a6  lean/FPLean/Bridge/SpecVector.lean
+---
+> 98e96e4f93f248121e58f9fc1e7cf8ccfda0f484b44af90c43c900c361d2f72e  lean/FPLean/Bridge/SpecVector.lean
+statements: FAIL (lines '<' recorded, '>' current; run ci/check_statements.sh --update and review)
+lean/FPLean/Plant/Planted.lean:1:theorem planted_false : False := sorry
+lint: forbidden construct found (see above)
+lint rc 1
+
+## ci/check_model_binding.sh on the planted tree fcade9e (failures only; all other samples ok)
+model hash ok: tests/fp_cosim/digests.txt (c08cbd16e6029a180dc4465c55ce2eea9660ec2da9fc2bff75c78dc941ab8424)
+MODEL-BINDING FAIL: tests/fp_cosim/prog_digests.txt records model hash 'e56de3b913101a33ad514ea5a01efbd8da2e7860fc7a5d97d3ad316b430dd602', current model is 0cd9dbbb425cff0e4d23383b05d2922ba5e37efd96e67e4c15dfde3ea8511b21
+model hash ok: tests/conformance/model_digests.txt (17c653c63b9ff06f99e954e7a38d257f38fde974c2cf134ba4123fb88a8eb929)
+MODEL-BINDING FAIL: fp fadd_s chunk 0: model gives '4fd670e60c90851e296c5a28f456255b6444aa67c8db35044289fa780ffa5822 f483836fab9dddbafbc86c7bc5de643b4df5b95afaa2bc4e69a6992d251cb856', committed '4fd670e60c90851e296c5a28f456255b6444aa67c8db35044289fa780ffa5822 f483836fab9dddbafbc86c7bc5de643b4df5b95afaa2bc4e69a6992d251cb850'
+MODEL-BINDING FAIL: prog dup chunk 0: model gives 'a3c03d56ce4890b28c3a03a0ce3871a5683bacb1b40302f892b13bbc42f553b4 7e1fc2030c6362521bd88b8a548051063a4b3bec327aa903d67429a605f41c2e', committed 'a3c03d56ce4890b28c3a03a0ce3871a5683bacb1b40302f892b13bbc42f553b4 7e1fc2030c6362521bd88b8a548051063a4b3bec327aa903d67429a605f41c20'
+conformance case file sha256 ok
+MODEL-BINDING FAIL: model_neonWheel.txt.gz does not match tests/conformance/model_digests.txt
+MODEL-BINDING FAIL: torchsum_model differs from committed output on the sample
+compiled model = kernel-evaluated witnesses
+model binding: FAIL
+rc 1
+
+## Semantic model change (not committed): FADD .4S lane 2 operands swapped in Trusted/ISAExt.lean
+fadd_4s chunk 0: model 5f38b656855ac9ed96f48384e455bd0d129a994c3437eda61c31b4abdc7296f9, committed 527975b5a2e308e7b31cc921fbc1c4be9d7338dff49283adfa09b4ed0cad6478 -> CAUGHT by the sample
+model hash CosimExt: 5c01d82f... (recorded ed62ca98...) -> CAUGHT by the hash
+Source restored; the rebuilt model gives 527975b5... again.

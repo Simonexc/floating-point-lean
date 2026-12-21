@@ -30,6 +30,11 @@ $CC -O2 -Wall -march=armv8-a+sve $CFLAGS_EXTRA -o "$work/hw" "$here/hw.c"
 want_ver=$(sed -n 's/.*gen version \([0-9]*\),.*/\1/p' "$here/digests.txt")
 have_ver=$($RUN "$work/gen" --version)
 [ "$want_ver" = "$have_ver" ] || { log "FAIL: digests.txt is for gen version $want_ver, gen.c is $have_ver"; exit 1; }
+# The corpus must be the one the digests describe: no environment override of N or of the forms.
+want_n=$(sed -n 's/.*, \([0-9]*\) cases per form.*/\1/p' "$here/digests.txt")
+want_forms=$(grep -v '^#' "$here/digests.txt" | awk '{print $1}' | uniq | tr '\n' ' ' | sed 's/ $//')
+[ "$want_n" = "$FP_COSIM_N" ] || { log "FAIL: FP_COSIM_N=$FP_COSIM_N but digests.txt has $want_n cases per form"; exit 1; }
+[ "$want_forms" = "$FP_COSIM_FORMS" ] || { log "FAIL: FP_COSIM_FORMS='$FP_COSIM_FORMS' but digests.txt has '$want_forms'"; exit 1; }
 # hw.c itself refuses to run (exit 3/4) unless FPCR = 0 and the SVE VL can be set to 128 bits.
 echo "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 1111" \
   | $RUN "$work/hw" fadda_s > /dev/null || { log "FAIL: hw precondition (FPCR = 0, SVE VL = 128) not met"; exit 1; }

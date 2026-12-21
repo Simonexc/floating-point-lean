@@ -6,7 +6,8 @@ Usage: ci/model_hash.py ROOT_MODULE [EXTRA_FILE...]    (or --list ROOT_MODULE: t
 Follows `import` lines from ROOT_MODULE through our own sources (srcDirs lean/, tests/fp_cosim/,
 tests/conformance/) and hashes, in a fixed order: the path and contents of every file reached, the
 pinned AlphaProof Code commit (the vendor/code-verification gitlink in HEAD), lean-toolchain,
-lake-manifest.json (pins Mathlib) and any EXTRA_FILE (e.g. progs.txt, read by the model at run time).
+lake-manifest.json (pins Mathlib), lakefile.toml (executable roots), tests/fp_cosim/params.sh (corpus
+sizes) and any EXTRA_FILE (e.g. progs.txt, read by the model at run time).
 Imports not found in our srcDirs resolve to those pinned packages. Prints the sha256 hex digest.
 Committed model expectations (tests/fp_cosim/digests.txt, prog_digests.txt,
 tests/conformance/model_digests.txt) record this hash; CI recomputes it and fails if it differs, so
@@ -20,7 +21,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIRS = ["lean", "tests/fp_cosim", "tests/conformance"]
-IMPORT = re.compile(r"^\s*import\s+(.+)$")
+IMPORT = re.compile(r"^\s*(?:public\s+|private\s+)?(?:meta\s+)?import\s+(.+)$")
 
 
 def find(mod):
@@ -33,18 +34,15 @@ def find(mod):
 
 
 def imports(path):
+    """Every `import` (also `public import`, `meta import`) anywhere in the file. Lean only allows
+    imports in the header, so scanning the whole file never misses one; a stray match in a comment
+    only adds a file to the hash (conservative)."""
     out = []
     with open(os.path.join(ROOT, path)) as f:
         for line in f:
-            s = line.split("--", 1)[0].strip()
-            if not s or s.startswith("/-") or s.startswith("set_option") or s.startswith("module"):
-                if s.startswith("/-"):
-                    break  # imports precede the first doc comment
-                continue
-            m = IMPORT.match(s)
-            if not m:
-                break
-            out += m.group(1).split()
+            m = IMPORT.match(line)
+            if m:
+                out += [w for w in m.group(1).split("--", 1)[0].split() if w not in ("all",)]
     return out
 
 
@@ -78,7 +76,7 @@ def main():
     vendor = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD:vendor/code-verification"],
                             capture_output=True, text=True, check=True).stdout.strip()
     h.update(("vendor %s\n" % vendor).encode())
-    for p in ["lean-toolchain", "lake-manifest.json"] + extras:
+    for p in ["lean-toolchain", "lake-manifest.json", "lakefile.toml", "tests/fp_cosim/params.sh"] + extras:
         h.update(("file %s\n" % p).encode())
         h.update(open(os.path.join(ROOT, p), "rb").read())
     print(h.hexdigest())

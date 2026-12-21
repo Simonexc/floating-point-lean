@@ -71,6 +71,8 @@ def run (includeLocal : Bool) (checkFiles : Bool) (requiredFile : Option System.
         logError m!"FAIL {name} ({modName}) uses {extra.toList}"
     | _ => pure ()
   if let some f := requiredFile then
+    unless ← f.pathExists do
+      bad := bad + 1; logError m!"FAIL required-theorem list {f} is missing"
     for n in ← readNames f do
       match env.find? n with
       | some (.thmInfo _) => pure ()

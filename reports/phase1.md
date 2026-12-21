@@ -33,8 +33,8 @@ incrementally; the clean ProofLib build is about 10 min with a 5.6 GB peak.
 | 1. Bridge for every FP form the flagship uses (binary32) | **Proved** for scalar `FADD`, vector `FADD .4S` (per lane) and `FADDA` (as a left fold); special values exact | `Bridge.fadd32_{R1,overflow,finiteIff,relError,special}_holds`; `Bridge.faddV4S_{lane,R1,relError}_holds`; `Bridge.fadda_fold_holds` |
 | 1'. Trusted extension for the forms AlphaProof rejects | `FPLean.Trusted.ISAExt` (T-3), proved conservative over AlphaProof | `stepExt_iff_step`, `base_step_not_running`, `decode_encFaddV4S`, `decode_encFaddaS` |
 | 2. Cosim generalisation | **0 mismatches on hardware** (table in §3) | `ci/arm/fp_cosim.sh`, `ci/arm/prog_cosim.sh` |
-| 3. Generic T2 (L2) | **Proved**: `|ŝ − s| ≤ ((1+u)^h − 1)·Σ|xᵢ| ≤ γ_h·Σ|xᵢ|` for any summation tree of depth h, with gradual underflow handled. Also an ℝ-level no-overflow condition, coverage, and the foldl corollary | `Lemmas.sumTree_error_holds`, `…_errorGamma_holds`, `…_noOverflowSuff_holds`, `higham_gamma_bound`, `foldl_fadd32_error`; witnesses `sumTree_nonvacuous`, `foldl_fadd32_nonvacuous` |
-| 4. Walking skeleton, binary → ℝ | **Proved, for all n**, in AlphaProof's trusted `Specs.Dsl.subroutine_ok` form: termination, no fault, AAPCS64 return, callee-saved registers preserved, `s0` finite, error ≤ γ_{n−1}·Σ\|xᵢ\| | `Skeleton.skeleton_sum_trusted : SkeletonSumTrusted` (and the ProofLib form `skeleton_sum`); witness `skeleton_trusted_nonvacuous` (a concrete 15-step kernel-evaluated run satisfying every hypothesis) |
+| 3. Generic T2 (L2) | **Proved**, for any summation tree of depth h whose leaves are finite and whose additions do not overflow: `|ŝ − s| ≤ ((1+u)^h − 1)·Σ|xᵢ|`, and, if moreover `h·u < 1`, `≤ γ_h·Σ|xᵢ|`; gradual underflow handled. Also an ℝ-level no-overflow condition, coverage, and the foldl corollary | `Lemmas.sumTree_error_holds`, `…_errorGamma_holds`, `…_noOverflowSuff_holds`, `higham_gamma_bound`, `foldl_fadd32_error`; witnesses `sumTree_nonvacuous`, `foldl_fadd32_nonvacuous` |
+| 4. Walking skeleton, binary → ℝ (v1) | **Proved**, but its real-number hypothesis `(n−1)·u < 1` makes it **empty for n ≥ 2^24+1** (superseded by v2, next row), in AlphaProof's trusted `Specs.Dsl.subroutine_ok` form: termination, no fault, AAPCS64 return, callee-saved registers preserved, `s0` finite, error ≤ γ_{n−1}·Σ\|xᵢ\| | `Skeleton.skeleton_sum_trusted : SkeletonSumTrusted` (and the ProofLib form `skeleton_sum`); witness `skeleton_trusted_nonvacuous` (a concrete 15-step kernel-evaluated run satisfying every hypothesis) |
 | 4 (v2). Skeleton v2 | **Proved**: the primary guarantee is now the power-form bound `|ŝ − s| ≤ ((1+u)^{n−1} − 1)·Σ|xᵢ|` for every n (v1's real spec was empty for n ≥ 2^24+1); γ is a conditional corollary; v2 ⇒ v1 proved | `Skeleton.skeleton_sum_trusted_v2`, `skeleton_v1_of_v2`, `v2_nonvacuous_large`, `skeleton_v2_nonvacuous_small` |
 | 4'. Review-requested spike: all-n T1 of a loop containing vector `FADD` | **Proved** over the extended semantics (`StepReachesExt`), by segment-and-glue | `Spikes.VSum.vsum_T1 : VSumT1` (`kernels/spike_vsum`, 56 instructions) |
 | 5. Proposed flagship contract | Model level (a): **proved for all n**: coverage, depth ≤ D(n) (closed form; equality to the exact depth is measured, not proved), accuracy, special values. Binary level (b): statement shape | `TorchSum.modelContract_neonWheel_holds`, `schedule_coverage`, `schedule_depth_le_depthD`, `torchSum_accuracy`, `modelContract_nonvacuous_554`; `VisT1`, `VisContract` (unproved shape) |
@@ -141,14 +141,21 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
 ## 6. Open problems
 
 1. **Flagship binary T1 (`VisT1V2`) is unproved.** That is Phase 2+ work. The SVE-state spike
-   (`sve_spike.md`) closed the risk Astra raised (S5): VL is carried across ProofLib segments by a
-   general lemma, and the tail runs as a full-state block with ProofLib on both sides. Remaining risks:
+   (`sve_spike.md`) answers the specific risk Astra raised (S5): VL is carried across ProofLib
+   segments by a general lemma, and the tail runs as a full-state block, with generic composition
+   lemmas for ProofLib on both sides. Those lemmas are **not yet instantiated** on a real prefix →
+   tail → suffix chain of the wheel. P registers are *not* preserved across segments (an SVC
+   would havoc them); the block re-derives P0 with its own `whilelo`, which suffices for this tail but
+   is a deviation from the brief's "VL and P preservation". Remaining risks:
    the 4-level cascade invariant against `Schedule.lean` (dominant), 72 FADD crossing sites with up to
    32 live vector registers and spills, an array-split lemma for the input `ptsTo`, and the prefix
-   segment's exit invariant (remainder ≤ 7). **Revised estimate: about 5–8 agent-days (40–65 agent-hours)**,
-   from: vsum's measured 17 lines per instruction × 369 instructions (~11 h floor), +8–12 h for the
-   FADD crossings, +15–25 h for the cascade invariant, +1–3 h SVE tail, +4–8 h integration. The 2–4 day
-   estimate is withdrawn. Two de-risking spikes are proposed before committing: one unrolled
+   segment's exit invariant (remainder ≤ 7). **Revised estimate: at least 5 agent-days; the upper bound is
+   unknown until the two de-risking spikes below are done.** Basis: a measured floor (vsum's 17 lines
+   per instruction × 369 instructions ≈ 11 h) plus unmeasured terms: FADD crossings 8–12 h, cascade
+   invariant 15–25 h, SVE tail 1–3 h, integration 4–8 h (sum 40–65 h). The build-count cross-check
+   (1,000–2,000 builds at 15–25 per hour) gives 40–133 h, so the guessed terms could be off by 2×. The
+   2–4 day estimate is withdrawn. The 72 FADD crossings are a cost of route (a) only; the alternative
+   (a patched vendor decoder, route b) has not been costed. Two de-risking spikes are proposed before committing: one unrolled
    8-accumulator body as a single ProofLib segment (time and RSS), and one cascade promotion step
    against `Schedule.addRows`.
 2. ~~Two copies of `subroutineOkExt`~~: unified in `Trusted/Judgment.lean` (§9).
@@ -157,8 +164,8 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
 4. **The model-level contract covers n < 4 (`row_sum`), but the binary-level shape (b) does not:**
    `vectorized_inner_sum` runs only for n ≥ 4. Covering n < 4 needs either the glue callback verified
    or T-6(c) trusted.
-5. **FPSR policy (owner decision):** (b) states `FPSR' = FPSR ||| flags` (exact OR over all
-   additions). The frozen contract would say only "flags are only set".
+5. **FPSR policy (owner decision):** v2 puts the exact OR (`FPSR' = FPSR ||| flags`) in the versioned
+   T1 and only "IOC/OFC/UFC/IXC may be set, nothing cleared" in the contract (`FpsrPost`).
 6. **Bridge gaps (minor):**
    - IXC and UFC in the finite case are not stated;
    - the bits of an exact-zero result `x + (−x)` (+0 under RNE) are not stated.
@@ -198,10 +205,11 @@ Decisions requested from the owner:
 2. Approve trusted rows T-3 through T-10 (T-4 as corrected, T-6 split into T-6a–f).
 3. Confirm the T1 route: segment-and-glue over the separate `StepExt` relation (recommended; the
    SVE-state spike now shows it carries VL and runs the predicated tail), or a patched vendor fork.
-5. Decide whether the contract budget uses `depth` (`depthD`, current) or the tighter `depthNZ`. This
-   must happen before freezing, because tightening later is a statement change.
 4. Approve the scope hypotheses: single thread, contiguous float32, SVE128 at VL = 128 or DEFAULT,
    FPCR = 0.
+5. Decide whether the frozen budget is `refDepthD` (= `depthD`, current in v2) or a tighter
+   `depthNZ`-based one. This must happen before freezing, because tightening later is a statement
+   change.
 
 ### What I recommend approving now, and what not
 
@@ -225,9 +233,12 @@ Updated after the corrections pass; it follows both reviews.
   only.
 - The v1 contract and skeleton statements: superseded by v2 (v2 ⇒ v1 is proved for both).
 
-## 8. Fable review
+## 8. Fable reviews
 
-The full review is in `reports/reviews/2026-12-21-fable-phase1.md`.
+Review of this pass: `reports/reviews/2026-12-21-fable-cp1-fixes.md`. Verdict: accept with
+corrections, no blocker. All five majors and the minors were acted on (§9, last part).
+
+The Phase 1 review is in `reports/reviews/2026-12-21-fable-phase1.md`.
 
 **Verdict:** the proved work is sound, with no vacuity, no hidden weakening and no unsound trusted
 definition; T-3 is faithful to the ASL. `VisT1` is not ready for approval, and the Phase 2 estimate is
@@ -241,21 +252,18 @@ I accepted all of its points. Fixed in this report and TRUSTED.md:
 - the §6.1 estimate;
 - the approval lists above.
 
+Of the items this review left open, the corrections pass closed: the `subroutineOkExt` unification,
+the T-6 split, the missing TRUSTED rows (T-9, T-10, and the `pureMem` notes in T-4), the SVE-tail spike,
+10^7 per data-path program plus the missing forms, and the `*out` generalisation (contract v2).
+
 Still open, and carried into Phase 2:
-- unify `subroutineOkExt` into `Trusted/`;
 - the wheel bytes sha chain;
-- a `VisT1` witness;
-- split T-6;
-- missing TRUSTED.md rows: the compiled cosim model, FPCR at kernel entry, the `pureMem` no-signals
-  note;
-- the SVE-tail spike;
-- 10^7 per data-path form, plus the missing forms (`stp/ldp d`, `ldr/str x`, integer forms);
-- `depthNZ`;
-- `*out` generalisation;
+- a `VisT1V2` witness;
+- `depthNZ` (decision 5);
 - `FaddV4S_Lane` and `Fadda_Fold` without FPSR;
 - `SumTree` unification;
 - the bridge zero-sign and IXC/UFC gaps;
-- the `CheckSVEEnabled` note.
+- `CheckSVEEnabled` (listed as not modelled in T-3).
 
 ## 9. Corrections after the Astra review (CP1_FIXES pass)
 
@@ -275,14 +283,14 @@ Nothing was weakened; v1 statements are kept beside v2.
 | Review item | What was wrong | Fix | Evidence |
 |---|---|---|---|
 | B1 | 263 source-order mismatches reported; the true number is 123,701. The comparator (`zip`) could pass with a truncated file and lumped all NaN differences together | Reports corrected (phase0, l1_model, RESULT.md, LOG). `compare_sum.py` uses `zip_longest`, fails on length or malformed lines, and classes each mismatch as non-NaN, NaN sign, NaN quiet bit or NaN payload. Source order: 14,625 sign only, 109,076 payload (55,413 also sign), 0 quiet, 0 non-NaN. Model output digests (both variants) archived in `tests/conformance/model_digests.txt` | truncation test: exit 1; full run: exit 0 |
-| B2 | Experiment failures were swallowed (`echo`, `continue-on-error`). Cosim expectations could go stale. Torch was compared only with itself | `ci/arm_experiments.sh` returns non-zero if any gate fails, and the step is blocking. Expectations record `ci/model_hash.py` of the model's source closure plus the pinned vendor commit and toolchain. `ci/check_model_binding.sh` (Lean job) recomputes the hash, regenerates the first and last chunk of every form and program and 20,205 torch.sum cases, and checks the compiled model against the kernel-evaluated witnesses. Torch is compared against the committed Lean output (`model_neonWheel.txt.gz`) | **Planted-mismatch run 50779743107 (N2): every gate failed** (`reports/phase1/hw/cp1_fixes/plant_run50779743107.txt`); reverted in `fc2cbe8` |
+| B2 | Experiment failures were swallowed (`echo`, `continue-on-error`). Cosim expectations could go stale. Torch was compared only with itself | `ci/arm_experiments.sh` returns non-zero if any gate fails, and the step is blocking. Expectations record `ci/model_hash.py` of the model's source closure plus the pinned vendor commit, toolchain, lakefile and corpus parameters. `ci/check_model_binding.sh` (Lean job) recomputes the hash, regenerates 4 chunks of every form and program (chunk 0 with the directed cases, the last, and 2 that rotate with the commit) and 20,205 torch.sum cases, and checks the compiled model against the kernel-evaluated witnesses. This is **a recorded hash plus a sample, not full regeneration**: a model change committed with a hand-edited hash line is caught only if a sampled chunk differs. The ARM scripts refuse environment overrides of the corpus size and forms, and the torch gate asserts the auto run used SVE128 on an SVE+BF16 CPU. Torch is compared against the committed Lean output (`model_neonWheel.txt.gz`) | Planted-mismatch run 50779743107 (N2): each targeted gate failed (`reports/phase1/hw/cp1_fixes/plant_run50779743107.txt`; the binding check's own messages, reproduced locally on the planted tree, attribute its failure to the three plants). The plants exercise the gates' wiring; they do not exercise a semantic model change caught by the sample (tested locally, see below) or a stale unsampled chunk (the documented limit). A local semantic plant (FADD .4S lane-2 operands swapped in the model) is caught by both the hash and the chunk-0 sample (`gate_selftest_local.txt`). Reverted in `fc2cbe8` |
 | B3 | T-4 said "no syscalls"; the footprint wording was too strong; hypotheses undocumented | T-4 rewritten: full syscall table; no trap instructions in our code (`tools/checks/no_trap_insns.sh`); the post is checked at the first returned state only; 48-bit address space, signal invariant and unlimited rlimits are part of the trusted hypotheses; `Returned` does not require a `ret`. The v1 docstring is narrowed | TRUSTED.md |
 | B4 | The frozen budget depended on mutable `Schedule.lean` | Contract v2: `refDepthD` and its closure live in `SpecV2.lean`, whose import closure excludes `Schedule.lean`; the schedule certifies against it (`scheduleCertifiesV2_neonWheel`) | `contract_v2.md` |
 | S1 | The audit skipped internal and private names, did not check `axiom` declarations, accepted any count, and did not check imports | `ci/AxiomAuditLib.lean`: no name exclusion; unapproved `axiom` declarations rejected; `ci/audit_required.txt` headline theorems must exist; every file under `lean/FPLean` must be imported. Lint rejects `axiom` declarations. Fixtures (private theorem, `proof_42`, an `axiom`) must fail, as a CI step | 2,091 theorems, 0 violations; fixtures fail as required |
 | S2 | The skeleton's real spec was empty for n ≥ 2^24+1, and "for all n" hid that | Skeleton v2: the power form is primary for every n; γ is a corollary; v2 ⇒ v1; all-zero input admissible at every n | `skeleton_v2.md` |
 | S3 | No safety on NaN, ∞ or overflow inputs; −0, −∞ and sNaN results were allowed; FPSR could set any bit | Contract v2: safety for every valid call. Special values: +0 for all-zero input when `*out = +0`, a quiet NaN for any NaN in, the ∞ sign when determined, never an sNaN out. FPSR changes are limited to IOC/OFC/UFC/IXC (`fpAdd_flags_just`). The general initial `*out` comes from the binary (`*out +=`) | `contract_v2.md` §3 |
 | S4 | CPU attributions wrong; lp5 count and range wrong; FADDA directed placement and "exact tail" overstated | CPU recorded per run (§3); all results hold on N2 (run 50773983031) and V3 (run 50772885339). lp5 count and range corrected. FADDA generator fixed (version 2: the pair is the first addition). Tail limits stated. Data-path cosim raised to 10^7 per program, with `stp/ldp d`, `ldr/str x` and the integer forms added | `reports/phase1/hw/cp1_fixes/` |
-| S5 | SVE state is lost at ProofLib boundaries; the 2–4 day estimate was not credible | Spike: VL is preserved by every step (`stepExt_vlLen`, `StepReachesExt.with_vlLen`); the tail runs as a full-state `StepReachesExt` block (`sveTailBlock`); composition with ProofLib on both sides. Estimate revised to 5–8 agent-days (§6.1) | `sve_spike.md` |
+| S5 | SVE state is lost at ProofLib boundaries; the 2–4 day estimate was not credible | Spike: VL is preserved by every step (`stepExt_vlLen`, `StepReachesExt.with_vlLen`); the tail runs as a full-state `StepReachesExt` block (`sveTailBlock`); generic composition with ProofLib on both sides (not yet instantiated on the wheel). **P preservation, asked for in the brief, is not proved** (P is not preserved across an SVC); the block re-derives P0 itself. Estimate revised to ≥ 5 agent-days with an open upper bound (§6.1) | `sve_spike.md` |
 | N1 | The report said "mutants m3, M5, M6 satisfy the ℝ contract"; the proofs show less (M5 universal, M6 on its counterexample, m3 only a T1 refutation) | Wording noted here; the kills themselves are unchanged | `Mutation/*.lean` |
 | N3 | Astra's bound remark had the wrong direction and slack; D(2^31) was wrong | Corrected: within 2 of the running maxima, slack 51 at n = 4, a *stronger* admissibility hypothesis; D(2^31) = 461, the running maximum 463 | phase0.md, l1_model.md, §5 |
 | T-6, T-8 | T-6 bundled five facts, and n = 0 was sent to `row_sum`; two copies of the judgment | T-6a–f, one row per fact, with the BF16 condition and n = 0 via `zero_()`. One `subroutineOkExt` in `Trusted/Judgment.lean`. New rows T-9 (FPCR) and T-10 (compiled models) | TRUSTED.md |
@@ -292,6 +300,22 @@ fails unless `ci/statements.sha256` records the file's current hash, so a statem
 explicit edit. Once statements are approved, a comparator against the approved text replaces this
 stand-in.
 
+The model-level "v2 ⇒ v1" (`modelContractV1_of_V2`) gives four of v1 `ModelContract`'s six conjuncts
+(accuracy in three forms and special values); coverage and depth are in `ScheduleCertifiesV2`, proved
+separately. v1 statement files were edited only to move `subroutineOkExt` out and to narrow one
+docstring (no change in meaning).
+
 The gate self-test needed one pushed commit that deliberately fails lint and the audit (`fcade9e`,
 reverted at once by `fc2cbe8`). That is an intended exception to "lint and audit pass before every
 push"; the brief asks for exactly this demonstration.
+
+### Response to the Fable review of this pass (`reports/reviews/2026-12-21-fable-cp1-fixes.md`)
+
+| Item | Response |
+|---|---|
+| M1: S2 unfixed in place; stale §6/§7/§8 text | Fixed: §1 rows 3 and 4 state the hypotheses (finite leaves, no overflow, `h·u < 1` for γ; v1 skeleton empty for n ≥ 2^24+1). Stale open lists and the FPSR item were updated, and the decisions renumbered |
+| M2: binding weaker than claimed | Reworded to "recorded hash plus a sample". Hardened: `lakefile.toml` and `params.sh` are now hashed; the import parser reads every `import`/`public import` line; 2 extra sample chunks per form and program rotate with the commit; `fp_cosim.sh` refuses `FP_COSIM_N` or forms that differ from the digest header. Full regeneration in CI (about 26 min at 40 jobs, far longer on a 4-core runner) was not adopted |
+| M3: self-test attribution | The binding check's own messages on the planted tree are recorded and attribute each failure to its plant. A semantic model change was tested locally and caught (`gate_selftest_local.txt`). The remaining limit (a stale unsampled chunk with a hand-edited hash) is stated |
+| M4: no green run on HEAD | The final HEAD run is recorded in LOG.md |
+| M5: estimate | Now "≥ 5 agent-days, upper bound unknown until the two de-risking spikes"; route (b) is uncosted (§6.1) |
+| Minors | Wording fixes: model-level v2 ⇒ v1 is 4 of 6 conjuncts; v1 files edited only cosmetically; P preservation not proved; composition lemmas not yet instantiated. Hardening: the statement gate also covers `approved_axioms.txt` and `audit_required.txt`; a missing required list fails the audit; the torch gate asserts SVE128 for the auto run; `no_trap_insns.sh` runs in the ARM job. Not changed: no kernel re-check yet (planned with `leanchecker`, T-1); `visMaxN` stays 2^61 with the n ≤ 2^46 realisability proved separately |
