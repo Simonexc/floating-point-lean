@@ -89,14 +89,16 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
 
 - **Hardware confirms that operand order matters for NaN payloads.** Both the wheel's
   `vectorized_inner_sum` and clang's `vsum` commute some floating-point additions relative to the
-  source. A source-order model differs from hardware only in the propagated NaN payload: 263 of
-  1,045,293 torch cases. Bit-exact T1 must follow the binary. The real-number contract does not see
+  source. A source-order model differs from hardware only in the propagated NaN (sign and payload): 123,701 of
+  1,045,293 torch cases (corrected; first reported as 263). Bit-exact T1 must follow the binary. The real-number contract does not see
   this; mutants m3, M5 and M6 satisfy the ℝ contract and are caught only by T1.
 - **The depth of PyTorch's cascade is not monotone in n.** D(2^24+31) = 192 but D(2^24+32) = 125,
   because `level_power` steps up. Growth is O(n^¼): 33 at n ≈ 500, 95 at 4·10^6, 192 at 1.7·10^7, and
-  463 at 2^31. It is not logarithmic, so it would be wrong to call this pairwise summation.
-- **Astra's depth bound** `3B + ⌊m/B³⌋ + 18` is proved to be an upper bound. It is tight to 2 at large
-  m and loose for small m (66 against an exact 8–64). The contract uses the exact closed form `depthD`.
+  a running maximum of 463 for n ≤ 2^31 (at n = 2,139,095,071; D(2^31) itself is 461). It is not logarithmic, so it would be wrong to call this pairwise summation.
+- **Astra's depth bound** `3B + ⌊m/B³⌋ + 18` is proved to be an upper bound on `depthD`. It is within 2
+  of the running maxima at large m and loose for small m (66 against D(4) = 15). As a budget it would
+  be weaker accuracy but a *stronger* admissibility hypothesis. The contract uses the closed form
+  `depthD` (proved ≥ the schedule's depth).
 - **FADDA tail:** GCC's SVE128 tail steps by a constant 4, so it is correct only at VL = 128. This is
   formalised as an entry invariant (T-7).
 

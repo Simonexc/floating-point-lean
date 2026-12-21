@@ -212,12 +212,16 @@ only which NaN payload propagates.
 - Values covered: special values (±0, subnormals, ±∞, NaN and sNaN with payloads, overflow, Astra's
   cancellation case).
 - The case file's sha256 is identical on x86 and aarch64.
-- The source-order variant `neon` differs only in NaN payloads (263 cases), which confirms the operand
+- The source-order variant `neon` differs from hardware in 123,701 cases, all with both results NaN:
+  14,625 differ only in the NaN sign, 109,076 in the payload (55,413 of these also in the sign), none
+  in the quiet bit and none involving a non-NaN (corrected 2026-12-21 after the Astra review; earlier text said 263). This confirms the operand
   swaps read from the disassembly.
 
 Depth:
 - The exact closed form is `max(s, t3+t+3) + 9` (`l1_model.md`).
-- Astra's `3B + ⌊m/B³⌋ + 18` is a valid upper bound, with slack 2 at worst.
+- Astra's `3B + ⌊m/B³⌋ + 18` is a valid upper bound. It is within 2 of the running maxima of D, but
+  loose for small n (66 against D(4) = 15: slack 51). Used as a budget it would impose a *stronger*
+  admissibility hypothesis than `depthD` (corrected 2026-12-21; earlier text said "slack 2 at worst").
 - The maximum depth is 35 for n ≤ 2^10, 95 for n ≤ 2^22 and 192 for n ≤ 2^26.
 - Depth *drops* when `level_power` steps up: D(2^24+31) = 192, but D(2^24+32) = 125.
 - Growth is O(n^¼), not logarithmic.

@@ -51,7 +51,7 @@ committed and ran the ARM experiments. After the Phase 0 Fable review, I added:
   position in `Reaches`.
 - Large `decide +kernel` proofs blow memory, so they are split.
 - **Finding:** clang and GCC commute some floating-point additions. A source-order model is wrong for
-  NaN payloads. Hardware confirms this for torch: 263 of 1,045,293 cases.
+  NaN payloads. Hardware confirms this for torch: 123,701 of 1,045,293 cases (corrected 2026-12-21; first written as 263).
 
 
 ## Phase 0 summary (2026-12-21): **GO**, continued to Phase 1 automatically

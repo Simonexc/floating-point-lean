@@ -116,8 +116,10 @@ structure (all 32 columns of the cascade have equal depth), for `n ≥ 4`, with 
 and `D(n) = n + 7` for `1 ≤ n < 4`. This formula equals `(schedule .neon n).depth` for every
 `n ≤ 3000` and for 60 larger `n` up to 33 554 463 (checked by `torchsum_model --depth`; script
 `.lake/work/l1/depth/formula.py`). Consequences: `D(n) ≤ 3S + ⌊m/S³⌋ + 16` always, so **Astra's
-`3B + ⌊m/B³⌋ + 18` is a valid upper bound with slack 2** (tight up to 2 at the worst `n`; loose for
-small `m` where the levels are not full: for `m < 4096` it gives 66). Fable's `11·m^¼ + 15` is
+`3B + ⌊m/B³⌋ + 18` is a valid upper bound** (within 2 of the running maxima; loose for
+small `m` where the levels are not full: for `m < 4096` it gives 66, against D(4) = 15). Used as an
+accuracy budget it would also impose a *stronger* admissibility hypothesis than `depthD` (corrected
+2026-12-21: this sentence used to say "slack 2"). Fable's `11·m^¼ + 15` is
 above the true maximum for `m ≥ 1` (e.g. 311 vs 192 at `m = 2^19`) but below it for `n < 32` (15 vs 18).
 For large `n`, `depthNZ = depth − 6`.
 
@@ -140,6 +142,8 @@ Running maximum of the exact depth over all `n ≤ N` (from the formula):
 | 2^28 | 367 | 267386911 | 8355840 | 369 | 606 | |
 | 2^29, 2^30 | 368 | 268435487 | 8388608 | 370 | 607 | |
 | 2^31 | 463 | 2139095071 | 66846720 | 465 | 1010 | |
+
+(The table gives running maxima; the depth *at* `n = 2^31` is D(2^31) = 461.)
 
 The depth drops when `level_power` grows: `D(16777247) = 192` (lp 4, 128 level-3 promotions) but
 `D(16777248) = 125` (lp 5). Growth is `Θ(n^{1/4})` within each `lp` band, as both reviewers said.
@@ -199,7 +203,8 @@ All on the full default case set (1 045 293 cases):
 - **NaN semantics under ARM rules:** the source harness cross-compiled with aarch64 g++ and run under
   `qemu-aarch64` agreed with `Variant.neon` bit for bit on 5 915 cases (an earlier 6 401-case set,
   run interrupted at that point), NaN payloads included.
-- `neonWheel` and `neon` differ on 123 701 cases (all NaN payload), so the hardware run will decide
+- `neonWheel` and `neon` differ on 123 701 cases (all both-NaN; 14 625 sign only, the rest payload,
+  55 413 of them also sign), so the hardware run will decide
   the operand order.
 - Cost of the model run: 3 min 14 s wall for both variants with 24 processes (`--check` on), peak RSS
   1.36 GB per process (the 16.8 M-element cases). Torch on x86: 8 s for all cases. Generation: 1 min 51 s.
