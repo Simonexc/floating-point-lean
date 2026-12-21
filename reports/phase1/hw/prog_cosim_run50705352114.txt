@@ -1,0 +1,15 @@
+[01:08:23] host aarch64, 4 cpus, runner prefix '', cc gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+[01:08:24] FPCR = 0 and SVE VL = 128 bits confirmed by phw
+[01:08:27] dup: 1000000 cases, 10 chunks, 0 failing chunks, 3s
+[01:08:31] ldpq: 1000000 cases, 10 chunks, 0 failing chunks, 4s
+[01:08:34] ldurq: 1000000 cases, 10 chunks, 0 failing chunks, 3s
+[01:08:38] ldrq: 1000000 cases, 10 chunks, 0 failing chunks, 4s
+[01:08:41] spq: 1000000 cases, 10 chunks, 0 failing chunks, 3s
+[01:08:45] scal: 1000000 cases, 10 chunks, 0 failing chunks, 4s
+[01:08:48] movi: 1000000 cases, 10 chunks, 0 failing chunks, 3s
+[01:08:52] wl: 1000000 cases, 10 chunks, 0 failing chunks, 4s
+[01:08:55] wlz: 1000000 cases, 10 chunks, 0 failing chunks, 3s
+[01:08:57] ptrue: 100000 cases, 1 chunks, 0 failing chunks, 2s
+[01:09:00] ld1w: 1000000 cases, 10 chunks, 0 failing chunks, 3s
+[01:09:31] tail: 10000000 cases, 100 chunks, 0 failing chunks, 31s
+[01:09:31] RESULT: PASS, 0 mismatching chunks
