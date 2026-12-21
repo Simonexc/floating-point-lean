@@ -1,0 +1,9 @@
+[10:00:46] seed 20261221 scale 1.0 host aarch64 cpu 'Neoverse-N2' python Python 3.12.3
+2.16.0+cpu 3136e671b6655d0fc6b0ac390914ce030fdb473c
+[10:03:08] generated 1045293 cases, 1287061630 bytes in 140s
+[10:03:24] default: torch 2.16.0+cpu git 3136e671b6655d0fc6b0ac390914ce030fdb473c capability DEFAULT threads 1 byteorder little, 1045293 results in 16s
+[10:03:24] auto: torch 2.16.0+cpu git 3136e671b6655d0fc6b0ac390914ce030fdb473c capability SVE128 threads 1 byteorder little, 1045293 results in 16s
+[10:03:24] auto and default results are identical
+[10:03:27] auto vs Lean model (neonWheel): cases 1045293 mismatches 0 malformed 0 length-ok True
+[10:03:29] default vs Lean model (neonWheel): cases 1045293 mismatches 0 malformed 0 length-ok True
+[10:03:29] RESULT: PASS
