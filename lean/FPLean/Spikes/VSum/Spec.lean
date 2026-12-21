@@ -1,6 +1,6 @@
 -- STATUS: PROPOSED (not approved)
 import Specs.Dsl
-import FPLean.Trusted.ISAExt
+import FPLean.Trusted.Judgment
 import FPLean.Spikes.VSum.SpecModel
 
 /-!
@@ -10,7 +10,8 @@ Binary: `kernels/spike_vsum/vsum.o` (`clang -O2 --target=aarch64-linux-gnu`, 56 
 the vector loop contains `fadd v0.4s, v0.4s, v1.4s`, which AlphaProof's `Arm64.Step` rejects).
 C source and IEEE model: `SpecModel.lean`.
 
-**No ProofLib in this file.** The judgment is `subroutineOkExt`, a literal copy of AlphaProof Code's
+**No ProofLib in this file.** The judgment is the trusted `FPLean.Trusted.subroutineOkExt`
+(`Trusted/Judgment.lean`, T-8) with `entryInv := fun _ => True`: a literal copy of AlphaProof Code's
 `Specs.Dsl.subroutine_ok` (`= subroutine_ok_with .sysv Program.pureMem codeLoaded entry spec
 WellFormedEntry`, `vendor/.../Specs/Dsl/Core.lean`, `Linux.lean`) in which `Arm64.StepReaches` is
 replaced by `FPLean.Trusted.StepReachesExt` (trusted extension T-3, `Trusted/ISAExt.lean`). Reading:
@@ -35,16 +36,6 @@ set_option autoImplicit false
 namespace FPLean.Spikes.VSum
 
 open Arm64 FPLean.Trusted FPLean.Spikes.Sum
-
-/-- `Specs.Dsl.subroutine_ok`, over the extended machine (`StepReachesExt` for `StepReaches`). -/
-def subroutineOkExt {α : Type} (codeLoaded : Memory → Prop) (entry : BitVec 64)
-    (spec : Specs.Dsl.Spec α) : Prop :=
-  ∀ (x : α) (R : Specs.Dsl.SepProp) (s0 : State),
-    Specs.Dsl.AapcsEntry s0 entry →
-    Specs.Dsl.WellFormedEntry s0 →
-    codeLoaded s0.mem →
-    Specs.Dsl.SepProp.Satisfies (Specs.Dsl.SepProp.sepConj (spec.pre x s0) R) s0.mem →
-    StepReachesExt Program.pureMem (Specs.Dsl.SubroutineOutcome spec x R s0) s0
 
 /-- The 56 instruction words of `vsum` (`.text` of `kernels/spike_vsum/vsum.o`; pinned to the
     proof's code atom, which splices the object file, by `vsumAtom_bytes`). -/
@@ -95,6 +86,6 @@ def EntryOk (entry : BitVec 64) : Prop := entry.toNat % 4 = 0 ∧ entry.toNat + 
 /-- **T1 for `vsum`, all `n`, over `StepExt`.** -/
 def VSumT1 : Prop :=
   ∀ (xs : List (BitVec 32)) (entry : BitVec 64), EntryOk entry →
-    subroutineOkExt (CodeAt vsumCodeBytes entry) entry (vsumDslSpec xs)
+    subroutineOkExt (CodeAt vsumCodeBytes entry) entry (vsumDslSpec xs) (fun _ => True)
 
 end FPLean.Spikes.VSum

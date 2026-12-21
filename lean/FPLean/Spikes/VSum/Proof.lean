@@ -228,7 +228,7 @@ theorem vsum_cont {entry : BitVec 64} (hE : EntryOk entry) {xs : List (BitVec 32
 
 /-- **T1 for `vsum`, all `n`, over the trusted `StepExt` semantics.** -/
 theorem vsum_T1 : VSumT1 := by
-  intro xs entry hE x R s0 haapcs hwf hcode
+  intro xs entry hE x R s0 haapcs hwf _ hcode
     ⟨h_tot, ⟨h_pre, h_fr, hd, h_tot_eq, hpre_dsl, hfr_dsl⟩, htot_match⟩
   subst h_tot_eq
   obtain ⟨h1, h2, _, rfl, ⟨rfl, hx0, hx1, hbnd⟩, hpts⟩ := hpre_dsl

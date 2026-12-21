@@ -89,3 +89,9 @@ separation-logic judgments over `Step Program.pureMem`; turning a ProofLib `Reac
 
 and amend T-2's "Backed by"/"Status" with: scalar `FADD s` and `FADDP s, v.2s` now also run in
 `ci/arm/fp_cosim.sh` (10^7 cases each, full V0 + FPSR).
+
+## `Judgment.lean` (T-8)
+
+The single trusted definition of `subroutineOkExt`: AlphaProof's `Specs.Dsl.subroutine_ok` over
+`StepReachesExt`, with an entry invariant. Both the `vsum` spike (`entryInv := fun _ => True`) and the
+flagship draft (`entryInv := VL128`) use it; there is no other copy.

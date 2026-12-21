@@ -1,7 +1,7 @@
 -- STATUS: PROPOSED (not approved)
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Specs.Dsl
-import FPLean.Trusted.ISAExt
+import FPLean.Trusted.Judgment
 import FPLean.Kernels.TorchSum.Schedule
 import FPLean.Lemmas.SumTree
 
@@ -188,19 +188,8 @@ def visStackNeed : ℕ := 176
 To be confirmed against the binary in Phase 2. -/
 def visMaxN : ℕ := 2 ^ 61
 
-/-- `AapcsEntry`-style subroutine triple of `Specs.Dsl.subroutine_ok` (Linux, `Program.pureMem`,
-`WellFormedEntry`, `AbiPolicy.sysv`), over the **extended** trusted relation `StepReachesExt`
-(definition-for-definition the same as `subroutine_ok_with`, with `StepReaches` replaced), plus an
-entry invariant `entryInv` (here: `VL = 128`). -/
-def subroutineOkExt {α : Type} (codeLoaded : Memory → Prop) (entry : BitVec 64)
-    (spec : Specs.Dsl.Spec α) (entryInv : State → Prop) : Prop :=
-  ∀ (x : α) (R : Specs.Dsl.SepProp) (s0 : State),
-    Specs.Dsl.AapcsEntry s0 entry →
-    Specs.Dsl.WellFormedEntry s0 →
-    entryInv s0 →
-    codeLoaded s0.mem →
-    (s0.mem ⊨ Specs.Dsl.SepProp.sepConj (spec.pre x s0) R) →
-    FPLean.Trusted.StepReachesExt Program.pureMem (Specs.Dsl.SubroutineOutcome spec x R s0) s0
+-- The judgment `subroutineOkExt` is the trusted `FPLean.Trusted.subroutineOkExt`
+-- (`Trusted/Judgment.lean`, TRUSTED.md T-8), used here with `entryInv := VL128`.
 
 /-- `code` is loaded at `entry`: each byte mapped `Perm.rx`, not lazily freed, with that value. -/
 def VisCodeAt (code : List (BitVec 8)) (entry : BitVec 64) (m : Memory) : Prop :=
@@ -269,7 +258,7 @@ def VL128 (s0 : State) : Prop := s0.sve.vlLen = 0
 over the extended trusted ISA, bit-exact result and FPSR. -/
 def VisT1 (code : List (BitVec 8)) : Prop :=
   ∀ (xs : List (BitVec 32)) (entry : BitVec 64), entry.toNat % 4 = 0 → entry.toNat + code.length ≤ 2 ^ 48 →
-    subroutineOkExt (VisCodeAt code entry) entry (visSpec xs (visT1Post xs)) VL128
+    FPLean.Trusted.subroutineOkExt (VisCodeAt code entry) entry (visSpec xs (visT1Post xs)) VL128
 
 /-- **(b) The binary-level contract, intended statement**: on admissible inputs, the binary
 terminates without fault, preserves the AAPCS64 callee-saved state and the caller's frame, touches
@@ -278,7 +267,7 @@ only the resources in `visPre`, and stores a finite result within the budget. Pr
 def VisContract (code : List (BitVec 8)) : Prop :=
   ∀ (xs : List (BitVec 32)) (entry : BitVec 64), Admissible xs.length (xsFun xs) →
     entry.toNat % 4 = 0 → entry.toNat + code.length ≤ 2 ^ 48 →
-    subroutineOkExt (VisCodeAt code entry) entry (visSpec xs (visContractPost xs)) VL128
+    FPLean.Trusted.subroutineOkExt (VisCodeAt code entry) entry (visSpec xs (visContractPost xs)) VL128
 
 end Binary
 
