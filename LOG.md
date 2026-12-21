@@ -47,6 +47,13 @@ Other costs:
 | 50772885339 | V3 | all gates pass |
 | 50773983031 | N2 | all gates pass |
 | 50779743107 (planted) | N2 | every gate fails as required |
+| 50787890097 (final HEAD `c0607b0`) | N2 | **all gates pass**: Lean job (build, audit, fixtures, lint, statements, model binding) and ARM job (fp_cosim, prog_cosim, no_trap_insns, torch_sum_conformance) |
+
+**Fable review of this pass** (`reports/reviews/2026-12-21-fable-cp1-fixes.md`): accept with
+corrections, no blocker. All five majors and the minors were acted on in `c0607b0` (response table at
+the end of `reports/phase1.md` §9). The follow-up cost about 1 h of orchestrator wall-clock (~0.2 M
+tokens). That includes a 30-min local binding run on the planted tree and one local semantic plant
+(caught).
 
 ## Phase 1 summary (2026-12-21): stopped at Checkpoint 1, awaiting the owner
 
