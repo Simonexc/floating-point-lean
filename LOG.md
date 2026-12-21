@@ -3,6 +3,46 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-21 — Checkpoint 1 corrections, round 4 (tasks/CP1_FIXES_R4.md), VM session
+
+**Plan:** the brief's seven items, in order. Gate defects and text only. I did these myself.
+- One agent proved the review's v2.2 counterexample as a theorem, so that the corrected scope
+  statement is checked rather than only stated.
+- One fetch agent quoted the Rattle ray-tracer termination condition.
+
+**Outcome:** all items done; details in `reports/phase1.md` §12, decisions in §7. Stopped; Phase 2
+not started; no self-review.
+
+**What was tried and what failed:**
+- The round-3 wheel negative controls were vacuous: the label was run as the command. The round-4
+  self-test shows why the fix needs the diagnostic as well as the exit status. The regressed checker
+  still exited nonzero (it crashed on the missing file), and only the diagnostic check caught it.
+- A first draft of my §12 note on `Expr.proj` claimed `getUsedConstants` follows projections. It does
+  not, so the row now records this as a known limit.
+- The mask theorems were first appended after the namespace's `end`; moved inside before the first
+  build.
+- The revert-run poller was started with a wrong run id; it was stopped and restarted.
+
+**Costs (wall-clock, attempts, approximate tokens):**
+
+| Work | Wall-clock | Attempts | Tokens |
+|---|---|---|---|
+| v2.2 scope counterexample (agent) | 0.05 h | 1 build, 1 axiom check | ~0.06 M |
+| Rattle quote (fetch agent) | 0.01 h | 1 fetch | ~0.02 M |
+| Orchestrator: gates, fixtures, text, decisions, self-test, CI waits | ~2.6 h (20:10–22:50 UTC) | 1 full build and audit, 1 local fast binding run | ~0.45 M |
+
+Other costs:
+- CI: two full regenerations, about 7 runner-hours for `9ceb6d5`. The plant's 12 shards stopped at
+  the hash check, about 8 minutes each.
+
+**Hardware runs** (CPU from `lscpu`):
+
+| Run | CPU | Result |
+|---|---|---|
+| 50896348953 (`9ceb6d5`) | N2 | all green, full regeneration green |
+| 50906904484 (plant `a5a0712`) | N2 | every planted gate fails as required |
+| 50911538598 (revert `bea3c70`) | N2 | all green; full regeneration skipped |
+
 ## 2026-12-21 — Checkpoint 1 corrections, round 3 (tasks/CP1_FIXES_R3.md), VM session
 
 **Plan:** the brief's items in order. I did the first-return wording, the gates, the pinning,

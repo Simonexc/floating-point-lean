@@ -1,0 +1,63 @@
+# Round-4 gate self-test (2026-12-21)
+
+Planted commit a5a0712 (one failure per gate changed in round 4), reverted in bea3c70 (tree identical
+to 9ceb6d5). CI run 50906904484 on the plant (ARM: Neoverse-N2), 50911538598 on the revert (ARM: Neoverse-N2; all green; full regeneration skipped because the
+dependencies equal those of the verified commit 9ceb6d5), 50896348953
+on the commit before (9ceb6d5: all green, ARM Neoverse-N2, full regeneration green, marker written).
+
+## Plants
+R1 bare-newline import   tests/fp_cosim/CosimExt.lean: `import` / `FPLean.Kernels.TorchSum.StatementInputs`
+                         on two lines. The round-3 parser returned no import for this form; the round-4
+                         parser adds the module to the CosimExt closure, so the model hash changes
+                         (7ed07aa9… -> 181f7a7e…) while digests.txt still records the old one.
+R2 checker regression    tools/checks/wheel_bytes.py: a missing listing is no longer reported
+                         (`if have - want:`). The real gate still passes (no listing is missing); the
+                         missing_listing negative control must catch the regression.
+R3 lint                  tests/plant/PlantR4.lean: `axiom«plantR4» : (1 : Nat) = 2` (guillemet, no space;
+                         the round-3 lint missed this form). The file is not built.
+R4 STATUS header         lean/FPLean/Spikes/VSum/Glue.lean (a pinned file): header removed.
+R5 external pin          ci/arm/install_torch.sh (the wheel pin, now recorded): a comment added, not recorded.
+
+## Results in run 50906904484 (plant)
+model-deps             full = true (CosimExt.lean differs from every verified commit)
+model-binding-full     all 12 shards FAILED (each checks the recorded model hashes)          <- R1
+lean: fast binding     FAILED (recorded model hash differs)                                  <- R1
+lean: Lint             FAILED                                                                <- R3
+lean: Statements       FAILED                                                                <- R4, R5
+lean: Gate fixtures    passed (not planted)
+arm: torch_sum_conformance FAILED:
+                       "wheel bytes: wheel_bytes: PASS" (the real check, nothing missing), then
+                       "FAIL: control missing_listing: the checker exited 1 without the expected
+                       diagnostic /missing \['cascade_sum_float_loop_SVE256.raw.s'\]/"     <- R2
+                       changed_word and extra_listing: rejected as required.
+arm: fp_cosim, prog_cosim, no_trap_insns: passed
+model-full-mark        skipped
+
+Note on R2: the regressed checker still exited nonzero (it crashed on the missing file), so a control
+that only required a nonzero exit would have passed it. The round-4 control also requires the
+expected diagnostic, and that is what caught it.
+
+Lean job logs need authentication; Lean attributions reproduced locally on the planted tree:
+  lint:       "tests/plant/PlantR4.lean:2: axiom«plantR4» : (1 : Nat) = 2" / "lint: axiom declaration found"
+  statements: "lean/FPLean/Spikes/VSum/Glue.lean" / "statements: FAIL (statement-shaped files above lack a
+              '-- STATUS:' first line)"; with the header restored, "> 6ca6d4b3…  ci/arm/install_torch.sh" /
+              "statements: FAIL"
+  binding:    ci/model_hash.py CosimExt = 181f7a7e…, digests.txt records 7ed07aa9…;
+              `--list CosimExt` includes lean/FPLean/Kernels/TorchSum/StatementInputs.lean
+  wheel:      the missing_listing control reproduced with the regressed checker (same FAIL line)
+
+## Not planted in CI (covered by fixtures that run on every push in the Lean job)
+Planting these would mean editing the gate itself or the runner environment:
+- a single failing or empty dependency query (deps_one_query_fails_is_full, deps_one_query_empty_is_full);
+- a marker whose name and target differ (deps_marker_name_target_differ);
+- a failing or shortened chunk enumeration (binding_seq_fails, binding_seq_shortened,
+  binding_sample_shortened);
+- a guillemet import (model_hash_guillemet_import);
+- the trap decoder's directive and missing-mnemonic cases (trap_decode_word_directive,
+  trap_decode_long_directive, trap_decode_no_mnemonic, with mock disassemblers: the library bytes
+  are fixed);
+- the vacuous-control cases (negctl_checker_true, negctl_checker_false, negctl_label_as_command,
+  negctl_wrong_diagnostic);
+- the other lint forms (axiom_guillemets_nospace2, axiom_after_raw_string,
+  axiom_after_char_literal).
+All passed as required in runs 50896348953 and 50911538598.
