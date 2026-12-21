@@ -24,3 +24,8 @@ import FPLean.Kernels.TorchSum.Proofs.Special
 import FPLean.Kernels.TorchSum.Proofs.Contract
 import FPLean.Kernels.TorchSum.Proofs.Witness
 import FPLean.Spikes.VSum.AxiomCheck
+import FPLean.Trusted.Judgment
+import FPLean.Skeleton.SpecTrustedV2
+import FPLean.Skeleton.ProofV2
+import FPLean.Skeleton.WitnessV2
+import FPLean.Skeleton.AxiomCheckV2
