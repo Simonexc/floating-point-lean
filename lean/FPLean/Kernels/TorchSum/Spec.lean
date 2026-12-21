@@ -261,8 +261,9 @@ def VisT1 (code : List (BitVec 8)) : Prop :=
     FPLean.Trusted.subroutineOkExt (VisCodeAt code entry) entry (visSpec xs (visT1Post xs)) VL128
 
 /-- **(b) The binary-level contract, intended statement**: on admissible inputs, the binary
-terminates without fault, preserves the AAPCS64 callee-saved state and the caller's frame, touches
-only the resources in `visPre`, and stores a finite result within the budget. Proof plan:
+terminates without fault, preserves the AAPCS64 callee-saved state, leaves the caller's frame `R`
+intact **in the final state** (the separation-logic post constrains the first returned state only, not
+intermediate accesses; TRUSTED.md T-4), and stores a finite result within the budget. Proof plan:
 `VisT1 code` + `ModelContract .neonWheel` (`TorchSum_Accuracy`). -/
 def VisContract (code : List (BitVec 8)) : Prop :=
   ∀ (xs : List (BitVec 32)) (entry : BitVec 64), Admissible xs.length (xsFun xs) →

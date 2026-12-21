@@ -1,0 +1,61 @@
+# Gate self-test: CI run 50779743107 on planted commit fcade9e (reverted by fc2cbe8)
+# Plants: fadd_s chunk 0 model digest; dup chunk 0 model digest; Lean-model torch.sum result on case 100;
+#   a comment in tests/fp_cosim/ProgCosim.lean (model hash); a comment in Bridge/SpecVector.lean (statement hash);
+#   an unimported file lean/FPLean/Plant/Planted.lean containing 'sorry' (lint, audit completeness).
+## CPU
+Neoverse-N2
+## Job and step conclusions (GitHub API)
+run 50779743107: completed failure
+JOB lean failure 2026-12-21T10:24:01Z 2026-12-21T10:51:50Z
+    success Set up job
+    success Run actions/checkout@v4
+    success Install elan
+    success Run actions/cache@v4
+    success Mathlib cache
+    failure Build
+    failure Axiom audit (allowlist, rerun every time)
+    success Axiom audit fixtures (each must fail the audit)
+    failure Lint
+    failure Statement files unchanged unless recorded (ci/statements.sha256)
+    success Model expectations are up to date
+    failure Hardware expectations bound to the current Lean models (hash + regenerated sample)
+    skipped Post Run actions/cache@v4
+    success Post Run actions/checkout@v4
+    success Complete job
+JOB arm-cosim failure 2026-12-21T10:24:03Z 2026-12-21T10:36:58Z
+    success Set up job
+    success Run actions/checkout@v4
+    success Hardware info
+    success FADD binary32 cosim against the trusted model
+    success PyTorch CPU capability probe (informational)
+    failure ARM gates (ci/arm_experiments.sh; fails the job on any mismatch)
+    success Publish ci-out/ to branch ci-results/run-<id>-<attempt>
+    success Post Run actions/checkout@v4
+    success Complete job
+
+[exited with code 0]
+## experiments_status.txt
+fp_cosim exit 1
+prog_cosim exit 1
+torch_sum_conformance exit 1
+overall exit 1
+## fp_cosim
+[10:24:32] fadd_s: 10000000 cases (2500 directed), 100 chunks, 1 failing chunks, 6s
+[10:24:37] fadd_4s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 5s
+[10:24:42] fadda_s: 10000000 cases (30000 directed), 100 chunks, 0 failing chunks, 5s
+[10:24:47] faddp_s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 5s
+[10:24:47] RESULT: FAIL (see chunks.txt and mismatch/)
+fadd_s 0 MISMATCH 4fd670e60c90851e296c5a28f456255b6444aa67c8db35044289fa780ffa5822 f483836fab9dddbafbc86c7bc5de643b4df5b95afaa2bc4e69a6992d251cb856
+## prog_cosim
+[10:25:31] dup: 10000000 cases, 100 chunks, 1 failing chunks, 44s
+[10:34:07] RESULT: FAIL (see chunks.txt and mismatch/)
+dup 0 MISMATCH a3c03d56ce4890b28c3a03a0ce3871a5683bacb1b40302f892b13bbc42f553b4 7e1fc2030c6362521bd88b8a548051063a4b3bec327aa903d67429a605f41c2e
+## torch_sum
+[10:36:44] auto and default results are identical
+[10:36:46] FAIL: auto vs Lean model (neonWheel): cases 1045293 mismatches 1 malformed 0 length-ok True
+[10:36:49] FAIL: default vs Lean model (neonWheel): cases 1045293 mismatches 1 malformed 0 length-ok True
+[10:36:49] RESULT: FAIL
+MISMATCH line 100 tag A.nan n 0 model 3f800000 torch 00000000 class non-nan  x[:12] = 
+cases 1045293 mismatches 1 malformed 0 length-ok True
+  classes: non-nan 1, nan-sign 0, nan-quiet 0, nan-payload 0
+  A.nan             29547 cases        1 mismatches (non-nan 1)

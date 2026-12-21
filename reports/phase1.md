@@ -1,10 +1,17 @@
 # Phase 1 report: bridge and walking skeleton (Checkpoint 1)
 
-Session 2026-12-21 on the x86 VM. Hardware evidence comes from the GitHub ARM runner (Neoverse-N2,
-SVE VL = 128). This continues automatically from the Phase 0 GO (`reports/phase0.md`).
+Session 2026-12-21 on the x86 VM. Hardware evidence comes from the GitHub ARM runner, SVE VL = 128.
+GitHub assigns either a **Neoverse-N2 or a Neoverse-V3** to that runner; the CPU of every run is
+recorded in §3 (an earlier version of this report said "N2" for all runs, which was wrong). This
+continues automatically from the Phase 0 GO (`reports/phase0.md`).
+
+**Updated after the Astra Checkpoint 1 review** (`reports/reviews/2026-12-21-astra-checkpoint1.md`,
+brief `tasks/CP1_FIXES.md`): numbers are corrected in place and every change is listed in §9.
 
 Sub-reports:
-- `reports/phase1/contract.md`
+- `reports/phase1/contract.md` (v1) and `reports/phase1/contract_v2.md` (v2, after the review)
+- `reports/phase1/skeleton_v2.md`
+- `reports/phase1/sve_spike.md`
 - `reports/phase1/vsum_spike.md`
 - `tests/mutation/README.md`
 - `lean/FPLean/Trusted/README.md`
@@ -12,8 +19,11 @@ Sub-reports:
 
 **Every statement is PROPOSED (not approved)**, and every one listed here is proved. There is no
 `sorry`, `native_decide`, `bv_decide`, `implemented_by`, `extern` or new axiom. The build-time axiom
-audit (`lake build AxiomAuditBuild`, allowlist `propext`, `Classical.choice`, `Quot.sound`) checks all
-510 theorems in `FPLean.*` with 0 violations. A full `lake build` of the project takes about 6 s
+audit (`lake build AxiomAuditBuild`, allowlist `propext`, `Classical.choice`, `Quot.sound`) checks
+**every** theorem in `FPLean.*`, internal and private names included (2,091 theorems, 0 violations;
+the earlier count of 510 skipped internal names, see §9), rejects `axiom` declarations, requires the
+headline theorems and that every file under `lean/FPLean/` is imported. Three planted fixtures show it
+failing. A full `lake build` of the project takes about 6 s
 incrementally; the clean ProofLib build is about 10 min with a 5.6 GB peak.
 
 ## 1. Results
@@ -25,8 +35,11 @@ incrementally; the clean ProofLib build is about 10 min with a 5.6 GB peak.
 | 2. Cosim generalisation | **0 mismatches on hardware** (table in §3) | `ci/arm/fp_cosim.sh`, `ci/arm/prog_cosim.sh` |
 | 3. Generic T2 (L2) | **Proved**: `|ŝ − s| ≤ ((1+u)^h − 1)·Σ|xᵢ| ≤ γ_h·Σ|xᵢ|` for any summation tree of depth h, with gradual underflow handled. Also an ℝ-level no-overflow condition, coverage, and the foldl corollary | `Lemmas.sumTree_error_holds`, `…_errorGamma_holds`, `…_noOverflowSuff_holds`, `higham_gamma_bound`, `foldl_fadd32_error`; witnesses `sumTree_nonvacuous`, `foldl_fadd32_nonvacuous` |
 | 4. Walking skeleton, binary → ℝ | **Proved, for all n**, in AlphaProof's trusted `Specs.Dsl.subroutine_ok` form: termination, no fault, AAPCS64 return, callee-saved registers preserved, `s0` finite, error ≤ γ_{n−1}·Σ\|xᵢ\| | `Skeleton.skeleton_sum_trusted : SkeletonSumTrusted` (and the ProofLib form `skeleton_sum`); witness `skeleton_trusted_nonvacuous` (a concrete 15-step kernel-evaluated run satisfying every hypothesis) |
+| 4 (v2). Skeleton v2 | **Proved**: the primary guarantee is now the power-form bound `|ŝ − s| ≤ ((1+u)^{n−1} − 1)·Σ|xᵢ|` for every n (v1's real spec was empty for n ≥ 2^24+1); γ is a conditional corollary; v2 ⇒ v1 proved | `Skeleton.skeleton_sum_trusted_v2`, `skeleton_v1_of_v2`, `v2_nonvacuous_large`, `skeleton_v2_nonvacuous_small` |
 | 4'. Review-requested spike: all-n T1 of a loop containing vector `FADD` | **Proved** over the extended semantics (`StepReachesExt`), by segment-and-glue | `Spikes.VSum.vsum_T1 : VSumT1` (`kernels/spike_vsum`, 56 instructions) |
 | 5. Proposed flagship contract | Model level (a): **proved for all n**: coverage, depth ≤ D(n) (closed form; equality to the exact depth is measured, not proved), accuracy, special values. Binary level (b): statement shape | `TorchSum.modelContract_neonWheel_holds`, `schedule_coverage`, `schedule_depth_le_depthD`, `torchSum_accuracy`, `modelContract_nonvacuous_554`; `VisT1`, `VisContract` (unproved shape) |
+| 5 (v2). Contract v2 | Frozen reference budget `refDepthD` independent of `Schedule.lean`; safety unconditional, accuracy conditional; special values (+0, quiet NaN, ∞ sign, FPSR bits) specified. Model level **proved** for all n (and v2 ⇒ v1); binary level: `VisT1V2 ⇒ VisContractV2` proved, T1 itself unproved (Phase 2) | `scheduleCertifiesV2_neonWheel`, `torchSumContractV2_neonWheel`, `modelContractV1_of_V2`, `visContractV2_of_visT1V2`, `visContract_of_visContractV2` |
+| 5'. SVE-state spike | **Proved**: VL is preserved by every step; the predicated SVE128 tail (`whilelo`/`ld1w`/`fadda`, ≤ 8 elements) runs as a full-state `StepReachesExt` block; composition with ProofLib segments on both sides | `stepExt_vlLen`, `StepReachesExt.with_vlLen`, `sveTailBlock`, `segment_then_tail`, `tail_then_segment` |
 | 6. Mutation smoke | 6 mutants (4 binary, 2 model), each with a concrete counterexample **and a Lean-proved kill** | `Mutation.m{1,2,3,4}_kill`, `rev_kill`, `negZero_kill` |
 | 7. This report | | |
 
@@ -36,32 +49,51 @@ incrementally; the clean ProofLib build is about 10 min with a 5.6 GB peak.
 |---|---|---|
 | T-2 | AlphaProof ISA model. Cosim evidence is now much wider: see §3 | in use |
 | **T-3** (new) | `Trusted/ISAExt.lean`: semantics of vector `FADD .4S` and SVE `FADDA .S` from ASL, plus the extended relations `StepExt`/`StepsExt`/`StepReachesExt`. About 60 lines of definitions, no theorems. Proved conservative over T-2 | hardware cosim 2·10^7, 0 mismatches |
-| **T-4** (new) | AlphaProof `Specs.Dsl` vocabulary (`subroutine_ok` and the rest), which now gives the trusted meaning of our binary statements. ProofLib (`AbiCallOk`, `Reaches`, Iris) is **not** trusted; its adequacy theorem connects it to T-4 | in use |
+| **T-4** (new) | AlphaProof `Specs.Dsl` vocabulary (`subroutine_ok` and the rest), which now gives the trusted meaning of our binary statements. ProofLib (`AbiCallOk`, `Reaches`, Iris) is **not** trusted; its adequacy theorem connects it to T-4. **Corrected:** `Program.pureMem` is the full modelled syscall table (our code has no trap instructions, checked by script); the post is checked at the first returned state only and does not constrain intermediate accesses; the judgment assumes a 48-bit address space and unlimited resource limits | in use |
 | **T-5** (new) | `.o` → code bytes (`include_bytes%` plus an `rfl` pin; the ELF symbol/offset link is checked by script) | in use |
-| **T-6** (new) | PyTorch dispatch facts for the flagship: capability, the one serial `loop` call, `*out = +0`, the n < 4 path, threads | proposed (not used by any theorem yet) |
+| **T-6a–f** (new) | PyTorch dispatch facts, one row each: capability selection (with the BF16 condition), n = 0 (`zero_()`, no kernel), output fill and `*out +=`, the one serial `loop` call, the n ≥ 4 call, the n = 1..3 `row_sum` path | proposed (not used by any theorem yet) |
 | **T-7** (new) | SVE VL = 128 for the SVE128 variant (a hypothesis) | proposed |
-| **T-8** (new) | `subroutineOkExt`: `subroutine_ok` over `StepReachesExt` | proposed; used by `vsum_T1` |
+| **T-8** (new) | `subroutineOkExt`: `subroutine_ok` over `StepReachesExt`, now a **single** definition in `Trusted/Judgment.lean` | proposed; used by `vsum_T1` and the v1/v2 flagship statements |
+| **T-9** (new) | FPCR = 0 at kernel entry (probed from Python around the call only) | proposed assumption |
+| **T-10** (new) | the compiled Lean model executables that produce the hardware expectations | proposed; cross-checked against kernel-evaluated witnesses in CI |
 
 No extra axioms (`ci/approved_axioms.txt` is empty).
 
-## 3. Cosim and conformance numbers (real hardware: GitHub `ubuntu-24.04-arm`, Neoverse-N2)
+## 3. Cosim and conformance numbers (real hardware: GitHub `ubuntu-24.04-arm`, CPU per run)
 
-| Test | Cases | Mismatches | Evidence |
-|---|---:|---:|---|
-| `FADD s` (AlphaProof) | 10^7 + 20,729 | 0 | `reports/phase1/hw/fp_cosim_run50702303017.txt` |
-| `FADD v.4s` (T-3), full V0 + FPSR | 10^7 | 0 | same |
-| `FADDA s, p, s, z.s` (T-3), 12 predicate patterns, VL = 128 | 10^7 (30,000 directed) | 0 | same |
-| `FADDP s, v.2s` | 10^7 | 0 | same |
-| Data-path forms: `mov s,v.s[i]`, `ldp/ldur/ldr/stp q`, `ldr/str s`, `movi`, `mov v.16b`, `whilelo` (P and NZCV), `ptrue`, `ld1w` with partial predicates and guard-page faults | 1.01·10^7 (10^6 per program, `ptrue` 10^5: **below the brief's 10^7 per form**) | 0 | `reports/phase1/hw/prog_cosim_run50705352114.txt` |
-| The exact SVE128 tail loop of `vectorized_inner_sum` (`whilelo`/`ld1w`/`fadda`, n = 0..32, data ending at a guard page) | 10^7 | 0 | same |
-| L1 model `neonWheel` vs `torch.sum` (SVE128 and DEFAULT, 1 thread) | 1,045,293 | 0 (NaN payloads included) | `reports/phase0/hw/conformance/RESULT.md` |
-| L1 model vs `torch.sum` at `level_power = 5` (n ∈ [2^24+32, 2^25]) | 16 (4.6·10^8 elements; about 100 were asked for) | 0 (artefacts committed) | `reports/phase1/hw/conformance_lp5/RESULT.md` |
+All of the following now run on **every push** as blocking gates (`ci/arm_experiments.sh`), against
+expectations bound to the current Lean models (§9, B2). The numbers below are from the two runs after
+the corrections; both CPUs pass everything.
+
+| Test | Cases | Neoverse-N2 (run 50773983031) | Neoverse-V3 (run 50772885339) |
+|---|---:|---:|---:|
+| `FADD s` (AlphaProof) | 10^7 (+ 20,729 in the scalar CI step) | 0 | 0 |
+| `FADD v.4s` (T-3), full V0 + FPSR | 10^7 | 0 | 0 |
+| `FADDA s, p, s, z.s` (T-3), 12 predicate patterns, VL = 128 | 10^7 (30,000 directed) | 0 | 0 |
+| `FADDP s, v.2s` | 10^7 | 0 | 0 |
+| 14 data-path programs, 10^7 cases **each** (1.4·10^8): `mov s,v.s[i]`, `ldp/ldur/ldr/stp q`, `ldr/str s`, `stp/ldp d`, `ldr/str x`, `movi`, `mov v.16b`, `whilelo` (P and NZCV), `ptrue`, `ld1w` (partial predicates, guard-page faults), `csel`/`asr`/`sbfx`/`clz`/`tst`, and the SVE128 tail loop | 1.4·10^8 | 0 | 0 |
+| L1 model `neonWheel` vs `torch.sum` (SVE128 and DEFAULT, 1 thread), compared against the committed Lean model output | 1,045,293 cases (1.42·10^8 elements) | 0 | 0 |
+
+Earlier runs, for the record (CPU from each run's `hardware.txt`): FP cosim run 50702303017 on N2
+(0 mismatches); program cosim run 50705352114 on **V3** (10^6 per program, 0); main conformance run
+50699988780 on **V3** (0); `level_power = 5` conformance run 50704564773 on N2: **16 cases, 326,031,569
+elements, n from 16,777,248 to 33,556,907** (0 mismatches; earlier text said 4.6·10^8 and "to 2^25").
+So every hardware result now holds on N2, and the main ones also on V3. 1,022,500 of the 1,045,293
+conformance cases have n ≤ 200; large n is covered by the cascade-threshold cases and lp5.
+
+What the corpora do **not** cover: the `tail` program takes n (x5) and the data pointer (x6) as
+inputs, so the instructions computing them in the binary are not part of it, and only part of the
+cases put the data at the guard page; hardware starts every case from FPSR = 0, so preservation of
+already-set sticky bits is checked only by the model; VL = 128 cannot exercise the zeroing of Z bits
+above 128; `level_power ≥ 6` is not conformance-tested. Before gen version 2, the FADDA directed pairs
+were not guaranteed to be the first addition (the target lane could be inactive or preceded by other
+active lanes); now they are.
 
 Directed vectors are TestFloat-style: all pairs of 50 special values (±0, subnormal edges, ties, ±max,
 the overflow tie, ±∞, qNaN/sNaN with distinct payloads), with every pair in every lane. Seeded random
 cases mix cancellation, half-ulp ties, and subnormal and near-overflow exponents. Both sides regenerate
 the cases from a seed and compare per-chunk sha256 digests; the generators are byte-identical on x86 and
-aarch64. The cosim agent reports a sensitivity check: swapped FPAdd operands, reversed FADDA order, a wrong
+aarch64. Planted mismatches now demonstrate that every gate fails (§9). The cosim agent also reports a sensitivity check: swapped FPAdd operands, reversed FADDA order, a wrong
 loop step and a wrong branch condition are all detected. It ran under QEMU and no log of it is
 committed. QEMU agrees everywhere too, but is not used as an oracle.
 
@@ -80,6 +112,9 @@ item). Lean lines are measured with `wc -l`, including specs and comments.
 | Flagship contract, coverage and depth (all n) | 2.5 h | ~21 | 0.25 M | 1,349 (excluding the 255-line Schedule) | 4.7 GB |
 | `vsum` vector-loop T1 (all n, over `StepExt`) | 1.7 h | ~145 (mostly exploratory) | ~0.7 M | 961 (280 reusable glue) | 2.4 GB |
 | Data-path cosim | ~1 h | – | 0.3 M | – | 0.9 GB |
+| *Corrections pass (CP1_FIXES):* contract v2, model level + v2 ⇒ v1 | 0.4 h | ~30 | ~0.3 M | 1,247 | – |
+| *Corrections pass:* skeleton v2 (power form, v2 ⇒ v1, witnesses) | 0.05 h | 4 | ~0.1 M | 314 | – |
+| *Corrections pass:* SVE-state spike (VL preservation, tail block, re-entry) | 1.0 h | ~65 | ~0.3 M | 1,407 | 1.35 GB |
 
 Re-proof data point, for proof-driven development: across the three scalar `sum` binaries (`-O2`,
 unroll pragma, `-mcpu=neoverse-n2`), the spec, model, T2 and IEEE/memory lemmas were reused unchanged.
@@ -91,7 +126,8 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
   `vectorized_inner_sum` and clang's `vsum` commute some floating-point additions relative to the
   source. A source-order model differs from hardware only in the propagated NaN (sign and payload): 123,701 of
   1,045,293 torch cases (corrected; first reported as 263). Bit-exact T1 must follow the binary. The real-number contract does not see
-  this; mutants m3, M5 and M6 satisfy the ℝ contract and are caught only by T1.
+  this. Mutants M5 (proved accurate for all inputs), M6 (accurate on its counterexample) and m3 (a T1
+  refutation only) are caught by T1, not by the ℝ accuracy clause (narrowed after the Astra review, N1).
 - **The depth of PyTorch's cascade is not monotone in n.** D(2^24+31) = 192 but D(2^24+32) = 125,
   because `level_power` steps up. Growth is O(n^¼): 33 at n ≈ 500, 95 at 4·10^6, 192 at 1.7·10^7, and
   a running maximum of 463 for n ≤ 2^31 (at n = 2,139,095,071; D(2^31) itself is 461). It is not logarithmic, so it would be wrong to call this pairwise summation.
@@ -104,20 +140,18 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
 
 ## 6. Open problems
 
-1. **Flagship binary T1 (`VisT1`) is unproved.** That is Phase 2+ work. Segment-and-glue over
-   `StepExt` works on a 56-instruction NEON loop (`vsum_spike.md`), but that spike has one vector-FADD
-   position, one accumulator and no SVE state. It does not test:
-   - ProofLib stepping of `whilelo`, `ld1w` and P registers;
-   - an FADDA boundary;
-   - 32 live 128-bit accumulators with spills;
-   - the `i & mask` cascade invariant over symbolic m.
-
-   The spike author's 2–4 agent-day estimate is therefore **not evidence-based**, and Phase 0's
-   2–3.5× script growth per schedule change argues against it. Next spikes, per the review: T1 of the
-   8-instruction SVE tail program over `StepReachesExt`; the DEFAULT variant first (no SVE state);
-   concrete kernel evaluation at fixed n.
-2. Two copies of `subroutineOkExt` (VSum, TorchSum) must be unified into `lean/FPLean/Trusted/`
-   before approval.
+1. **Flagship binary T1 (`VisT1V2`) is unproved.** That is Phase 2+ work. The SVE-state spike
+   (`sve_spike.md`) closed the risk Astra raised (S5): VL is carried across ProofLib segments by a
+   general lemma, and the tail runs as a full-state block with ProofLib on both sides. Remaining risks:
+   the 4-level cascade invariant against `Schedule.lean` (dominant), 72 FADD crossing sites with up to
+   32 live vector registers and spills, an array-split lemma for the input `ptsTo`, and the prefix
+   segment's exit invariant (remainder ≤ 7). **Revised estimate: about 5–8 agent-days (40–65 agent-hours)**,
+   from: vsum's measured 17 lines per instruction × 369 instructions (~11 h floor), +8–12 h for the
+   FADD crossings, +15–25 h for the cascade invariant, +1–3 h SVE tail, +4–8 h integration. The 2–4 day
+   estimate is withdrawn. Two de-risking spikes are proposed before committing: one unrolled
+   8-accumulator body as a single ProofLib segment (time and RSS), and one cascade promotion step
+   against `Schedule.addRows`.
+2. ~~Two copies of `subroutineOkExt`~~: unified in `Trusted/Judgment.lean` (§9).
 3. **The trusted-form binary statements need a writable buffer** (`↦ₛ`). The ProofLib form allowed a
    read-only fraction. The contract's `pointsToBytesRO` for the input is untested against a proof.
 4. **The model-level contract covers n < 4 (`row_sum`), but the binary-level shape (b) does not:**
@@ -128,7 +162,8 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
 6. **Bridge gaps (minor):**
    - IXC and UFC in the finite case are not stated;
    - the bits of an exact-zero result `x + (−x)` (+0 under RNE) are not stated.
-7. `depthNZ`, which is 6 tighter for large n, is not used in the contract.
+7. `depthNZ`, which is 6 tighter for large n, is not used in the contract; contract v2 freezes the
+   independent reference `refDepthD` (= `depthD`) and leaves a tighter budget to a possible v3.
 8. `level_power ≥ 6` (n > 2^28, more than 1 GiB of input) is not conformance-tested.
 9. **Infrastructure:**
    - CI builds ProofLib in the Lean job; it is green, and the job has a 150 min timeout.
@@ -149,14 +184,20 @@ All files start with `-- STATUS: PROPOSED (not approved)`.
 | `lean/FPLean/Kernels/TorchSum/Schedule.lean` | the L1 schedule model (`schedule`, `torchSum`, `Variant.neonWheel`): versioned, needs review |
 | `lean/FPLean/Kernels/TorchSum/Spec.lean` | **the flagship contract**: scope, `depthD`, `Admissible`, `ModelContract` (proved), and the binary shape `subroutineOkExt`, `visSpec`, `VisT1`, `VisContract`, `VL128` |
 | `lean/FPLean/Skeleton/SpecReal.lean`, `Spec.lean`, `SpecTrusted.lean` | `SumAdmissible`, `SumAccurate`, `SkeletonSum`, `SumT1Trusted`, `SkeletonSumTrusted` |
-| `lean/FPLean/Spikes/{Add,Sum,SumUnroll2,SumN2,VSum}/Spec*.lean` | spike T1 statements (`AddT1`, `SumT1`, …, `VSumT1`, `subroutineOkExt`) |
+| `lean/FPLean/Spikes/{Add,Sum,SumUnroll2,SumN2,VSum}/Spec*.lean` | spike T1 statements (`AddT1`, `SumT1`, …, `VSumT1`) |
+| `lean/FPLean/Trusted/Judgment.lean` | **trusted definition** (T-8): the single `subroutineOkExt` |
+| `lean/FPLean/Kernels/TorchSum/SpecV2.lean` | **contract v2**: `refDepthD` and its closure, `AdmissibleFor`, `SumPost` (accuracy conditional, special values unconditional), `TorchSumContractV2`, `FpsrPost`, `VisContractWith`, `VisContractV2_{SVE128,DEFAULT}` |
+| `lean/FPLean/Kernels/TorchSum/T1V2.lean` | versioned T1 in the v2 shape: `VisT1V2With`, `VisT1V2_{SVE128,DEFAULT}` (exact NaN payloads and flags) |
+| `lean/FPLean/Skeleton/SpecTrustedV2.lean` | `SumAdmissibleV2`, `SumAccurateV2`, `SkeletonSumTrustedV2`, `SkeletonSumTrustedV2Gamma` |
+| `lean/FPLean/Spikes/SveTail/Spec.lean` | spike: `TailPre`, `TailPost`, `SveTailBlock` |
 
 Decisions requested from the owner:
-1. Approve or amend the contract (`TorchSum/Spec.lean`), including the FPSR policy and the n ≥ 4
-   boundary for the binary statement.
-2. Approve trusted rows T-3 through T-8.
-3. Confirm the T1 route: segment-and-glue over the separate `StepExt` relation (recommended), or a
-   patched vendor fork.
+1. Approve or amend **contract v2** (`TorchSum/SpecV2.lean`; v1 is kept for comparison; differences
+   and open questions in `contract_v2.md` §3 and §5), including the FPSR policy, the general initial
+   `*out` value, and the n ≥ 4 boundary for the binary statement.
+2. Approve trusted rows T-3 through T-10 (T-4 as corrected, T-6 split into T-6a–f).
+3. Confirm the T1 route: segment-and-glue over the separate `StepExt` relation (recommended; the
+   SVE-state spike now shows it carries VL and runs the predicated tail), or a patched vendor fork.
 5. Decide whether the contract budget uses `depth` (`depthD`, current) or the tighter `depthNZ`. This
    must happen before freezing, because tightening later is a statement change.
 4. Approve the scope hypotheses: single thread, contiguous float32, SVE128 at VL = 128 or DEFAULT,
@@ -164,24 +205,25 @@ Decisions requested from the owner:
 
 ### What I recommend approving now, and what not
 
-This follows the independent review, which I agree with.
+Updated after the corrections pass; it follows both reviews.
 
 **Approve now:**
 - the bridge statements (`SpecFAdd32`, `SpecVector`);
 - the T2 statements (`SumTree`, `SpecSumTree`);
-- `Schedule.lean` as the versioned L1 model;
-- contract part (a) (`ModelContract`), after decision 5;
-- the trusted-form skeleton statements `SumT1Trusted` and `SkeletonSumTrusted`;
-- trusted rows T-3, T-4, T-5 (spikes only) and T-7;
-- the FPSR policy;
+- `Schedule.lean` as the versioned L1 model (it no longer affects the frozen budget under v2);
+- **model-level contract v2** (`TorchSumContractV2` with `refDepthD`), after decision 5;
+- the trusted-form skeleton statement **v2** (`SkeletonSumTrustedV2`, power form) with γ as corollary;
+- trusted rows T-3, T-4 (as corrected), T-5 (spikes only), T-7 and T-8 (now one definition);
+- the FPSR policy of v2 (exact OR in versioned T1; only IOC/OFC/UFC/IXC may be set in the contract);
 - the scope hypotheses.
 
 **Do not approve yet:**
-- `VisT1`, `VisContract` and `visSpec`. They are a draft shape: unproved, no witness, no pinned bytes.
-- T-6. It must be split into one row per dispatch fact.
-- T-8. It must first become one definition in `Trusted/`.
-- The ProofLib-form spike statements (`Skeleton/Spec.lean`, `Spikes/{Add,Sum,SumUnroll2,SumN2}`). These
-  are evidence only; the trusted form is what should be frozen.
+- the binary-level statements (`VisContractV2_*`, `VisT1V2_*`; v1 `VisT1`, `VisContract`): unproved,
+  no witness, no pinned wheel bytes.
+- T-6a–f, T-9, T-10: proposed, backed by source reading and composite tests only.
+- The ProofLib-form spike statements (`Skeleton/Spec.lean`, `Spikes/{Add,Sum,SumUnroll2,SumN2}`): evidence
+  only.
+- The v1 contract and skeleton statements: superseded by v2 (v2 ⇒ v1 is proved for both).
 
 ## 8. Fable review
 
@@ -214,3 +256,42 @@ Still open, and carried into Phase 2:
 - `SumTree` unification;
 - the bridge zero-sign and IXC/UFC gaps;
 - the `CheckSVEEnabled` note.
+
+## 9. Corrections after the Astra review (CP1_FIXES pass)
+
+The Astra review (`reports/reviews/2026-12-21-astra-checkpoint1.md`) found errors in the Phase 1
+deliverables. I checked each finding before acting; **every factual claim I checked was correct**:
+- the archived `hardware.txt` of runs 50699988780 and 50705352114 says Neoverse-V3;
+- re-running the comparison gives 123,701, not 263;
+- the old audit skipped `isInternalDetail` names;
+- `depthD` used `levelPower` from `Schedule.lean`;
+- `pureMem` is the full syscall table;
+- the lp5 corpus has 326,031,569 elements and n up to 33,556,907;
+- D(2^31) = 461, from `#eval` in Lean;
+- Astra's NaN-sign count is 70,038, reproduced.
+
+Nothing was weakened; v1 statements are kept beside v2.
+
+| Review item | What was wrong | Fix | Evidence |
+|---|---|---|---|
+| B1 | 263 source-order mismatches reported; the true number is 123,701. The comparator (`zip`) could pass with a truncated file and lumped all NaN differences together | Reports corrected (phase0, l1_model, RESULT.md, LOG). `compare_sum.py` uses `zip_longest`, fails on length or malformed lines, and classes each mismatch as non-NaN, NaN sign, NaN quiet bit or NaN payload. Source order: 14,625 sign only, 109,076 payload (55,413 also sign), 0 quiet, 0 non-NaN. Model output digests (both variants) archived in `tests/conformance/model_digests.txt` | truncation test: exit 1; full run: exit 0 |
+| B2 | Experiment failures were swallowed (`echo`, `continue-on-error`). Cosim expectations could go stale. Torch was compared only with itself | `ci/arm_experiments.sh` returns non-zero if any gate fails, and the step is blocking. Expectations record `ci/model_hash.py` of the model's source closure plus the pinned vendor commit and toolchain. `ci/check_model_binding.sh` (Lean job) recomputes the hash, regenerates the first and last chunk of every form and program and 20,205 torch.sum cases, and checks the compiled model against the kernel-evaluated witnesses. Torch is compared against the committed Lean output (`model_neonWheel.txt.gz`) | **Planted-mismatch run 50779743107 (N2): every gate failed** (`reports/phase1/hw/cp1_fixes/plant_run50779743107.txt`); reverted in `fc2cbe8` |
+| B3 | T-4 said "no syscalls"; the footprint wording was too strong; hypotheses undocumented | T-4 rewritten: full syscall table; no trap instructions in our code (`tools/checks/no_trap_insns.sh`); the post is checked at the first returned state only; 48-bit address space, signal invariant and unlimited rlimits are part of the trusted hypotheses; `Returned` does not require a `ret`. The v1 docstring is narrowed | TRUSTED.md |
+| B4 | The frozen budget depended on mutable `Schedule.lean` | Contract v2: `refDepthD` and its closure live in `SpecV2.lean`, whose import closure excludes `Schedule.lean`; the schedule certifies against it (`scheduleCertifiesV2_neonWheel`) | `contract_v2.md` |
+| S1 | The audit skipped internal and private names, did not check `axiom` declarations, accepted any count, and did not check imports | `ci/AxiomAuditLib.lean`: no name exclusion; unapproved `axiom` declarations rejected; `ci/audit_required.txt` headline theorems must exist; every file under `lean/FPLean` must be imported. Lint rejects `axiom` declarations. Fixtures (private theorem, `proof_42`, an `axiom`) must fail, as a CI step | 2,091 theorems, 0 violations; fixtures fail as required |
+| S2 | The skeleton's real spec was empty for n ≥ 2^24+1, and "for all n" hid that | Skeleton v2: the power form is primary for every n; γ is a corollary; v2 ⇒ v1; all-zero input admissible at every n | `skeleton_v2.md` |
+| S3 | No safety on NaN, ∞ or overflow inputs; −0, −∞ and sNaN results were allowed; FPSR could set any bit | Contract v2: safety for every valid call. Special values: +0 for all-zero input when `*out = +0`, a quiet NaN for any NaN in, the ∞ sign when determined, never an sNaN out. FPSR changes are limited to IOC/OFC/UFC/IXC (`fpAdd_flags_just`). The general initial `*out` comes from the binary (`*out +=`) | `contract_v2.md` §3 |
+| S4 | CPU attributions wrong; lp5 count and range wrong; FADDA directed placement and "exact tail" overstated | CPU recorded per run (§3); all results hold on N2 (run 50773983031) and V3 (run 50772885339). lp5 count and range corrected. FADDA generator fixed (version 2: the pair is the first addition). Tail limits stated. Data-path cosim raised to 10^7 per program, with `stp/ldp d`, `ldr/str x` and the integer forms added | `reports/phase1/hw/cp1_fixes/` |
+| S5 | SVE state is lost at ProofLib boundaries; the 2–4 day estimate was not credible | Spike: VL is preserved by every step (`stepExt_vlLen`, `StepReachesExt.with_vlLen`); the tail runs as a full-state `StepReachesExt` block (`sveTailBlock`); composition with ProofLib on both sides. Estimate revised to 5–8 agent-days (§6.1) | `sve_spike.md` |
+| N1 | The report said "mutants m3, M5, M6 satisfy the ℝ contract"; the proofs show less (M5 universal, M6 on its counterexample, m3 only a T1 refutation) | Wording noted here; the kills themselves are unchanged | `Mutation/*.lean` |
+| N3 | Astra's bound remark had the wrong direction and slack; D(2^31) was wrong | Corrected: within 2 of the running maxima, slack 51 at n = 4, a *stronger* admissibility hypothesis; D(2^31) = 461, the running maximum 463 | phase0.md, l1_model.md, §5 |
+| T-6, T-8 | T-6 bundled five facts, and n = 0 was sent to `row_sum`; two copies of the judgment | T-6a–f, one row per fact, with the BF16 condition and n = 0 via `zero_()`. One `subroutineOkExt` in `Trusted/Judgment.lean`. New rows T-9 (FPCR) and T-10 (compiled models) | TRUSTED.md |
+
+New CI gate `ci/check_statements.sh` covers every `-- STATUS:` file and every `Trusted/*.lean`. It
+fails unless `ci/statements.sha256` records the file's current hash, so a statement change is always an
+explicit edit. Once statements are approved, a comparator against the approved text replaces this
+stand-in.
+
+The gate self-test needed one pushed commit that deliberately fails lint and the audit (`fcade9e`,
+reverted at once by `fc2cbe8`). That is an intended exception to "lint and audit pass before every
+push"; the brief asks for exactly this demonstration.

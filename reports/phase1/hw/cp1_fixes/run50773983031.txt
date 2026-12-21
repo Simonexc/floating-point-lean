@@ -1,0 +1,54 @@
+# CI run 50773983031 (source: vm/work 934026e6722c3372128a55eb4400099d02c52a4f), branch ci-results/run-50773983031-1
+## CPU
+Vendor ID:                               ARM
+Model name:                              Neoverse-N2
+Flags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc fla
+## experiments_status.txt
+fp_cosim exit 0
+prog_cosim exit 0
+torch_sum_conformance exit 0
+overall exit 0
+## fp_cosim/summary.txt
+[09:51:06] host aarch64, 4 cpus, runner prefix '', cc gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+[09:51:06] FPCR = 0 and SVE VL = 128 bits confirmed by hw
+[09:51:11] fadd_s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 5s
+[09:51:16] fadd_4s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 5s
+[09:51:21] fadda_s: 10000000 cases (30000 directed), 100 chunks, 0 failing chunks, 5s
+[09:51:27] faddp_s: 10000000 cases (2500 directed), 100 chunks, 0 failing chunks, 6s
+[09:51:27] RESULT: PASS, 0 mismatching chunks
+## prog_cosim/summary.txt
+[09:51:27] host aarch64, 4 cpus, runner prefix '', cc gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+[09:51:27] FPCR = 0 and SVE VL = 128 bits confirmed by phw
+[09:52:07] dup: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[09:52:46] ldpq: 10000000 cases, 100 chunks, 0 failing chunks, 39s
+[09:53:26] ldurq: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[09:54:06] ldrq: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[09:54:46] spq: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[09:55:26] scal: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[09:56:06] movi: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[09:56:46] wl: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[09:57:26] wlz: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[09:58:05] ptrue: 10000000 cases, 100 chunks, 0 failing chunks, 39s
+[09:58:45] ld1w: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[09:59:26] tail: 10000000 cases, 100 chunks, 0 failing chunks, 41s
+[10:00:06] spdx: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[10:00:46] intops: 10000000 cases, 100 chunks, 0 failing chunks, 40s
+[10:00:46] RESULT: PASS, 0 mismatching chunks
+## torch_sum/summary.txt
+[10:00:46] seed 20261221 scale 1.0 host aarch64 cpu 'Neoverse-N2' python Python 3.12.3
+2.16.0+cpu 3136e671b6655d0fc6b0ac390914ce030fdb473c
+[10:03:08] generated 1045293 cases, 1287061630 bytes in 140s
+[10:03:24] default: torch 2.16.0+cpu git 3136e671b6655d0fc6b0ac390914ce030fdb473c capability DEFAULT threads 1 byteorder little, 1045293 results in 16s
+[10:03:24] auto: torch 2.16.0+cpu git 3136e671b6655d0fc6b0ac390914ce030fdb473c capability SVE128 threads 1 byteorder little, 1045293 results in 16s
+[10:03:24] auto and default results are identical
+[10:03:27] auto vs Lean model (neonWheel): cases 1045293 mismatches 0 malformed 0 length-ok True
+[10:03:29] default vs Lean model (neonWheel): cases 1045293 mismatches 0 malformed 0 length-ok True
+[10:03:29] RESULT: PASS
+## torch_sum/compare_auto.txt
+cases 1045293 mismatches 0 malformed 0 length-ok True
+  classes: non-nan 0, nan-sign 0, nan-quiet 0, nan-payload 0
+## torch_sum/compare_default.txt
+cases 1045293 mismatches 0 malformed 0 length-ok True
+  classes: non-nan 0, nan-sign 0, nan-quiet 0, nan-payload 0
+## torch_sum/cases.sha256
+df26e65a24a03535231e010eabe5ad810ffb05c3c86a670d1e5ddef7d0cf4407  cases.txt

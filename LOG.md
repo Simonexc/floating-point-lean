@@ -3,6 +3,51 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-21 — Checkpoint 1 corrections pass (tasks/CP1_FIXES.md), VM session
+
+**Plan:** the brief's seven items, in order. I did items 1–4 myself. Items 5 (contract v2; skeleton
+v2) and 6 (SVE spike) went to three parallel agents, each limited to two heavy Lean processes.
+
+**Outcome:** all items done; details in `reports/phase1.md` §9. Stopped; Phase 2 not started.
+
+**What was tried and what failed:**
+- Every Astra claim I checked was true; none was disputed.
+- Audit-library typing:
+  - `run_cmd` with a multi-line argument does not parse;
+  - `MessageData` counters needed explicit `Nat`.
+
+  Each took one retry.
+- The first lint regex for `axiom` declarations hit a doc-comment line; it was tightened to
+  `axiom name … :`.
+- `ci/statements.sha256` briefly listed an uncommitted agent file. One CI run (`e039548`) is
+  therefore expected to fail its statement step; fixed in `e065f6c`.
+- `torchsum_model --depth` at n = 2^31 does not finish in 100 s, so D(2^31) = 461 came from `#eval`.
+- Gate self-test: the planted commit `fcade9e` deliberately fails lint and the audit, and was
+  reverted at once (`fc2cbe8`). This is the one intended exception to "lint and audit before every
+  push".
+
+**Costs (agent wall-clock, attempts, approximate tokens):**
+
+| Work | Wall-clock | Attempts | Tokens | Lean lines |
+|---|---|---|---|---|
+| Contract v2 (agent) | 0.4 h | ~30 Lean runs | ~0.3 M | 1,247 |
+| Skeleton v2 (agent) | 0.05 h | 4 builds | ~0.1 M | 314 |
+| SVE spike (agent; 6 h time-box) | 1.0 h | ~65 Lean runs | ~0.3 M | 1,407 |
+| Orchestrator: evidence, gates, audit, TRUSTED, reports | ~2.5 h | – | ~0.4 M | – |
+
+Other costs:
+- Model-digest regeneration: 59 s for FP (20 jobs); 26 min for the 14 × 10^7 programs (40 jobs); the
+  conformance model about 3 min.
+- `ci/check_model_binding.sh`: 18 min single-threaded.
+
+**Hardware runs** (CPU from `lscpu`):
+
+| Run | CPU | Result |
+|---|---|---|
+| 50772885339 | V3 | all gates pass |
+| 50773983031 | N2 | all gates pass |
+| 50779743107 (planted) | N2 | every gate fails as required |
+
 ## Phase 1 summary (2026-12-21): stopped at Checkpoint 1, awaiting the owner
 
 Report: `reports/phase1.md`, with decisions requested in §7.
