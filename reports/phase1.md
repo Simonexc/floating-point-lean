@@ -26,7 +26,7 @@ incrementally; the clean ProofLib build is about 10 min with a 5.6 GB peak.
 | 3. Generic T2 (L2) | **Proved**: `|ŝ − s| ≤ ((1+u)^h − 1)·Σ|xᵢ| ≤ γ_h·Σ|xᵢ|` for any summation tree of depth h, with gradual underflow handled. Also an ℝ-level no-overflow condition, coverage, and the foldl corollary | `Lemmas.sumTree_error_holds`, `…_errorGamma_holds`, `…_noOverflowSuff_holds`, `higham_gamma_bound`, `foldl_fadd32_error`; witnesses `sumTree_nonvacuous`, `foldl_fadd32_nonvacuous` |
 | 4. Walking skeleton, binary → ℝ | **Proved, for all n**, in AlphaProof's trusted `Specs.Dsl.subroutine_ok` form: termination, no fault, AAPCS64 return, callee-saved registers preserved, `s0` finite, error ≤ γ_{n−1}·Σ\|xᵢ\| | `Skeleton.skeleton_sum_trusted : SkeletonSumTrusted` (and the ProofLib form `skeleton_sum`); witness `skeleton_trusted_nonvacuous` (a concrete 15-step kernel-evaluated run satisfying every hypothesis) |
 | 4'. Review-requested spike: all-n T1 of a loop containing vector `FADD` | **Proved** over the extended semantics (`StepReachesExt`), by segment-and-glue | `Spikes.VSum.vsum_T1 : VSumT1` (`kernels/spike_vsum`, 56 instructions) |
-| 5. Proposed flagship contract | Model level (a): **proved for all n**: coverage, depth ≤ D(n) (exact closed form), accuracy, special values. Binary level (b): statement shape | `TorchSum.modelContract_neonWheel_holds`, `schedule_coverage`, `schedule_depth_le_depthD`, `torchSum_accuracy`, `modelContract_nonvacuous_554`; `VisT1`, `VisContract` (unproved shape) |
+| 5. Proposed flagship contract | Model level (a): **proved for all n**: coverage, depth ≤ D(n) (closed form; equality to the exact depth is measured, not proved), accuracy, special values. Binary level (b): statement shape | `TorchSum.modelContract_neonWheel_holds`, `schedule_coverage`, `schedule_depth_le_depthD`, `torchSum_accuracy`, `modelContract_nonvacuous_554`; `VisT1`, `VisContract` (unproved shape) |
 | 6. Mutation smoke | 6 mutants (4 binary, 2 model), each with a concrete counterexample **and a Lean-proved kill** | `Mutation.m{1,2,3,4}_kill`, `rev_kill`, `negZero_kill` |
 | 7. This report | | |
 
@@ -52,17 +52,18 @@ No extra axioms (`ci/approved_axioms.txt` is empty).
 | `FADD v.4s` (T-3), full V0 + FPSR | 10^7 | 0 | same |
 | `FADDA s, p, s, z.s` (T-3), 12 predicate patterns, VL = 128 | 10^7 (30,000 directed) | 0 | same |
 | `FADDP s, v.2s` | 10^7 | 0 | same |
-| Data-path forms: `mov s,v.s[i]`, `ldp/ldur/ldr/stp q`, `ldr/str s`, `movi`, `mov v.16b`, `whilelo` (P and NZCV), `ptrue`, `ld1w` with partial predicates and guard-page faults | 1.11·10^7 | 0 | `reports/phase1/hw/prog_cosim_run50705352114.txt` |
+| Data-path forms: `mov s,v.s[i]`, `ldp/ldur/ldr/stp q`, `ldr/str s`, `movi`, `mov v.16b`, `whilelo` (P and NZCV), `ptrue`, `ld1w` with partial predicates and guard-page faults | 1.01·10^7 (10^6 per program, `ptrue` 10^5: **below the brief's 10^7 per form**) | 0 | `reports/phase1/hw/prog_cosim_run50705352114.txt` |
 | The exact SVE128 tail loop of `vectorized_inner_sum` (`whilelo`/`ld1w`/`fadda`, n = 0..32, data ending at a guard page) | 10^7 | 0 | same |
 | L1 model `neonWheel` vs `torch.sum` (SVE128 and DEFAULT, 1 thread) | 1,045,293 | 0 (NaN payloads included) | `reports/phase0/hw/conformance/RESULT.md` |
-| L1 model vs `torch.sum` at `level_power = 5` (n ∈ [2^24+32, 2^25]) | 16 (4.6·10^8 elements) | 0 | `reports/phase1/hw/conformance_lp5/RESULT.md` |
+| L1 model vs `torch.sum` at `level_power = 5` (n ∈ [2^24+32, 2^25]) | 16 (4.6·10^8 elements; about 100 were asked for) | 0 (artefacts committed) | `reports/phase1/hw/conformance_lp5/RESULT.md` |
 
 Directed vectors are TestFloat-style: all pairs of 50 special values (±0, subnormal edges, ties, ±max,
 the overflow tie, ±∞, qNaN/sNaN with distinct payloads), with every pair in every lane. Seeded random
 cases mix cancellation, half-ulp ties, and subnormal and near-overflow exponents. Both sides regenerate
 the cases from a seed and compare per-chunk sha256 digests; the generators are byte-identical on x86 and
-aarch64. Sensitivity was checked: swapped FPAdd operands, reversed FADDA order, a wrong loop step and a
-wrong branch condition are all detected. QEMU agrees everywhere too, but is not used as an oracle.
+aarch64. The cosim agent reports a sensitivity check: swapped FPAdd operands, reversed FADDA order, a wrong
+loop step and a wrong branch condition are all detected. It ran under QEMU and no log of it is
+committed. QEMU agrees everywhere too, but is not used as an oracle.
 
 ## 4. Proof costs
 
@@ -101,13 +102,18 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
 
 ## 6. Open problems
 
-1. **Flagship binary T1 (`VisT1`) is unproved.** That is Phase 2+ work. The route is chosen and
-   demonstrated: segment-and-glue (`vsum_spike.md`). It has about 73 segment boundaries (72 vector
-   `FADD`s and 1 `FADDA`), and the spike author estimates 2–4 agent-days. The real risks:
-   - the ProofLib stepper on 128-bit lane state;
-   - negative-offset loads;
-   - the `i & mask` cascade invariant over symbolic m;
-   - the SVE predicate state across the tail loop.
+1. **Flagship binary T1 (`VisT1`) is unproved.** That is Phase 2+ work. Segment-and-glue over
+   `StepExt` works on a 56-instruction NEON loop (`vsum_spike.md`), but that spike has one vector-FADD
+   position, one accumulator and no SVE state. It does not test:
+   - ProofLib stepping of `whilelo`, `ld1w` and P registers;
+   - an FADDA boundary;
+   - 32 live 128-bit accumulators with spills;
+   - the `i & mask` cascade invariant over symbolic m.
+
+   The spike author's 2–4 agent-day estimate is therefore **not evidence-based**, and Phase 0's
+   2–3.5× script growth per schedule change argues against it. Next spikes, per the review: T1 of the
+   8-instruction SVE tail program over `StepReachesExt`; the DEFAULT variant first (no SVE state);
+   concrete kernel evaluation at fixed n.
 2. Two copies of `subroutineOkExt` (VSum, TorchSum) must be unified into `lean/FPLean/Trusted/`
    before approval.
 3. **The trusted-form binary statements need a writable buffer** (`↦ₛ`). The ProofLib form allowed a
@@ -149,9 +155,60 @@ Decisions requested from the owner:
 2. Approve trusted rows T-3 through T-8.
 3. Confirm the T1 route: segment-and-glue over the separate `StepExt` relation (recommended), or a
    patched vendor fork.
+5. Decide whether the contract budget uses `depth` (`depthD`, current) or the tighter `depthNZ`. This
+   must happen before freezing, because tightening later is a statement change.
 4. Approve the scope hypotheses: single thread, contiguous float32, SVE128 at VL = 128 or DEFAULT,
    FPCR = 0.
 
+### What I recommend approving now, and what not
+
+This follows the independent review, which I agree with.
+
+**Approve now:**
+- the bridge statements (`SpecFAdd32`, `SpecVector`);
+- the T2 statements (`SumTree`, `SpecSumTree`);
+- `Schedule.lean` as the versioned L1 model;
+- contract part (a) (`ModelContract`), after decision 5;
+- the trusted-form skeleton statements `SumT1Trusted` and `SkeletonSumTrusted`;
+- trusted rows T-3, T-4, T-5 (spikes only) and T-7;
+- the FPSR policy;
+- the scope hypotheses.
+
+**Do not approve yet:**
+- `VisT1`, `VisContract` and `visSpec`. They are a draft shape: unproved, no witness, no pinned bytes.
+- T-6. It must be split into one row per dispatch fact.
+- T-8. It must first become one definition in `Trusted/`.
+- The ProofLib-form spike statements (`Skeleton/Spec.lean`, `Spikes/{Add,Sum,SumUnroll2,SumN2}`). These
+  are evidence only; the trusted form is what should be frozen.
+
 ## 8. Fable review
 
-See `reports/reviews/2026-12-21-fable-phase1.md`; the key points are summarised below.
+The full review is in `reports/reviews/2026-12-21-fable-phase1.md`.
+
+**Verdict:** the proved work is sound, with no vacuity, no hidden weakening and no unsound trusted
+definition; T-3 is faithful to the ASL. `VisT1` is not ready for approval, and the Phase 2 estimate is
+not evidence-based.
+
+I accepted all of its points. Fixed in this report and TRUSTED.md:
+- the data-path count (1.01·10^7) and the below-bar note;
+- the lp5 artefacts, now committed: `reports/phase1/hw/conformance_lp5/` holds the torch outputs and
+  the model outputs, which are byte-identical;
+- the "closed form" wording;
+- the §6.1 estimate;
+- the approval lists above.
+
+Still open, and carried into Phase 2:
+- unify `subroutineOkExt` into `Trusted/`;
+- the wheel bytes sha chain;
+- a `VisT1` witness;
+- split T-6;
+- missing TRUSTED.md rows: the compiled cosim model, FPCR at kernel entry, the `pureMem` no-signals
+  note;
+- the SVE-tail spike;
+- 10^7 per data-path form, plus the missing forms (`stp/ldp d`, `ldr/str x`, integer forms);
+- `depthNZ`;
+- `*out` generalisation;
+- `FaddV4S_Lane` and `Fadda_Fold` without FPSR;
+- `SumTree` unification;
+- the bridge zero-sign and IXC/UFC gaps;
+- the `CheckSVEEnabled` note.
