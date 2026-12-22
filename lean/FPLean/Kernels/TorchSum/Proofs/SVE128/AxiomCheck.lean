@@ -2,6 +2,8 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.KitMem
 import FPLean.Kernels.TorchSum.Proofs.SVE128.KitLoop
 import FPLean.Kernels.TorchSum.Proofs.SVE128.Pinned
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamB
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamC
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamCLoop
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamD
 
 /-! Build-time axiom gate for Phase 2 (as `FPLean/Spikes/Integration/AxiomCheck.lean`). -/
@@ -50,3 +52,33 @@ info: 'FPLean.Kernels.SVE128.sideSmallN_field' depends on axioms: [propext, Clas
 info: 'FPLean.Kernels.SVE128.sideNoBlk_field' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.sideNoBlk_field
+
+/--
+info: 'FPLean.Kernels.SVE128.left1_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.left1_field
+
+/--
+info: 'FPLean.Kernels.SVE128.left2_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.left2_field
+
+/--
+info: 'FPLean.Kernels.SVE128.left3_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.left3_field
+
+/--
+info: 'FPLean.Kernels.SVE128.leftLoop_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.leftLoop_field
+
+/--
+info: 'FPLean.Kernels.SVE128.sideNoLeft_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.sideNoLeft_field
+
+/--
+info: 'FPLean.Kernels.SVE128.sideNoVt_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.sideNoVt_field
