@@ -54,3 +54,4 @@ import FPLean.Skeleton.SpecRealV1
 import FPLean.Skeleton.SpecTrustedV1
 import FPLean.Spikes.Body.AxiomCheck
 import FPLean.Spikes.Cascade.AxiomCheck
+import FPLean.Spikes.Integration.AxiomCheck
