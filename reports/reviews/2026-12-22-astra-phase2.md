@@ -1,0 +1,32 @@
+# Independent review of the Phase 2 flagship proof (vm/work 5adec88)
+
+**CONFIRMED WITH CAVEATS**
+
+I found no weakening of the frozen statement, hidden proof assumption, or vacuity explaining the speedup. Both headline theorems are supported by the reviewed files, assuming successful compilation. I did reproduce a false positive in the byte checker.
+
+1. **Should-fix — The literal checker can accept incorrect bytes.** `tools/checks/pinned_code.py:23–35` strips block comments before line comments using regular expressions, which disagree with Lean's nested-comment lexer. I tested this replacement for the first byte entirely in memory:
+
+   ```lean
+   -- /-
+   0x9e#8, /- /- -/
+   0x9f#8,
+   -- -/
+   ```
+
+   The checker reported success with the expected SHA256. Lean 4.36.0 reported length 1476 and first byte `0x9e`. An ordinary one-byte mutation correctly failed. This bypass affects the Python checker independently. The unchanged word proofs and statement hash provide additional protection. Replace regex comment removal with a canonical source comparison or check Lean's evaluated literal directly.
+
+2. **Note — The committed bytes are correct.** `PinnedCode.lean:19–142`, `kernels/torch_sum/wheel/bytes.sha256:4,9`, `tools/wheel/extract.sh:35–57`. I found the cached wheel, verified its SHA256, extracted the library in memory and verified its SHA256. `readelf` identifies the SVE128 float specialization as a local `FUNC` at `0x33dc3b0`, size 1476, ending exclusively at `0x33dc974`. The caller branches there (`cascade_sum_float_loop_SVE128.raw.s:263`). Both Python checks passed. Independently, I checked by Lean `rfl` via stdin that the committed literal equals the bytes read directly from the ELF executable segment. All 27 word lists together cover exactly 369 instructions without gaps or overlaps (`Pinned.lean:52–80`, `Integration/Outer.lean:536–542`, `Integration/Open.lean:95–98`).
+
+3. **Note — Execution semantics are substantive.** `Trusted/ISAExt.lean:136–172`, `Trusted/Judgment.lean:51–59`, vendor `ISA/Semantics.lean:102–123`, `Specs/Dsl/Core.lean:142–163,185–191`. Before success, inductive reachability requires running status, at least one successor, and success along **every** successor. Stuck states and divergent branches cannot discharge it. Unclaimed undecodable words halt. Permission faults produce exceptions (`ISA/Eval.lean:486–509`, `SveEvalMem.lean:294–302`). Neither qualifies as success. Panic, exit and OOM alternatives have false posts. A state already satisfying the outcome needs no further step.
+
+4. **Should-fix — The statement review overstates memory guarantees and misdescribes the tail.** `reports/statement_review_T1V2_SVE128.md:11,22,36`. Vendor `SepLogic.lean:98–100,131–138,182–193,215–227` permits agreeing read-only heaps to overlap. The output is exclusive. Neither `R` nor the existential can conceal an incorrect result because the same `r` must satisfy the exact equation and all four output bytes (`SpecVisBinary.lean:57–64`, `T1V2.lean:45–47`). Framing constrains the reached state, without excluding transient accesses. The scalar tail is **n mod 8**, including four elements at n=4 (`Schedule.lean:229–242`, `StreamETail.lean:67–69`).
+
+5. **Note — Genuine non-vacuity, with limited mechanized coverage.** `EntryWitness.lean:108–132,260–268` supplies every required hypothesis for `pinnedCode`, plus the length fact. `Final.lean:60–64` directly applies the headline theorem. LR is `0x5001`, different from entry, so immediate success is impossible. It is an unmapped, misaligned return address, acceptable under `Returned`. For larger n, the same construction can place input at `0x10000`, immediately above the stack, update its pointer and x3, and allocate `4n` bytes through the 48-bit limit. This covers n=96, 512 and much larger sizes informally. The committed witness does not mechanize that generalization. `RealisableV2.lean:74–102` proves only the upper bound. Even equality at `2^46` leaves no room for exclusive output.
+
+6. **Note — The kit explains the speedup.** All 18 field conclusions matched `Integration/Open.lean:23–91` textually after whitespace normalization. `Kit.lean:23–30` checks fetch and decode. `KitMem.lean:175–180` changes the tracked memory after stores. `KitLoop.lean:190–244` proves the loop by induction. I checked subsequent fetches, loop instantiation, tail and output ordering (`StreamC.lean:172–185`, `StreamCLoop.lean:84–88`, `StreamETail.lean:115–131`, `StreamEStore.lean:196–210`). No suspicious instance, macro, simp attribute, auxiliary assumption or region substitution surfaced. The existing composition already handles the branch structure (`Integration/Compose.lean:239–310`).
+
+7. **Should-fix — Gates and reporting.** Both names are required (`ci/audit_required.txt:84–85`). I independently reproduced both type hashes (`required_types.sha256:8–9`). All 87 statement records passed. `AxiomCheck.lean:140–153` guards the allowlist and is imported (`lean/FPLean.lean:80`). CI wires both byte checks (`ci.yml:70–75,198–207`, `ci/arm/torch_sum_conformance.sh:38`). Owner-controlled comparison still targets CP1 (`ci/check_approved.sh:27`). README and LOG correctly reserve completion. The statement review incorrectly calls the binary contract approved at line 28. `LOG.md:45–58` omits per-proof tokens and attempt counts required by `PLAN.md:31`. Section 9's timings are reported aggregates, which I could not independently substantiate.
+
+8. **Note — Required public qualifiers.** `TRUSTED.md:9–24,50–75`, `SpecVisBinary.lean:23–53`, vendor `Dsl/Linux.lean:41–54`. State the exact pinned wheel and function, trusted ISA and extensions, FPCR=0, VL=128, one contiguous float32 row, arbitrary initial output, `4 ≤ n < 2^61` subject to realizable 48-bit mappings, aligned executable code, argument registers, nonwrapping input, memory permissions, 176-byte frame, aligned SP, signal invariant and unlimited modeled AS/DATA/FSIZE limits. These real-call assumptions are not established universally. Claim eventual correct outcome only, with possible zero steps, no first-return guarantee, confinement guarantee or executed-`ret` proof. Dispatch, initialization, threading, n<4 and other binaries remain outside. Binary v2.2 remains proposed and its numerical bounds are conditional (`SpecV2.lean:113–133`).
+
+I did not rebuild, run external proof checkers, execute hardware tests or verify remote CI results. No files were modified.

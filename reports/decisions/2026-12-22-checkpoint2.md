@@ -33,3 +33,7 @@
 - **Ruleset 30173553.** Only `refs/heads/approved/cp2` was exempted while the ref was created. The ruleset was then restored and compared equal to the saved original (no bypass actor, no exemption).
 - **Lock tests from the VM's deploy key, all rejected:** force-moving and deleting `approved/cp2`, deleting `approved/cp1`, creating `approved/vm-test3`.
 - **CI** now compares with `approved/cp2`.
+
+## Mistakes in the review the owner read (found 2026-12-22, after approval)
+
+`reports/statement_review_T1V2_SVE128.md` at c50e2c4, and the chat summary of it, described the statement wrongly in four places; the corrected file lists them. The most important: T1 implies the binary contract v2.2, whose statement is **proposed**, not approved. Only the model-level contract v2.2 is approved. The Lean statement that was approved is unchanged. The owner is told of these mistakes together with the Phase 2 result.
