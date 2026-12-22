@@ -52,6 +52,9 @@ jobs:
       - name: Headline theorem types as recorded (ci/required_types.sha256)
         if: ${{ !cancelled() }}
         run: ci/check_required_types.sh
+      - name: Compared approved files hold only approved declarations (and its fixtures)
+        if: ${{ !cancelled() }}
+        run: ci/approved_decls_check.sh
       - name: Axiom audit fixtures (each must fail the audit)
         if: ${{ !cancelled() }}
         run: ci/audit_fixtures/run.sh

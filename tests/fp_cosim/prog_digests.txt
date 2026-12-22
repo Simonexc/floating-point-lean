@@ -1,5 +1,5 @@
 # Program cosim digests (tests/fp_cosim/README.md). pgen version 2, seed 20261221, chunk 100000, progs.txt sha256 c35cd2d48bcec2b72f397d41c678008d16682ccef93f64541cd604e9ca3d4739.
-# model-hash 8ae8a877c2547786d93ae39e1b05a11e01f14625e8427f3cb3564956143dbbb5 (ci/model_hash.py ProgCosim tests/fp_cosim/progs.txt)
+# model-hash a42d70c8a84abcc8aaed7f095e14d5371656607f32d3c4aa83578443c312f644 (ci/model_hash.py ProgCosim tests/fp_cosim/progs.txt)
 # name chunk sha256(case lines) sha256(model output lines)
 dup 0 a3c03d56ce4890b28c3a03a0ce3871a5683bacb1b40302f892b13bbc42f553b4 7e1fc2030c6362521bd88b8a548051063a4b3bec327aa903d67429a605f41c2e
 dup 1 a00cc093cb3749f045dfc38485143335a3541c5fbd90ae1d5dd11aef8bce7d22 ed06c824c689678b23c0813f19dc8b158a198858a26f72f53dca41a7f65fdd55

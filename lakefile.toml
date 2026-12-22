@@ -55,3 +55,10 @@ roots = ["AxiomAuditBuild"]
 name = "prog_cosim_model"
 srcDir = "tests/fp_cosim"
 root = "ProgCosim"
+
+# Checkpoint 1: every file compared with the approved ref holds only approved declarations
+# (ci/approved_statements.txt). Built explicitly by CI (outputs deleted first, so it always reruns).
+[[lean_lib]]
+name = "ApprovedDeclsCheck"
+srcDir = "ci"
+roots = ["ApprovedDeclsCheck"]

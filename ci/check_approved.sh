@@ -11,6 +11,9 @@
 #      either, or if the ci/required_types.sha256 line of any listed theorem differs or is missing;
 #   4. fails if HEAD's ci/approved_statements.txt drops any file/decl/theorem line of the ref's copy.
 # Every step's status is checked; any error FAILS (exit 1). Exit 0 only if everything matches.
+# The comparison is whole-file. Every compared file holds only approved declarations: the CI lean job
+# checks that with ci/ApprovedDeclsCheck.lean (ci/approved_decls_check.sh), so a proposed declaration
+# placed in a compared file fails there instead of being silently frozen here.
 #
 # CHANGING AN APPROVED STATEMENT from now on needs a NEW owner-created ref approved/cpN (and this
 # script, or its APPROVED_REF setting in .github/workflows/ci.yml, pointed at it). An agent cannot do
