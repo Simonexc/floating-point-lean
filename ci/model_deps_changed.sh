@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Decides whether CI must run the FULL model-binding regeneration (ci/check_model_binding.sh --full).
 # Usage: ci/model_deps_changed.sh [VERIFIED_COMMIT...]
-#        ci/model_deps_changed.sh --markers FILE   (FILE: `git ls-remote --heads origin
-#                                                  'ci-results/model-full-ok-*'` output)
-# VERIFIED_COMMITs are commits whose full regeneration PASSED in CI. In CI they come from the marker
-# branches ci-results/model-full-ok-<sha>, which the workflow's model-full-mark job pushes (with the
-# workflow's GITHUB_TOKEN, contents: write) only after all 12 shards passed. Anyone with push access to
-# the repository can also create such a branch; protecting the pattern is an owner decision
-# (reports/phase1.md §7, decision 12). A marker is used only if its name's <sha> equals the commit it
-# points to (round 4); others are ignored.
+#        ci/model_deps_changed.sh --verified FILE   (FILE: one 40-hex sha per line, the output of
+#                                                   ci/model_markers.py)
+# VERIFIED_COMMITs are commits whose full regeneration PASSED in CI. Since Checkpoint 1 (decision 12)
+# they come from workflow-run artifacts `model-full-ok-<sha>`, which the workflow's model-full-mark job
+# uploads only after all 12 shards passed, read through the Actions API by ci/model_markers.py (which
+# checks name, run, workflow file, event and expiry). Artifacts, unlike branches, cannot be created by a
+# git push. The old marker branches ci-results/model-full-ok-* are no longer read.
 # Prints "false" only if some verified commit exists locally and no model dependency or committed
 # expectation differs between it and HEAD; "true" otherwise. Fails closed: every dependency query,
 # existence check and diff is checked on its own (no `x=$(…) || …` that could hide a failure), and
@@ -40,7 +39,7 @@ fixed=(vendor/code-verification lean-toolchain lake-manifest.json lakefile.toml
   tests/fp_cosim/params.sh tests/fp_cosim/gen.c tests/fp_cosim/pgen.c tests/fp_cosim/progs.txt
   tests/fp_cosim/digests.txt tests/fp_cosim/prog_digests.txt tests/conformance/gen_sum_cases.py
   tests/conformance/model_digests.txt tests/conformance/model_neonWheel.txt.gz
-  ci/check_model_binding.sh ci/model_hash.py ci/model_deps_changed.sh .github/workflows/ci.yml)
+  ci/check_model_binding.sh ci/model_hash.py ci/model_deps_changed.sh ci/model_markers.py .github/workflows/ci.yml)
 printf '%s\n' "${fixed[@]}" >> "$tmp" || full "cannot record the dependency list"
 want=$(( want + ${#fixed[@]} ))
 mapfile -t files < "$tmp" || full "cannot read the dependency list back"
@@ -52,13 +51,11 @@ read -r lines < "$tmp.n" || full "cannot read the dependency count"
   || full "dependency list has '$lines' lines, $want recorded"
 for f in "${files[@]}"; do [ -n "$f" ] && [ -e "$f" ] || full "dependency '$f' does not exist"; done
 verified=()
-if [ "${1:-}" = "--markers" ]; then
-  [ -r "${2:-}" ] || full "marker list '${2:-}' unreadable"
-  while read -r target ref; do
-    suffix=${ref#refs/heads/ci-results/model-full-ok-}
-    if [[ "$ref" == refs/heads/ci-results/model-full-ok-* && "$suffix" =~ ^[0-9a-f]{40}$ && "$target" == "$suffix" ]]; then
-      verified+=("$target")
-    else echo "model deps: ignoring marker '$ref' -> '$target' (name and target differ, or malformed)" >&2; fi
+if [ "${1:-}" = "--verified" ]; then
+  [ -r "${2:-}" ] || full "verified-commit list '${2:-}' unreadable"
+  while read -r line || [ -n "$line" ]; do
+    if [[ "$line" =~ ^[0-9a-f]{40}$ ]]; then verified+=("$line")
+    else echo "model deps: ignoring malformed verified-commit line '$line'" >&2; fi
   done < "$2"
 else verified=("$@"); fi
 [ "${#verified[@]}" -gt 0 ] || full "no verified commit given"

@@ -5,9 +5,11 @@ name: ci
 #  - pass the strict axiom allowlist audit and the source lint,
 #  - keep the committed model expectations in sync with the trusted model,
 #  - pass the audit fixtures (each must fail) and the statement-hash check,
+#  - (separate job approved-statements) keep every approved statement equal to the owner-controlled
+#    ref approved/cp1 (ci/check_approved.sh); its failure does not stop the other jobs,
 #  - keep the committed hardware expectations bound to the current Lean models (hash + sample on
 #    every push; FULL regeneration, sharded, whenever a model dependency or expectation differs from
-#    every commit whose full regeneration passed (marker branches ci-results/model-full-ok-<sha>),
+#    every commit whose full regeneration passed (workflow-run artifacts model-full-ok-<sha>),
 #    weekly, and on manual dispatch),
 #  - pin the type of every headline theorem, and pass the comparison-gate negative fixtures,
 #  - agree bit-for-bit with real AArch64 hardware on the cosim cases, the data-path programs and the
@@ -79,6 +81,9 @@ jobs:
 
   model-deps:
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read     # list the model-full-ok-<sha> artifacts (ci/model_markers.py)
+      contents: read
     outputs:
       full: ${{ steps.d.outputs.full }}
     steps:
@@ -88,15 +93,19 @@ jobs:
       - id: d
         name: Did a model dependency or expectation change since the last commit whose full regeneration passed?
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          # verified commits: marker branches ci-results/model-full-ok-<sha>, pushed by model-full-mark
-          # below only after every shard passed. No marker, or any error, means a full regeneration.
+          # verified commits: workflow-run artifacts model-full-ok-<sha>, uploaded by model-full-mark
+          # below only after every shard passed (decision 12: a git push cannot create them; the old
+          # marker branches ci-results/model-full-ok-* are not read). ci/model_markers.py checks each
+          # artifact's name, run, workflow file, event and expiry and fails closed on any API error;
+          # no verified commit, or any error, means a full regeneration.
           if [ "${{ github.event_name }}" = schedule ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then full=true
           else
-            # the script validates each marker (its name's sha must equal its target) and fails closed
-            if git ls-remote --heads origin 'ci-results/model-full-ok-*' > /tmp/markers; then
-              git fetch -q origin $(awk '{ print $1 }' /tmp/markers) 2>/dev/null || true
-              full=$(ci/model_deps_changed.sh --markers /tmp/markers) || full=true
+            if python3 ci/model_markers.py > /tmp/verified; then
+              [ -s /tmp/verified ] && { git fetch -q origin $(cat /tmp/verified) 2>/dev/null || true; }
+              full=$(ci/model_deps_changed.sh --verified /tmp/verified) || full=true
             else full=true; fi
           fi
           [ "$full" = false ] || full=true
@@ -138,11 +147,27 @@ jobs:
     needs: [model-deps, model-binding-full]
     if: ${{ github.event_name == 'push' && needs.model-deps.outputs.full == 'true' }}
     runs-on: ubuntu-24.04
+    permissions: {}     # no repository access: the marker is a workflow-run artifact, not a branch
+    steps:
+      - run: mkdir -p marker && echo "${{ github.sha }}" > marker/sha.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-full-ok-${{ github.sha }}
+          path: marker/sha.txt
+          retention-days: 90
+          if-no-files-found: error
+
+  approved-statements:
+    # Decision 13: approved statements must equal the owner-controlled ref refs/heads/approved/cp1
+    # (ci/check_approved.sh reads the list from the ref, never from HEAD). A separate job, so that
+    # its failure does not stop any other job.
+    runs-on: ubuntu-24.04
     permissions:
-      contents: write   # only to push the marker branch ci-results/model-full-ok-<sha>
+      contents: read
     steps:
       - uses: actions/checkout@v4
-      - run: git push -q origin "HEAD:refs/heads/ci-results/model-full-ok-${{ github.sha }}"
+      - name: Approved statements equal the approved ref
+        run: ci/check_approved.sh
 
   arm-cosim:
     runs-on: ubuntu-24.04-arm

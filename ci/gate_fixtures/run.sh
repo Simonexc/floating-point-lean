@@ -91,6 +91,8 @@ must_pass negctl_expected_diagnostic ci/arm/neg_control.sh missing_listing 'miss
 
 # --- full-regeneration decision (ci/model_deps_changed.sh: "true" unless a verified commit matches) ---
 is_true() { [ "$("$@" 2>/dev/null)" = true ]; }   # passes iff the decision is a full regeneration
+# full_because DIAG CMD...: passes iff the decision is a full regeneration for the reason DIAG
+full_because() { local d=$1 r; shift; r=$("$@" 2> "$w/deps_err"); [ "$r" = true ] && grep -Eq -- "$d" "$w/deps_err" && return; echo "decision: $r"; cat "$w/deps_err"; return 1; }
 H=$(git rev-parse HEAD)
 must_pass deps_head_verified_is_false bash -c "[ \"\$(ci/model_deps_changed.sh $H 2>/dev/null)\" = false ]"
 must_pass deps_no_verified_commit is_true ci/model_deps_changed.sh
@@ -105,14 +107,39 @@ printf '#!/bin/bash\n[[ "$*" == *"--list CosimExt"* ]] && exit 3\nexec %s "$@"\n
 must_pass deps_one_query_fails_is_full is_true env PATH="$w/bin1:$PATH" ci/model_deps_changed.sh "$H"
 printf '#!/bin/bash\n[[ "$*" == *"--list CosimExt"* ]] && exit 0\nexec %s "$@"\n' "$PYREAL" > "$w/bin4/python3"; chmod +x "$w/bin4/python3"
 must_pass deps_one_query_empty_is_full is_true env PATH="$w/bin4:$PATH" ci/model_deps_changed.sh "$H"
-# a marker whose name does not match its target is ignored (so no verified commit: full)
-printf '%s\trefs/heads/ci-results/model-full-ok-%s\n' "$(git rev-parse HEAD~1 2>/dev/null || echo 0000000000000000000000000000000000000000)" "$H" > "$w/markers_bad"
-must_pass deps_marker_name_target_differ is_true ci/model_deps_changed.sh --markers "$w/markers_bad"
-printf '%s\trefs/heads/ci-results/model-full-ok-%s\n' "$H" "$H" > "$w/markers_ok"
-must_pass deps_marker_valid_is_false bash -c "[ \"\$(ci/model_deps_changed.sh --markers $w/markers_ok 2>/dev/null)\" = false ]"
+# verified-commit list (--verified, the output of ci/model_markers.py): malformed lines are ignored
+printf 'refs/heads/ci-results/model-full-ok-%s\n%s\n' "$H" "${H:0:12}" > "$w/verified_bad"
+must_pass deps_verified_malformed_is_full is_true ci/model_deps_changed.sh --verified "$w/verified_bad"
+must_pass deps_verified_unreadable_is_full is_true ci/model_deps_changed.sh --verified "$w/nonexistent"
+printf '%s\n' "$H" > "$w/verified_ok"
+must_pass deps_verified_valid_is_false bash -c "[ \"\$(ci/model_deps_changed.sh --verified $w/verified_ok 2>/dev/null)\" = false ]"
+# markers from workflow-run artifacts (ci/model_markers.py against a local mock of the Actions API,
+# ci/gate_fixtures/mock_actions_api.py): any API error fails; every mismatch is ignored, so the
+# decision is a full regeneration
+markers() {  # markers SCENARIO: run ci/model_markers.py against the mock serving SCENARIO
+  local pf="$w/port.$1" pid st; rm -f "$pf"
+  python3 ci/gate_fixtures/mock_actions_api.py "$1" "$pf" "$H" & pid=$!
+  for _ in $(seq 50); do [ -s "$pf" ] && break; sleep 0.1; done
+  [ -s "$pf" ] || { kill "$pid"; echo "mock API did not start"; return 1; }
+  env GITHUB_API_URL="http://127.0.0.1:$(cat "$pf")" GITHUB_REPOSITORY=o/r GITHUB_TOKEN=fixture python3 ci/model_markers.py; st=$?
+  kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; return $st; }
+marker_ignored() {  # marker_ignored SCENARIO REASON: exit 0, no verified commit, REASON reported, decision full
+  markers "$1" > "$w/mk.out" 2> "$w/mk.err" || { cat "$w/mk.err"; return 1; }
+  [ ! -s "$w/mk.out" ] && grep -Eq -- "$2" "$w/mk.err" || { cat "$w/mk.out" "$w/mk.err"; return 1; }
+  full_because 'no verified commit has the same model dependencies|no verified commit given' ci/model_deps_changed.sh --verified "$w/mk.out"; }
+must_pass markers_valid_is_false bash -c "$(declare -f markers); w='$w' H='$H' markers valid > '$w/mk1' && [ \"\$(cat '$w/mk1')\" = '$H' ] && [ \"\$(ci/model_deps_changed.sh --verified '$w/mk1' 2>/dev/null)\" = false ]"
+must_pass markers_paginated_found bash -c "$(declare -f markers); w='$w' H='$H' markers paginated > '$w/mk2' && [ \"\$(cat '$w/mk2')\" = '$H' ]"
+must_pass markers_empty_is_full marker_ignored empty '0 verified commit\(s\) from 0 artifact'
+must_pass markers_name_sha_mismatch_ignored marker_ignored name_sha_mismatch "name sha differs from the run's head_sha"
+must_pass markers_other_workflow_ignored marker_ignored other_workflow "ran '.github/workflows/evil.yml'"
+must_pass markers_pull_request_ignored marker_ignored pull_request "triggered by 'pull_request', not push"
+must_pass markers_fork_ignored marker_ignored fork 'is from a fork'
+must_pass markers_expired_ignored marker_ignored expired 'ignoring artifact model-full-ok-[0-9a-f]+: expired'
+must_fail markers_api_error 'HTTP Error 500' markers server_error
+must_fail markers_not_json 'not JSON' markers not_json
+must_fail markers_short_pages 'pagination stopped at 1 of 2 artifacts' markers short_pages
+must_fail markers_no_token 'GITHUB_TOKEN empty' env GITHUB_REPOSITORY=o/r GITHUB_TOKEN= python3 ci/model_markers.py
 # round 5 (B16): the dependency list must not be shortened by a helper that prints part of it.
-# full_because DIAG CMD...: passes iff the decision is a full regeneration for the reason DIAG
-full_because() { local d=$1 r; shift; r=$("$@" 2> "$w/deps_err"); [ "$r" = true ] && grep -Eq -- "$d" "$w/deps_err" && return; echo "decision: $r"; cat "$w/deps_err"; return 1; }
 SORTREAL=$(command -v sort); WCREAL=$(command -v wc)
 mkdir -p "$w/bin5" "$w/bin6" "$w/bin7" "$w/bin8" "$w/bin9"
 # a dependency query that prints part of its list, then fails
@@ -170,6 +197,44 @@ must_fail model_hash_unterminated_comment 'unterminated block comment' python3 -
 import importlib.util
 s = importlib.util.spec_from_file_location('mh', 'ci/model_hash.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
 m.imports('$w/m2.lean')"
+
+# --- approved-statement comparator (ci/check_approved.sh, decision 13) ---
+# A scratch bare "remote" borrowing this repository's objects; synthetic ref commits live in a scratch
+# object directory (gx2), so neither the repository nor its refs keep anything.
+git init -q --bare "$w/apr.git" && printf '%s\n%s\n' "$OBJ" "$w/obj2" > "$w/apr.git/objects/info/alternates"
+mkdir -p "$w/obj2" "$w/bin11"
+gx2() { env GIT_OBJECT_DIRECTORY="$w/obj2" GIT_ALTERNATE_OBJECT_DIRECTORIES="$OBJ" GIT_INDEX_FILE="$w/idx2" \
+  GIT_AUTHOR_NAME=fixture GIT_AUTHOR_EMAIL=fixture@invalid GIT_COMMITTER_NAME=fixture GIT_COMMITTER_EMAIL=fixture@invalid "$@"; }
+synth() {  # synth PATH CONTENTFILE [PATH CONTENTFILE...]: a commit = HEAD's tree with those files replaced
+  gx2 git read-tree HEAD || return 1
+  while [ $# -ge 2 ]; do gx2 git update-index --add --cacheinfo "100644,$(gx2 git hash-object -w "$2"),$1" || return 1; shift 2; done
+  gx2 git commit-tree "$(gx2 git write-tree)" -p HEAD -m "fixture ref"; }
+setref() { git --git-dir="$w/apr.git" update-ref refs/heads/approved/cp1 "$1" 2>/dev/null \
+  || GIT_OBJECT_DIRECTORY="$w/obj2" GIT_ALTERNATE_OBJECT_DIRECTORIES="$OBJ" git --git-dir="$w/apr.git" update-ref refs/heads/approved/cp1 "$1"; }
+apr() { gx2 env APPROVED_REMOTE="$w/apr.git" ci/check_approved.sh; }
+must_fail approved_ref_missing 'ref refs/heads/approved/cp1 does not exist' apr
+must_fail approved_remote_unreachable 'cannot list refs/heads/approved/cp1' gx2 env APPROVED_REMOTE="$w/nonexistent.git" ci/check_approved.sh
+setref "$(git rev-parse HEAD)"
+must_pass approved_ref_equals_head apr
+GITREAL=$(command -v git)
+printf '#!/bin/bash\n[ "$1" = fetch ] && { echo "fatal: planted fetch failure" >&2; exit 128; }\nexec %s "$@"\n' "$GITREAL" > "$w/bin11/git"; chmod +x "$w/bin11/git"
+must_fail approved_fetch_fails 'fetch of refs/heads/approved/cp1 from .* failed \(exit 128\)' env PATH="$w/bin11:$PATH" bash -c "$(declare -f gx2 apr); w='$w' OBJ='$OBJ' apr"
+# an approved file that differs between the ref and HEAD (here: the ref's copy differs)
+git show HEAD:lean/FPLean/Bridge/SpecFAdd32.lean | sed '$a -- changed' > "$w/fadd.lean"
+R1=$(synth lean/FPLean/Bridge/SpecFAdd32.lean "$w/fadd.lean") && setref "$R1" || { echo "fixture setup failed: changed-file ref"; bad=1; }
+must_fail approved_file_changed 'lean/FPLean/Bridge/SpecFAdd32.lean differs from the approved ref' apr
+# a manifest shrunk at HEAD: the ref lists one more file than HEAD (and that file differs at the ref),
+# so the ref's list is the one used, and the drop itself is reported
+{ git show HEAD:ci/approved_statements.txt; echo 'file lean/FPLean/Spikes/VSum/Spec.lean'; } > "$w/man.txt"
+git show HEAD:lean/FPLean/Spikes/VSum/Spec.lean | sed '$a -- changed' > "$w/vsum.lean"
+R2=$(synth ci/approved_statements.txt "$w/man.txt" lean/FPLean/Spikes/VSum/Spec.lean "$w/vsum.lean") && setref "$R2" || { echo "fixture setup failed: shrunk-manifest ref"; bad=1; }
+must_fail approved_manifest_shrunk_at_head 'drops entries of the approved ref' apr
+must_fail approved_list_read_from_ref 'lean/FPLean/Spikes/VSum/Spec.lean differs from the approved ref' apr
+# a listed theorem's recorded type differs
+t1=$(awk '$1 == "theorem" { print $2; exit }' ci/approved_statements.txt)
+awk -v t="$t1" '$2 == t { $1 = "0000000000000000000000000000000000000000000000000000000000000000"; print $1 "  " $2; next } { print }' ci/required_types.sha256 > "$w/types.txt"
+R3=$(synth ci/required_types.sha256 "$w/types.txt") && setref "$R3" || { echo "fixture setup failed: types ref"; bad=1; }
+must_fail approved_theorem_type_changed "theorem $t1: recorded type differs" apr
 
 # --- headline theorem types (ci/check_required_types.sh; needs the axiom audit's output) ---
 TY=.lake/work/audit/required_types.txt
