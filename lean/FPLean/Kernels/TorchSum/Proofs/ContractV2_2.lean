@@ -1,5 +1,8 @@
 import FPLean.Kernels.TorchSum.SpecV2_2
 import FPLean.Kernels.TorchSum.Proofs.MutantsV2
+import FPLean.Kernels.TorchSum.SpecV2_2Binary
+import FPLean.Kernels.TorchSum.SpecV2Superseded
+import FPLean.Kernels.TorchSum.SpecV2_2Examples
 
 /-!
 # Draft contract v2.2: monotone rounding, the sign of `∞`, model contract, v2.2 ⇒ v2.1, T1 ⇒ v2.2

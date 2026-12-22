@@ -1,6 +1,9 @@
 import FPLean.Kernels.TorchSum.SpecV2_1
 import FPLean.Kernels.TorchSum.Proofs.SpecialV2
 import FPLean.Kernels.TorchSum.StatementInputs
+import FPLean.Kernels.TorchSum.SpecV2_2Binary
+import FPLean.Kernels.TorchSum.SpecV2Superseded
+import FPLean.Kernels.TorchSum.SpecV2_2Examples
 
 /-!
 # Lemmas for draft contract v2.1: no `UFC`, `+0` for signed-zero sums, the sign of `∞` by sign

@@ -1,4 +1,4 @@
--- STATUS: PARTLY APPROVED (CP1; approved declarations in ci/approved_statements.txt)
+-- STATUS: APPROVED (CP1, reports/decisions/2026-12-22-checkpoint1.md)
 import FPLean.Kernels.TorchSum.SpecV2_1
 
 /-!
@@ -78,36 +78,5 @@ def SumPostV2_2 (o : BitVec 32) (n : ℕ) (x : ℕ → BitVec 32) (r : BitVec 32
 def TorchSumContractV2_2 (f : ℕ → (ℕ → BitVec 32) → BitVec 32) : Prop :=
   (∀ x : ℕ → BitVec 32, f 0 x = 0#32) ∧ ∀ (n : ℕ) (x : ℕ → BitVec 32), SumPostV2_2 0#32 n x (f n x)
 
-/-! ## Round-3 example (S13) -/
-
-/-- `[+∞, maxFinite, -1, +0]` (`maxFinite = 0x7F7FFFFF`, `-1 = 0xBF800000`). -/
-def astraX : ℕ → BitVec 32 := xsFun [posInf32, 0x7F7FFFFF#32, 0xBF800000#32, 0#32]
-
-/-! ## Binary-level contract v2.2 (same shape as v2 and v2.1; FPSR policy of v2.1) -/
-
-section Binary
-
-open Arm64
-
-/-- Contract exit predicate, v2.2. -/
-def visContractPost (xs : List (BitVec 32)) (o : BitVec 32) (s0 sf : State) (r : BitVec 32) : Prop :=
-  SumPostV2_2 o xs.length (xsFun xs) r ∧ V2_1.FpsrPost s0 sf
-
-/-- **Binary contract v2.2, generic form**: v2's `VisContractWith` with the v2.2 exit predicate. -/
-def VisContractWith (entryInv : State → Prop) (stackNeed : ℕ) (code : List (BitVec 8)) : Prop :=
-  ∀ (xs : List (BitVec 32)) (o : BitVec 32) (entry : BitVec 64),
-    entry.toNat % 4 = 0 → entry.toNat + code.length ≤ 2 ^ 48 →
-    FPLean.Trusted.subroutineOkExt (VisCodeAt code entry) entry
-      (visSpec stackNeed xs o (visContractPost xs o)) entryInv
-
-/-- SVE128 binary contract v2.2. -/
-def VisContractV2_2_SVE128 (code : List (BitVec 8)) : Prop :=
-  VisContractWith VL128 visStackSVE128 code
-
-/-- DEFAULT binary contract v2.2. -/
-def VisContractV2_2_DEFAULT (code : List (BitVec 8)) : Prop :=
-  VisContractWith (fun _ => True) visStackDEFAULT code
-
-end Binary
 
 end FPLean.TorchSum.V2_2

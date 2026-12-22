@@ -1,4 +1,4 @@
--- STATUS: PARTLY APPROVED (CP1; approved declarations in ci/approved_statements.txt)
+-- STATUS: APPROVED (CP1, reports/decisions/2026-12-22-checkpoint1.md)
 import FPLean.Lemmas.SumTree
 
 /-!
@@ -21,13 +21,6 @@ noncomputable def realSum (xs : List (BitVec 32)) : ℝ := (xs.map toReal32).sum
 
 /-- `Σ |toReal32 xᵢ|`. -/
 noncomputable def absSum (xs : List (BitVec 32)) : ℝ := (xs.map fun b => |toReal32 b|).sum
-
-/-- Admissible inputs: all finite; no partial sum can overflow (sufficient condition over ℝ);
-`(n-1)·u < 1` so that `γ_{n-1}` is defined and positive. -/
-def SumAdmissible (xs : List (BitVec 32)) : Prop :=
-  (∀ b ∈ xs, IsFinite32 b) ∧
-  (1 + u32) ^ (xs.length - 1) * absSum xs < ovfThreshold32 ∧
-  ((xs.length - 1 : ℕ) : ℝ) * u32 < 1
 
 /-- The real-number accuracy property of a returned binary32 value `r`. -/
 def SumAccurate (xs : List (BitVec 32)) (r : BitVec 32) : Prop :=

@@ -1,6 +1,7 @@
 -- STATUS: PROPOSED (not approved)
 import FPLean.Kernels.TorchSum.Spec
 import FPLean.Kernels.TorchSum.SpecV2
+import FPLean.Kernels.TorchSum.SpecV2_2Binary
 
 /-!
 # Versioned T1 statement (v2 shape) for the inner binary `vectorized_inner_sum<float>`

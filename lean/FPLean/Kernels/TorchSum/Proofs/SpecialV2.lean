@@ -3,6 +3,9 @@ import FPLean.Kernels.TorchSum.T1V2
 import FPLean.Kernels.TorchSum.Proofs.Special
 import FPLean.Bridge.Proofs.FAdd32
 import FPLean.Lemmas.SumTreeProofs
+import FPLean.Kernels.TorchSum.SpecV2_2Binary
+import FPLean.Kernels.TorchSum.SpecV2Superseded
+import FPLean.Kernels.TorchSum.SpecV2_2Examples
 
 /-!
 # Lemmas for contract v2: FPSR exception bits, quiet NaNs, signed zeros, the sign of `∞`

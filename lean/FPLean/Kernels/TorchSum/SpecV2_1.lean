@@ -1,4 +1,4 @@
--- STATUS: PARTLY APPROVED (CP1; approved declarations in ci/approved_statements.txt)
+-- STATUS: APPROVED (CP1, reports/decisions/2026-12-22-checkpoint1.md)
 import FPLean.Kernels.TorchSum.SpecV2
 
 /-!
@@ -83,44 +83,5 @@ def SumPostV2_1 (o : BitVec 32) (n : ℕ) (x : ℕ → BitVec 32) (r : BitVec 32
   AccuracyPost (refDepthD n) o n x r ∧ GammaPost (refDepthD n) o n x r ∧
     AccuracyPost (refDepthBound n) o n x r ∧ SpecialPostV2_1 o n x r
 
-/-- **Model-level contract v2.1**: empty input gives `+0`, and every `(n, x)` satisfies
-`SumPostV2_1 (+0) n x (f n x)`. -/
-def TorchSumContractV2_1 (f : ℕ → (ℕ → BitVec 32) → BitVec 32) : Prop :=
-  (∀ x : ℕ → BitVec 32, f 0 x = 0#32) ∧ ∀ (n : ℕ) (x : ℕ → BitVec 32), SumPostV2_1 0#32 n x (f n x)
-
-/-! ## Binary-level contract v2.1 (same shape as v2) -/
-
-section Binary
-
-open Arm64
-
-/-- The cumulative exception bits a binary32 `FADD` can set with `FPCR = 0`, without `UFC`:
-`IOC | OFC | IXC` (`0x15`). -/
-def fpsrExcMask : BitVec 32 := fpsrIOC ||| fpsrOFC ||| fpsrIXC
-
-/-- **FPSR policy, v2.1**: FPSR only gains cumulative exception bits among `IOC, OFC, IXC`. -/
-def FpsrPost (s0 sf : State) : Prop :=
-  ∃ f : BitVec 32, f &&& ~~~fpsrExcMask = 0#32 ∧ sf.fpsr = s0.fpsr ||| f
-
-/-- Contract exit predicate, v2.1. -/
-def visContractPost (xs : List (BitVec 32)) (o : BitVec 32) (s0 sf : State) (r : BitVec 32) : Prop :=
-  SumPostV2_1 o xs.length (xsFun xs) r ∧ FpsrPost s0 sf
-
-/-- **Binary contract v2.1, generic form**: v2's `VisContractWith` with the v2.1 exit predicate. -/
-def VisContractWith (entryInv : State → Prop) (stackNeed : ℕ) (code : List (BitVec 8)) : Prop :=
-  ∀ (xs : List (BitVec 32)) (o : BitVec 32) (entry : BitVec 64),
-    entry.toNat % 4 = 0 → entry.toNat + code.length ≤ 2 ^ 48 →
-    FPLean.Trusted.subroutineOkExt (VisCodeAt code entry) entry
-      (visSpec stackNeed xs o (visContractPost xs o)) entryInv
-
-/-- SVE128 binary contract v2.1. -/
-def VisContractV2_1_SVE128 (code : List (BitVec 8)) : Prop :=
-  VisContractWith VL128 visStackSVE128 code
-
-/-- DEFAULT binary contract v2.1. -/
-def VisContractV2_1_DEFAULT (code : List (BitVec 8)) : Prop :=
-  VisContractWith (fun _ => True) visStackDEFAULT code
-
-end Binary
 
 end FPLean.TorchSum.V2_1

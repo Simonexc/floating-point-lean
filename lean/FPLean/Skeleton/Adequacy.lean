@@ -1,6 +1,7 @@
 import FPLean.Skeleton.SpecTrusted
 import FPLean.Skeleton.Proof
 import ProofLib.Logic.DslBridge
+import FPLean.Skeleton.SpecTrustedV1
 
 /-!
 # From `AbiCallOk` to the trusted `Specs.Dsl.subroutine_ok` (proofs of `SumT1Trusted`,

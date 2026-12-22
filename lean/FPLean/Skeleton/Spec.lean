@@ -1,6 +1,7 @@
 -- STATUS: SUPERSEDED (by Skeleton/SpecTrustedV2.lean, skeleton v2)
 import FPLean.Spikes.Sum.Spec
 import FPLean.Skeleton.SpecReal
+import FPLean.Skeleton.SpecTrustedV1
 
 /-!
 # Walking skeleton: binary → real-number error bound for the scalar `sum` (Phase 1, item 4)

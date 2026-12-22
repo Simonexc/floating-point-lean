@@ -1,4 +1,4 @@
--- STATUS: PARTLY APPROVED (CP1; approved declarations in ci/approved_statements.txt)
+-- STATUS: APPROVED (CP1, reports/decisions/2026-12-22-checkpoint1.md)
 import Specs.Dsl
 import FPLean.Skeleton.SpecReal
 import FPLean.Spikes.Sum.SpecModel
@@ -83,11 +83,5 @@ def EntryOk (entry : BitVec 64) : Prop := entry.toNat % 4 = 0 ∧ entry.toNat + 
 def SumT1Trusted : Prop :=
   ∀ (xs : List (BitVec 32)) (entry : BitVec 64), EntryOk entry →
     Specs.Dsl.subroutine_ok (CodeAt sumCodeBytes entry) entry (sumDslSpec xs (sumT1Post xs))
-
-/-- **Walking skeleton, trusted vocabulary**: binary → real-number error bound, total correctness
-under `Arm64.Step Program.pureMem`. -/
-def SkeletonSumTrusted : Prop :=
-  ∀ (xs : List (BitVec 32)) (entry : BitVec 64), SumAdmissible xs → EntryOk entry →
-    Specs.Dsl.subroutine_ok (CodeAt sumCodeBytes entry) entry (sumDslSpec xs (sumRealPost xs))
 
 end FPLean.Skeleton

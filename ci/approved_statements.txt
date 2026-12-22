@@ -1,13 +1,17 @@
-# Approved statements, Checkpoint 1 (reports/decisions/2026-12-22-checkpoint1.md).
+# Approved statements, Checkpoint 1 (reports/decisions/2026-12-22-checkpoint1.md, including its section
+# "Classification questions resolved by the orchestrator").
 #
 # The authoritative copy is the one on the owner-controlled ref refs/heads/approved/cp1, NOT this file at
 # HEAD: ci/check_approved.sh reads the ref's copy and compares, between the ref and HEAD,
 #   - every `file` below, byte for byte, and
 #   - the ci/required_types.sha256 line of every `theorem` below.
 # Changing an approved statement therefore needs a new owner-created ref approved/cpN.
+# Every `file` holds ONLY approved declarations (checked at build time by ci/ApprovedDeclsCheck.lean):
+# declarations that are not approved live in separate files, so a whole-file comparison freezes
+# nothing but approved statements.
 #
 # Line kinds:
-#   file PATH     a Lean file holding approved declarations (or one they depend on), compared whole
+#   file PATH     a Lean file all of whose declarations are approved; compared whole
 #   decl NAME     an approved declaration (fully qualified), grouped by the decision that approves it
 #   theorem NAME  a headline theorem (ci/audit_required.txt) whose statement uses only approved
 #                 FPLean vocabulary; its recorded type hash is compared
@@ -17,16 +21,15 @@
 #     Trusted/Judgment.lean (6); SkeletonSumTrustedV2, SkeletonSumTrustedV2Gamma, SumT1Trusted (10);
 #     every definition of the decision-11 files (11);
 #   - plus every FPLean constant in the transitive closure of their types and values ("everything it is
-#     stated in terms of"); compiler-generated auxiliaries (recursors, casesOn, noConfusion, match_/proof_
-#     helpers, derived-instance internals) are covered by their parent and not listed;
-#   - NOT approved (decision 4: binary-level statements; 11a: evidence; superseded v1 contract, v1
-#     skeleton, ProofLib-form spikes) and therefore absent, even where they share a file with approved
-#     declarations (those files are compared whole, so their proposed parts are frozen with them).
-#   - OPEN (left out, a question for the owner): Spikes/Sum/SpecModel.lean (sumModel, sumFlags,
-#     sumStep, floatBytes), which the retained SumT1Trusted is stated in terms of. The file is compared
-#     (listed below) so that SumT1Trusted's meaning cannot drift, but its declarations are not approved.
+#     stated in terms of", confirmed for decisions 10 and 11 by the orchestrator's resolution 5);
+#     compiler-generated auxiliaries (recursors, casesOn, noConfusion, match_/proof_ helpers,
+#     derived-instance internals, constructors) are covered by their parent and not listed;
+#   - NOT approved, and kept in other files: binary-level statements and their vocabulary
+#     (decision 4; resolutions 3 and 4: fpsrExcMask, FpsrPost, VL128, VisCodeAt), evidence (11a;
+#     resolution 2: astraX), superseded statements (v1 contract, v1 skeleton, v2 and v2.1 model
+#     contracts, ProofLib-form spikes).
 
-## Files compared with the approved ref
+## Files compared with the approved ref (each wholly approved)
 file lean/FPLean/Bridge/SpecFAdd32.lean
 file lean/FPLean/Bridge/SpecVector.lean
 file lean/FPLean/Kernels/TorchSum/CertificateV2.lean
@@ -40,10 +43,9 @@ file lean/FPLean/Lemmas/SumTree.lean
 file lean/FPLean/Skeleton/SpecReal.lean
 file lean/FPLean/Skeleton/SpecTrusted.lean
 file lean/FPLean/Skeleton/SpecTrustedV2.lean
+file lean/FPLean/Spikes/Sum/SpecModel.lean
 file lean/FPLean/Trusted/ISAExt.lean
 file lean/FPLean/Trusted/Judgment.lean
-# dependency of SumT1Trusted; status open (see above):
-file lean/FPLean/Spikes/Sum/SpecModel.lean
 
 ## Decision 1: model-level contract v2.2 (TorchSumContractV2_2) and every definition it is stated in terms of
 decl FPLean.TorchSum.V2.AccuracyPost
@@ -98,7 +100,7 @@ decl FPLean.Trusted.lane32
 decl FPLean.Trusted.subroutineOkExt
 
 ## Decision 10: skeleton v2 (SkeletonSumTrustedV2, SkeletonSumTrustedV2Gamma), the retained SumT1Trusted, and
-#   the skeleton definitions they are stated in terms of (Skeleton/SpecReal, Skeleton/SpecTrusted)
+#   the definitions they are stated in terms of (Skeleton/SpecReal, Skeleton/SpecTrusted, Spikes/Sum/SpecModel)
 decl FPLean.Skeleton.SumAccurate
 decl FPLean.Skeleton.absSum
 decl FPLean.Skeleton.realSum
@@ -115,6 +117,10 @@ decl FPLean.Skeleton.SkeletonSumTrustedV2Gamma
 decl FPLean.Skeleton.SumAccurateV2
 decl FPLean.Skeleton.SumAdmissibleV2
 decl FPLean.Skeleton.sumRealPostV2
+decl FPLean.Spikes.Sum.floatBytes
+decl FPLean.Spikes.Sum.sumFlags
+decl FPLean.Spikes.Sum.sumModel
+decl FPLean.Spikes.Sum.sumStep
 
 ## Decision 11: bridge (SpecFAdd32, SpecVector), T2 (SumTree, SpecSumTree), Schedule.lean, CertificateV2.lean,
 #   StatementInputs.lean (whole files), and V2.xsFun, which StatementInputs is stated in terms of
