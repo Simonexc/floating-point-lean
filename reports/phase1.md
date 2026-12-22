@@ -718,4 +718,10 @@ no statement's meaning changed and no proof was touched.
   confirmed as the CP0 baseline (6a); T-6a–f, T-9, T-10 still proposed. New sections: "Claim qualifiers"
   (the standard paragraph for 3a(i), 3b, 3c, referred to from README, §1 above and `contract_v2.md`) and
   the Phase 2 first-return target 3a(iii) with its entry hypotheses.
+- **Model hashes.** `ci/model_hash.py` hashes the raw bytes of each model's source closure, so the line-1
+  header changes moved the three recorded model hashes (`tests/fp_cosim/digests.txt`,
+  `prog_digests.txt`, `tests/conformance/model_digests.txt`). With line 1 restored to `PROPOSED` the
+  recomputed hashes equal the recorded ones exactly (checked in a scratch worktree), so only the three hash
+  lines were updated, no digest. This push changes model dependencies, so CI runs the full 12-shard
+  regeneration, which re-checks every committed digest against the rebuilt models.
 
