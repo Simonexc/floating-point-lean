@@ -6,7 +6,8 @@ import FPLean.Kernels.TorchSum.Proofs.RealisableV2
 /-!
 # Integration skeleton: the headline (untrusted, proved)
 
-`skeleton : RegionFacts code → VisT1V2_SVE128 code`.
+`skeleton : RegionFacts code → VisT1V2_SVE128 code`. `VisT1V2_SVE128` (`Kernels/TorchSum/T1V2.lean`) is
+a **PROPOSED** statement (Checkpoint 1, decision 2), not an approved one.
 
 The judgment glue, both directions, proved here:
 * **entry** (`V2.visPre ∗ R` → state facts): from the precondition's separating conjunction and the
@@ -168,7 +169,7 @@ theorem skeleton (code : List (BitVec 8)) (hR : RegionFacts code) :
     · rw [← rr s0 3#5 (by decide)]; exact hx3
     · rw [← rr s0 4#5 (by decide)]; exact hx4
   -- the composition, then the exit glue
-  refine stepReachesExt_mono (fun sf hf => ?_) (core hR hv hd s0 hmem hentry)
+  refine stepReachesExt_mono (fun sf hf => ?_) (core hR hv hd s0 ⟨hmem, hout0⟩ hentry)
   obtain ⟨hkp, hret, hoF⟩ := hf
   have hmemF := memOK_keep hmem hd hkp
   obtain ⟨hout', houth', sout⟩ := ptb_replace (leBytes32 o) (leBytes32 (Rmain E)) a.2.2 hout rfl houth

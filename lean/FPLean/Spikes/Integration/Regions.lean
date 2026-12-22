@@ -13,10 +13,12 @@ Offsets below are from the function entry.
 ## How a region hypothesis is stated
 
 Every field of `RegionFacts code` is one `StepReachesExt` fact over one contiguous range of the
-code (or a loop inside one range):
+code (or a loop inside one range; one exception: `prom` covers the promotion `0x1d0–0x27c` and its
+zero-L1 branch `0x484–0x4a4`, a real branch path, as Spike B proved it):
 
-  for every environment `E` with `Env.Valid E`, every state `s` with the code and data facts
-  `MemOK code E s.mem` and the range's **entry predicate** at `s`, every run from `s` reaches a
+  for every environment `E` with `Env.Valid E`, the entry disjointness `Disj code E` (code, pointer
+  array, input, output word and frame apart, as the precondition's `∗` gives them), every state
+  `s` with the code and data facts `MemOK code E s.mem` and the range's **entry predicate** at `s`, every run from `s` reaches a
   state `t` with `Keep E s t` (only the 176-byte frame changed in memory; permissions, `x22..x28`
   unchanged) and the range's **exit predicate** at `t`.
 
@@ -26,8 +28,13 @@ point, the frame slots, `FPSR = FPSR₀ ||| f` and, as model values, the accumul
 its result. The environment `E` only names the call's inputs (pointers, the input list, `*out`,
 the entry values the frame slots must keep); it is the same for every region.
 
+The output word's entry value `*out = o` is not in any cut predicate: the composition carries it
+from the function entry through `Keep` (`Compose.MemO`, `seqO`), and only `store` takes it as part
+of its entry predicate. No field promises a memory fact that its own entry predicate and `Keep` do
+not give.
+
 No model hypotheses: the model equalities with `accSum`/`accFlags` are proved (`ModelValue.lean`,
-`ModelFlags.lean`).
+`ModelFlags.lean`). The headline's conclusion `VisT1V2_SVE128` is a PROPOSED statement.
 
 ## Region table (369 instructions, each covered once)
 
@@ -45,22 +52,55 @@ No model hypotheses: the model equalities with `accSum`/`accFlags` are proved (`
 | `left2` | `0x2a0–0x2a4` | 2 | leftover setup (any leftover rows?) | — |
 | `left3` | `0x2a8–0x2d4` | 12 | leftover setup (spills, zero L0) | — |
 | `leftLoop` | `0x2d8–0x318` | 17 | leftover loop | (Spike A pattern, other registers) |
-| `comb1` | `0x31c–0x320` | 2 | reload | — |
+| `comb1` | `0x31c–0x320` | 2 | reload | proved: `Small.comb1_field` |
 | `comb2` | `0x324–0x394` | 29 | final combine, vector-tail test | — |
 | `vtLoop` | `0x398–0x3ac` | 6 | 2-vector loop | — |
 | `vtIdx` | `0x3b0` | 1 | 2-vector loop exit | — |
 | `fold` | `0x3b4–0x3d4` | 9 | accumulator fold, scalar-tail test | — |
 | `sveTail` | `0x3d8–0x408` | 13 | SVE tail | (`Spikes/SveTail`, other entry) |
 | `store` | `0x40c–0x464` | 23 | horizontal reduce, `o ⊕ inner`, store, row loop | — |
-| `epi` | `0x468–0x480` | 7 | epilogue | — |
+| `epi` | `0x468–0x480` | 7 | epilogue | proved: `Small.epi_field` |
 | `sideSmallN` | `0x4a8–0x50c` | 26 | side path `n < 96` | — |
 | `sideLp` | `0x510–0x520` | 5 | side path small `lp` | — |
-| `sideNoTail` | `0x524–0x528` | 2 | side path no scalar tail | — |
+| `sideNoTail` | `0x524–0x528` | 2 | side path no scalar tail | proved: `Small.noTail_field` |
 | `sideNoVt` | `0x52c–0x530` | 2 | side path no vector-tail step | — |
 | `sideNoLeft` | `0x534–0x554` | 9 | side path no leftover row | — |
 | `sideNoBlk` | `0x558–0x5c0` | 27 | side path no full block | — |
 
 Sum: 44+6+34+12+17+3+53+4+4+2+12+17+2+29+6+1+9+13+23+7+26+5+2+2+9+27 = 369.
+
+## Audit of the open fields (after the review fixes; `comb1` since proved)
+
+Two checks per field: (post) every memory or register fact of the exit predicate follows from the
+entry predicate, `Keep` and the instructions; (mem) every memory access is safe under the entry
+predicate, `MemOK` and `Disj`. `Mid.slots` is kept by every region that does not write the slot
+area `[spF, spF + 0x70)`; the only writers are `pro1` (which creates it) and `store` (whose write
+`Disj.out` keeps outside the frame).
+
+* `pro1` — post: saves and constants from `CutEntry`'s registers; `x14`, `x17` from the pointer
+  array. mem: `stp` and `str x21` to the frame (`frameRW`); `ldp x14, x17, [x0]` at `0x038` reads the
+  pointer array after the `stp` at `0x020`, untouched by it because of `Disj.ptr`.
+* `pro2`, `sideLp`, `pro3` — post: register arithmetic on `Ctl` and `x0`. mem: none.
+* `left1` — post: L3 swap in registers; `x21 = g21` from `Slots.g21` (saved, `Mid E true`). mem:
+  `ldr x21` from the frame.
+* `left2`, `sideNoLeft` — post: compare `x0 = r0` with `x7 = m`; zeroing. mem: none.
+* `left3` — post: `Spills` are the values it stores. mem: `stp q` to `[spF + 0x70, spF + 0xb0)`
+  (frame, outside the slot area).
+* `leftLoop` — post: `Spills` from its entry predicate and `Keep` (no stores). mem: loads of rows
+  `r0 … m-1` (`MemOK.input`, inside `4 n` bytes).
+* `comb1` — post: the four reloaded registers from `Spills`. mem: `ldp q` from the frame.
+* `comb2`, `fold`, `sideNoVt` — post: register arithmetic (`x0 = x8`, `x5 = x13 + x9`, `x5 = 4 x0`).
+  mem: none.
+* `vtLoop` — post: registers. mem: loads of vectors `8 m … 8 m + 2 nT - 1` (inside `4 n` bytes).
+* `vtIdx` — post: `x0 = x12 = iv`; this holds also when `nT = 0`, by the 64-bit wrap of
+  `x5₀ = q − 2 − 8 m` (then `x12v = 8 m = iv`). mem: none.
+* `sveTail` — post: registers only (`CutStore` no longer carries `*out`). mem: predicated `ld1w`
+  of elements `4 iv … n-1` (`whilelo`), as `Spikes/SveTail`.
+* `store` — post: `*out = o ⊕ r` from its entry `OutIs E s.mem E.o` and the store; `Slots` kept by
+  `Disj.out`. mem: `ldr s3, [x14]` and `str s0, [x14]` on the output word (`outRW`).
+* `sideSmallN`, `sideNoBlk` — post: zeroing and constants; `sideNoBlk` reloads `x21` from
+  `Slots.g21`. mem: `sideNoBlk`'s `ldr x21` from the frame; `sideSmallN` none.
+
 Unreachable code inside a range (the `ret` at `0x008` for `x4 ≤ 0`; the row-loop back edge at
 `0x464` for `x4 ≠ 1`) is covered by the range's fact, whose entry predicate excludes it.
 -/
@@ -161,6 +201,14 @@ structure Keep (E : Env) (outToo : Bool) (s t : State) : Prop where
   lazy : ∀ a, t.mem.isLazyFree a = s.mem.isLazyFree a
   bytes : ∀ a, ¬ E.frame a → (outToo = false ∨ ¬ E.out a) → t.mem.read8 a = s.mem.read8 a
   hi : ∀ i : BitVec 5, 22 ≤ i.toNat → i.toNat ≤ 28 → t.regs.read i = s.regs.read i
+
+/-- Entry disjointness (from the precondition's separating conjunction): code, pointer array and
+input are outside the frame and the output word; the output word is outside the frame. -/
+structure Disj (code : List (BitVec 8)) (E : Env) : Prop where
+  code : ∀ k, k < code.length → ¬ E.frame (E.entry + BitVec.ofNat 64 k) ∧ ¬ E.out (E.entry + BitVec.ofNat 64 k)
+  ptr : ∀ k, k < 16 → ¬ E.frame (E.dataP + BitVec.ofNat 64 k) ∧ ¬ E.out (E.dataP + BitVec.ofNat 64 k)
+  input : ∀ k, k < 4 * E.n → ¬ E.frame (E.inP + BitVec.ofNat 64 k) ∧ ¬ E.out (E.inP + BitVec.ofNat 64 k)
+  out : ∀ k, k < 4 → ¬ E.frame (E.outP + BitVec.ofNat 64 k)
 
 /-! ## Common parts of the cut predicates -/
 
@@ -352,7 +400,7 @@ def CutTail (E : Env) (off : Nat) (ps : List SumTree) (f : BitVec 32) (s : State
 def CutStore (E : Env) (ps : List SumTree) (fa : SumTree) (f : BitVec 32) (s : State) : Prop :=
   s.pc = E.pcOf 0x40c ∧ Mid E false f s ∧ ps.length = 32 ∧
     s.vregs.read 0#5 = accV E.x ps 0 ∧ s.vregs.read 1#5 = accV E.x ps 1 ∧
-    (s.vregs.read 2#5).setWidth 32 = fa.eval E.x ∧ OutIs E s.mem E.o
+    (s.vregs.read 2#5).setWidth 32 = fa.eval E.x
 
 /-- `0x468`: epilogue entry; the output word holds `r`. -/
 structure CutEpi (E : Env) (r : BitVec 32) (f : BitVec 32) (s : State) : Prop where
@@ -425,11 +473,11 @@ def hsumFlags (x : Nat → BitVec 32) (ps : List SumTree) (fa : SumTree) : BitVe
 
 /-! ## The region hypotheses -/
 
-/-- Shape of every field: from the entry predicate (with the memory facts), every run reaches a
-state `t` with `Keep` and the exit predicate. -/
+/-- Shape of every field: from the entry predicate (with the memory facts and the entry
+disjointness), every run reaches a state `t` with `Keep` and the exit predicate. -/
 def Region (code : List (BitVec 8)) (E : Env) (outToo : Bool) (pre : State → Prop)
     (post : State → Prop) : Prop :=
-  ∀ s, E.Valid → MemOK code E s.mem → pre s →
+  ∀ s, E.Valid → Disj code E → MemOK code E s.mem → pre s →
     StepReachesExt Program.pureMem (fun t => Keep E outToo s t ∧ post t) s
 
 /-- **The region hypotheses** for `code` loaded at `E.entry` (table in the module doc). -/
@@ -510,7 +558,7 @@ structure RegionFacts (code : List (BitVec 8)) : Prop where
   sideNoTail : ∀ E ps f, Region code E false (fun s => CutTail E 0x524 ps f s ∧ E.n ≤ 4 * E.iv)
     (CutStore E ps .zero f)
   /-- `0x40c–0x464`: horizontal reduce, `*out ⊕ inner`, store (`x4 = 1`: no further row). -/
-  store : ∀ E ps fa f, Region code E true (CutStore E ps fa f)
+  store : ∀ E ps fa f, Region code E true (fun s => CutStore E ps fa f s ∧ OutIs E s.mem E.o)
     (CutEpi E (add32 E.o ((hsum ps fa).eval E.x))
       (f ||| hsumFlags E.x ps fa ||| (fpAdd fpFormat32 .RNE E.o ((hsum ps fa).eval E.x)).2))
   /-- `0x468–0x480`: restores, frame pop, `ret`. -/

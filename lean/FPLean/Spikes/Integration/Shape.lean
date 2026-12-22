@@ -141,7 +141,7 @@ theorem addr_blk (inP : BitVec 64) (b S : Nat) :
 theorem body_field {code : List (BitVec 8)} (hcw : CodeHasWords code 0x180 bodyWords) :
     ∀ E b a f, Region code E false (CutBody E b a f)
       (CutReload E b a (f ||| loopFlags E.x (zeros 32) (b * E.S) E.S)) := by
-  intro E b a f s hv hm hs
+  intro E b a f s hv _ hm hs
   obtain ⟨hpc, hmid, hblk, hx0, hlv, hb, hsp, hl0, hl1, hl2, hl3⟩ := hs
   have hS : 0 < E.S := by unfold Env.S; exact Nat.two_pow_pos _
   have hm56 := m_lt E hv
@@ -200,7 +200,7 @@ theorem prom_field {code : List (BitVec 8)} (hcp : CodeHasWords code 0x1d0 promW
     ∀ E b a f, Region code E false (CutProm E b a f)
       (CutCount E b (promote 32 E.lp ((b + 1) * E.S) (blkRows E b a))
         (f ||| promFlags E.x E.lp ((b + 1) * E.S) (blkRows E b a))) := by
-  intro E b a f s hv hm hs
+  intro E b a f s hv _ hm hs
   obtain ⟨hpc, hmid, hblk, hx0, hlv, hb, hl0, hl1, hl2, hl3⟩ := hs
   have hm56 := m_lt E hv
   have hcode : PromCode s.mem (E.pcOf 0x1d0) := by

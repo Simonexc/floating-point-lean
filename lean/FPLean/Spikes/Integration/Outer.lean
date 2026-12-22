@@ -94,7 +94,7 @@ theorem xc3 : decodeExt (countWords.getD 3 0#32) = none := by decide
 theorem count_field {code : List (BitVec 8)} (hcw : CodeHasWords code 0x280 countWords) :
     ∀ E b a f, Region code E false (CutCount E b a f) fun t =>
       if (b + 2) * E.S ≤ E.m then CutBlk E (b + 1) a f t else CutBlkDone E (b + 1) a f t := by
-  intro E b a f s hv hm hs
+  intro E b a f s hv _ hm hs
   obtain ⟨hpc, hmid, hblk, hx0, hlv, hb, hl1, hl2, hl3⟩ := hs
   have hm56 := m_lt E hv
   have hS : 0 < E.S := by unfold Env.S; exact Nat.two_pow_pos _
@@ -174,7 +174,7 @@ theorem spF_add (E : Env) (a b : BitVec 64) : E.spF + a + b = E.spF + (a + b) :=
 
 theorem reload_field {code : List (BitVec 8)} (hcw : CodeHasWords code 0x1c4 reloadWords) :
     ∀ E b a f, Region code E false (CutReload E b a f) (CutProm E b a f) := by
-  intro E b a f s hv hm hs
+  intro E b a f s hv _ hm hs
   obtain ⟨hpc, hmid, hblk, hx0, hlv, hb, hsp, hl0, hl1, hl2, hl3⟩ := hs
   have hc := fetch_of_codeHas hm hcw (by decide)
   have hal := spAligned_of hmid.sp hm.spAl
@@ -403,7 +403,7 @@ theorem xe : ∀ k, k < 12 → decodeExt (entryWords.getD k 0#32) = none := by d
 
 theorem entry_field {code : List (BitVec 8)} (hcw : CodeHasWords code 0x150 entryWords) :
     ∀ E b a f, Region code E false (CutBlk E b a f) (CutBody E b a f) := by
-  intro E b a f s hv hm hs
+  intro E b a f s hv _ hm hs
   obtain ⟨hpc, hmid, hblk, hx0, hlv, hb, hl1, hl2, hl3⟩ := hs
   have hc := fetch_of_codeHas hm hcw (by decide)
   have hal := spAligned_of hmid.sp hm.spAl
@@ -528,8 +528,8 @@ theorem keep_ff {E : Env} {s t u : State} (h1 : Keep E false s t) (h2 : Keep E f
 /-- Two regions in sequence (the entry disjointness carries `MemOK` across the first). -/
 theorem region_seq {code : List (BitVec 8)} {E : Env} {P Q R : State → Prop} (hd : Disj code E)
     (h1 : Region code E false P Q) (h2 : Region code E false Q R) : Region code E false P R :=
-  fun s hv hm hp => StepReachesExt.trans (h1 s hv hm hp) fun t ⟨hk, hq⟩ =>
-    StepReachesExt.trans (h2 t hv (memOK_keep hm hd hk) hq) fun _ ⟨hk', hr⟩ =>
+  fun s hv _ hm hp => StepReachesExt.trans (h1 s hv hd hm hp) fun t ⟨hk, hq⟩ =>
+    StepReachesExt.trans (h2 t hv hd (memOK_keep hm hd hk) hq) fun _ ⟨hk', hr⟩ =>
       StepReachesExt.here ⟨keep_ff hk hk', hr⟩
 
 /-- The code words of the outer iteration, at their offsets. -/

@@ -64,3 +64,18 @@ info: 'FPLean.Spikes.Integration.gmain_eq' depends on axioms: [propext, Classica
 info: 'FPLean.Spikes.Integration.innerTree_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Spikes.Integration.innerTree_eq
+
+/--
+info: 'FPLean.Spikes.Integration.noTail_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Spikes.Integration.noTail_field
+
+/--
+info: 'FPLean.Spikes.Integration.epi_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Spikes.Integration.epi_field
+
+/--
+info: 'FPLean.Spikes.Integration.comb1_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Spikes.Integration.comb1_field

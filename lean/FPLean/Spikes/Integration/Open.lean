@@ -1,14 +1,16 @@
 -- STATUS: EVIDENCE (not an approved statement)
 import FPLean.Spikes.Integration.Judgment
 import FPLean.Spikes.Integration.Outer
+import FPLean.Spikes.Integration.Small
 
 /-!
-# Integration skeleton: the headline with the five proved block-loop fields discharged (untrusted, proved)
+# Integration skeleton: the headline with the eight proved fields discharged (untrusted, proved)
 
-`RegionFactsOpen code` is `RegionFacts code` without `blkEntry`, `body`, `reload`, `prom` and
-`blkCount`, which are proved (`Outer.lean`, `Shape.lean`) from the code words `OuterWords code`.
-`skeleton_open` is the headline with only the 21 open region facts and the code words as
-hypotheses.
+`RegionFactsOpen code` is `RegionFacts code` without `blkEntry`, `body`, `reload`, `prom`,
+`blkCount` (`Outer.lean`, `Shape.lean`), `sideNoTail`, `epi` and `comb1` (`Small.lean`), which are
+proved from the code words `CodeWords code` (nine word lists at their offsets). `skeleton_open` is
+the headline of the PROPOSED statement `VisT1V2_SVE128` with only the 18 open region facts and the
+code words as hypotheses.
 -/
 
 set_option autoImplicit false
@@ -17,7 +19,7 @@ namespace FPLean.Spikes.Integration
 
 open AsmCore Arm64 FPLean.Trusted FPLean.TorchSum FPLean.Spikes.Body FPLean.Spikes.Cascade
 
-/-- The region hypotheses still open after the spike (21 of 26 fields of `RegionFacts`). -/
+/-- The region hypotheses still open (18 of 26 fields of `RegionFacts`). -/
 structure RegionFactsOpen (code : List (BitVec 8)) : Prop where
   /-- `0x000–0x0ac`: frame push, saves, `⌊n/4⌋`, `⌊n/32⌋` and the other constants; three exits. -/
   pro1 : ∀ E, Region code E false (CutEntry E) fun t =>
@@ -51,9 +53,6 @@ structure RegionFactsOpen (code : List (BitVec 8)) : Prop where
   /-- `0x2d8–0x318`: the leftover loop, rows `r0 … m-1`. -/
   leftLoop : ∀ E r0 a f, Region code E false (CutLeftLoop E r0 a f)
     (CutComb1 E r0 a (f ||| loopFlags E.x (zeros 32) r0 (E.m - r0)))
-  /-- `0x31c–0x320`: reload of `V11, V21, V22, V28`. -/
-  comb1 : ∀ E r0 a f, Region code E false (CutComb1 E r0 a f)
-    (CutComb2 E (addRows 32 (zeros 32) r0 (E.m - r0)) a f)
   /-- `0x534–0x554`: no leftover row (L0 zeroed). -/
   sideNoLeft : ∀ E r0 a f, Region code E false
     (fun s => CutLeft E 0x534 r0 a f s ∧ r0 = E.m) (CutComb2 E (zeros 32) a f)
@@ -77,15 +76,10 @@ structure RegionFactsOpen (code : List (BitVec 8)) : Prop where
   sveTail : ∀ E ps f, Region code E false (fun s => CutTail E 0x3d8 ps f s ∧ 4 * E.iv < E.n)
     (CutStore E ps (addSeq .zero (4 * E.iv) (E.n - 4 * E.iv))
       (f ||| seqFlags E.x .zero (4 * E.iv) (E.n - 4 * E.iv)))
-  /-- `0x524–0x528`: no scalar tail (`S2 = +0`). -/
-  sideNoTail : ∀ E ps f, Region code E false (fun s => CutTail E 0x524 ps f s ∧ E.n ≤ 4 * E.iv)
-    (CutStore E ps .zero f)
   /-- `0x40c–0x464`: horizontal reduce, `*out ⊕ inner`, store (`x4 = 1`: no further row). -/
-  store : ∀ E ps fa f, Region code E true (CutStore E ps fa f)
+  store : ∀ E ps fa f, Region code E true (fun s => CutStore E ps fa f s ∧ OutIs E s.mem E.o)
     (CutEpi E (add32 E.o ((hsum ps fa).eval E.x))
       (f ||| hsumFlags E.x ps fa ||| (fpAdd fpFormat32 .RNE E.o ((hsum ps fa).eval E.x)).2))
-  /-- `0x468–0x480`: restores, frame pop, `ret`. -/
-  epi : ∀ E r f, Region code E false (CutEpi E r f) (CutRet E f)
   /-- `0x4a8–0x50c`: `n < 96` (all levels zero, `x0 = 0`). -/
   sideSmallN : ∀ E, Region code E false (fun s => s.pc = E.pcOf 0x4a8 ∧ Mid E false 0#32 s ∧ E.n ≤ 95)
     (fun t => CutLeft E 0x2a0 0 ⟨zeros 32, zeros 32, zeros 32, zeros 32⟩ 0#32 t ∧
@@ -96,7 +90,14 @@ structure RegionFactsOpen (code : List (BitVec 8)) : Prop where
     (fun t => CutLeft E 0x2a8 0 ⟨zeros 32, zeros 32, zeros 32, zeros 32⟩ 0#32 t ∧
       t.regs.read 0#5 = 0#64)
 
-theorem regionFacts_of {code : List (BitVec 8)} (h : RegionFactsOpen code) (hw : OuterWords code) :
+/-- The code words of the proved regions, at their offsets (placement hypotheses only: bytes of
+`code`, no machine state). -/
+structure CodeWords (code : List (BitVec 8)) : Prop extends OuterWords code where
+  noTail : CodeHasWords code 0x524 noTailWords
+  epi : CodeHasWords code 0x468 epiWords
+  comb1 : CodeHasWords code 0x31c comb1Words
+
+theorem regionFacts_of {code : List (BitVec 8)} (h : RegionFactsOpen code) (hw : CodeWords code) :
     RegionFacts code where
     pro1 := h.pro1
     pro2 := h.pro2
@@ -111,7 +112,7 @@ theorem regionFacts_of {code : List (BitVec 8)} (h : RegionFactsOpen code) (hw :
     left2 := h.left2
     left3 := h.left3
     leftLoop := h.leftLoop
-    comb1 := h.comb1
+    comb1 := comb1_field hw.comb1
     sideNoLeft := h.sideNoLeft
     comb2 := h.comb2
     vtLoop := h.vtLoop
@@ -119,14 +120,14 @@ theorem regionFacts_of {code : List (BitVec 8)} (h : RegionFactsOpen code) (hw :
     sideNoVt := h.sideNoVt
     fold := h.fold
     sveTail := h.sveTail
-    sideNoTail := h.sideNoTail
+    sideNoTail := noTail_field hw.noTail
     store := h.store
-    epi := h.epi
+    epi := epi_field hw.epi
     sideSmallN := h.sideSmallN
     sideNoBlk := h.sideNoBlk
 
-/-- **The integration skeleton, block loop discharged.** -/
-theorem skeleton_open (code : List (BitVec 8)) (h : RegionFactsOpen code) (hw : OuterWords code) :
+/-- **The integration skeleton, eight fields discharged** (conclusion: the PROPOSED statement). -/
+theorem skeleton_open (code : List (BitVec 8)) (h : RegionFactsOpen code) (hw : CodeWords code) :
     VisT1V2_SVE128 code :=
   skeleton code (regionFacts_of h hw)
 

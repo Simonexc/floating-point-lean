@@ -4,8 +4,8 @@ import FPLean.Spikes.Integration.Regions
 /-!
 # Integration skeleton: composing the region hypotheses (untrusted, proved)
 
-`core`: from the function entry (`CutEntry`, with the memory facts `MemOK` and the entry
-disjointness `Disj`), the fields of `RegionFacts` compose to one `StepReachesExt` fact ending in a
+`core`: from the function entry (`CutEntry`, with the memory facts `MemOK`, the entry output
+value `OutIs E s.mem E.o` and the entry disjointness `Disj`), the fields of `RegionFacts` compose to one `StepReachesExt` fact ending in a
 returned state (`CutRet`) whose output word holds `Rmain E` and whose FPSR is `FPSR₀ ||| Gmain E`,
 with only frame bytes and the output word changed (`Keep E true`).
 
@@ -27,14 +27,6 @@ namespace FPLean.Spikes.Integration
 open AsmCore Arm64 FPLean.Trusted FPLean.TorchSum FPLean.Spikes.Body FPLean.Spikes.Cascade
 
 /-! ## Frame transport -/
-
-/-- Entry disjointness (from the precondition's separating conjunction): code, pointer array and
-input are outside the frame and the output word; the output word is outside the frame. -/
-structure Disj (code : List (BitVec 8)) (E : Env) : Prop where
-  code : ∀ k, k < code.length → ¬ E.frame (E.entry + BitVec.ofNat 64 k) ∧ ¬ E.out (E.entry + BitVec.ofNat 64 k)
-  ptr : ∀ k, k < 16 → ¬ E.frame (E.dataP + BitVec.ofNat 64 k) ∧ ¬ E.out (E.dataP + BitVec.ofNat 64 k)
-  input : ∀ k, k < 4 * E.n → ¬ E.frame (E.inP + BitVec.ofNat 64 k) ∧ ¬ E.out (E.inP + BitVec.ofNat 64 k)
-  out : ∀ k, k < 4 → ¬ E.frame (E.outP + BitVec.ofNat 64 k)
 
 theorem keep_refl (E : Env) (b : Bool) (s : State) : Keep E b s s :=
   ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ _ => rfl, fun _ _ _ => rfl⟩
@@ -97,9 +89,20 @@ theorem seq {code : List (BitVec 8)} {E : Env} {b : Bool} {pre post : State → 
     (hm : MemOK code E s.mem) (hp : pre s)
     (k : ∀ t, Keep E b s t → MemOK code E t.mem → post t → Reach (Fin E t F r) t) :
     Reach (Fin E s F r) s :=
-  StepReachesExt.trans (hR s hv hm hp) fun t ⟨hk, hpt⟩ =>
+  StepReachesExt.trans (hR s hv hd hm hp) fun t ⟨hk, hpt⟩ =>
     StepReachesExt.trans (k t hk (memOK_keep hm hd hk) hpt) fun _ ⟨hk', hret, hout⟩ =>
       StepReachesExt.here ⟨keep_trans hk hk', hret, hout⟩
+
+/-- Memory facts threaded through the regions before the store: `MemOK` and `*out = o`. -/
+def MemO (code : List (BitVec 8)) (E : Env) (mm : Memory) : Prop := MemOK code E mm ∧ OutIs E mm E.o
+
+/-- `seq` for a region that writes no output: `*out = o` carries over (`outIs_keep`). -/
+theorem seqO {code : List (BitVec 8)} {E : Env} {pre post : State → Prop} {s : State}
+    {F r : BitVec 32} (hR : Region code E false pre post) (hv : E.Valid) (hd : Disj code E)
+    (hm : MemO code E s.mem) (hp : pre s)
+    (k : ∀ t, Keep E false s t → MemO code E t.mem → post t → Reach (Fin E t F r) t) :
+    Reach (Fin E s F r) s :=
+  seq hR hv hd hm.1 hp fun t hk hm' hpt => k t hk ⟨hm', outIs_keep hd hk hm.2⟩ hpt
 
 theorem fin_eq {E : Env} {s : State} {F F' r r' : BitVec 32} (h : Reach (Fin E s F r) s)
     (hF : F = F') (hr : r = r') : Reach (Fin E s F' r') s := hF ▸ hr ▸ h
@@ -151,23 +154,23 @@ variable {code : List (BitVec 8)} (h : RegionFacts code) {E : Env} (hv : E.Valid
 include h hv hd
 
 theorem st_store (ps : List SumTree) (fa : SumTree) (f : BitVec 32) (s : State)
-    (hm : MemOK code E s.mem) (hs : CutStore E ps fa f s) :
+    (hm : MemO code E s.mem) (hs : CutStore E ps fa f s) :
     Reach (Fin E s (f ||| hsumFlags E.x ps fa ||| addFlag E (hsum ps fa))
       (add32 E.o ((hsum ps fa).eval E.x))) s :=
-  seq (h.store E ps fa f) hv hd hm hs fun _ _ hm' ht =>
+  seq (h.store E ps fa f) hv hd hm.1 ⟨hs, hm.2⟩ fun _ _ hm' ht =>
     seq (h.epi E _ _) hv hd hm' ht fun u hk _ hu =>
       StepReachesExt.here ⟨keep_refl E true u, hu, outIs_keep hd hk ht.out⟩
 
-theorem st_fold (ps : List SumTree) (f : BitVec 32) (s : State) (hm : MemOK code E s.mem)
+theorem st_fold (ps : List SumTree) (f : BitVec 32) (s : State) (hm : MemO code E s.mem)
     (hs : CutFold E ps f s) : Reach (Fin E s (f ||| Gfold E ps) (Rfold E ps)) s :=
-  seq (h.fold E ps f) hv hd hm hs fun t _ hm' ht => by
+  seqO (h.fold E ps f) hv hd hm hs fun t _ hm' ht => by
     by_cases hc : 4 * E.iv < E.n
     · simp only [hc, ↓reduceIte] at ht
-      refine seq (h.sveTail E _ _) hv hd hm' ⟨ht, hc⟩ fun u _ hm'' hu => ?_
+      refine seqO (h.sveTail E _ _) hv hd hm' ⟨ht, hc⟩ fun u _ hm'' hu => ?_
       refine fin_eq (st_store h hv hd _ _ _ u hm'' hu) ?_ rfl
       simp only [Gfold, faT, BitVec.or_assoc]
     · simp only [hc, ↓reduceIte] at ht
-      refine seq (h.sideNoTail E _ _) hv hd hm' ⟨ht, by omega⟩ fun u _ hm'' hu => ?_
+      refine seqO (h.sideNoTail E _ _) hv hd hm' ⟨ht, by omega⟩ fun u _ hm'' hu => ?_
       have h0 : E.n - 4 * E.iv = 0 := by omega
       have hfa : faT E = .zero := by simp only [faT, h0, addSeq]
       have hsf : seqFlags E.x .zero (4 * E.iv) (E.n - 4 * E.iv) = 0#32 := by rw [h0]; rfl
@@ -175,18 +178,18 @@ theorem st_fold (ps : List SumTree) (f : BitVec 32) (s : State) (hm : MemOK code
       · simp only [Gfold, hfa, hsf, BitVec.or_zero, BitVec.or_assoc]
       · simp only [Rfold, hfa]
 
-theorem st_vt (ps : List SumTree) (f : BitVec 32) (s : State) (hm : MemOK code E s.mem)
+theorem st_vt (ps : List SumTree) (f : BitVec 32) (s : State) (hm : MemO code E s.mem)
     (hs : if 0 < E.nT then CutVt E ps f s else CutPs E 0x52c ps f s) :
     Reach (Fin E s (f ||| Gvt E ps) (Rvt E ps)) s := by
   by_cases hc : 0 < E.nT
   · simp only [hc, ↓reduceIte] at hs
-    refine seq (h.vtLoop E ps f) hv hd hm hs fun t _ hm' ht => ?_
-    refine seq (h.vtIdx E _ _) hv hd hm' ht fun u _ hm'' hu => ?_
+    refine seqO (h.vtLoop E ps f) hv hd hm hs fun t _ hm' ht => ?_
+    refine seqO (h.vtIdx E _ _) hv hd hm' ht fun u _ hm'' hu => ?_
     refine fin_eq (st_fold h hv hd _ _ u hm'' hu) ?_ rfl
     simp only [Gvt, ps1, BitVec.or_assoc]
   · simp only [hc, ↓reduceIte] at hs
     have h0 : E.nT = 0 := by omega
-    refine seq (h.sideNoVt E ps f) hv hd hm ⟨hs, h0⟩ fun u _ hm'' hu => ?_
+    refine seqO (h.sideNoVt E ps f) hv hd hm ⟨hs, h0⟩ fun u _ hm'' hu => ?_
     have hp : ps1 E ps = ps := by simp only [ps1, h0, vecTail]
     have hf : vtFlags E.x ps (8 * E.m) E.nT = 0#32 := by rw [h0]; rfl
     refine fin_eq (st_fold h hv hd _ _ u hm'' hu) ?_ ?_
@@ -194,28 +197,28 @@ theorem st_vt (ps : List SumTree) (f : BitVec 32) (s : State) (hm : MemOK code E
     · simp only [Rvt, hp]
 
 theorem st_comb2 (l0 : List SumTree) (a : Levels) (f : BitVec 32) (s : State)
-    (hm : MemOK code E s.mem) (hs : CutComb2 E l0 a f s) :
+    (hm : MemO code E s.mem) (hs : CutComb2 E l0 a f s) :
     Reach (Fin E s (f ||| combFlags E.x l0 a ||| Gvt E (combine l0 a)) (Rvt E (combine l0 a))) s :=
-  seq (h.comb2 E l0 a f) hv hd hm hs fun t _ hm' ht => st_vt h hv hd _ _ t hm' ht
+  seqO (h.comb2 E l0 a f) hv hd hm hs fun t _ hm' ht => st_vt h hv hd _ _ t hm' ht
 
-theorem st_left3 (r0 : Nat) (a : Levels) (f : BitVec 32) (s : State) (hm : MemOK code E s.mem)
+theorem st_left3 (r0 : Nat) (a : Levels) (f : BitVec 32) (s : State) (hm : MemO code E s.mem)
     (hs : CutLeft E 0x2a8 r0 a f s ∧ r0 < E.m ∧ s.regs.read 0#5 = BitVec.ofNat 64 r0) :
     Reach (Fin E s (f ||| Gleft E r0 a) (Rleft E r0 a)) s :=
-  seq (h.left3 E r0 a f) hv hd hm hs fun t _ hm' ht =>
-    seq (h.leftLoop E r0 a f) hv hd hm' ht fun u _ hm'' hu =>
-      seq (h.comb1 E r0 a _) hv hd hm'' hu fun w _ hm''' hw =>
+  seqO (h.left3 E r0 a f) hv hd hm hs fun t _ hm' ht =>
+    seqO (h.leftLoop E r0 a f) hv hd hm' ht fun u _ hm'' hu =>
+      seqO (h.comb1 E r0 a _) hv hd hm'' hu fun w _ hm''' hw =>
         fin_eq (st_comb2 h hv hd _ _ _ w hm''' hw) (by simp only [Gleft, l0L, BitVec.or_assoc]) rfl
 
-theorem st_left (r0 : Nat) (a : Levels) (f : BitVec 32) (s : State) (hm : MemOK code E s.mem)
+theorem st_left (r0 : Nat) (a : Levels) (f : BitVec 32) (s : State) (hm : MemO code E s.mem)
     (hs : CutLeft E 0x2a0 r0 a f s ∧ s.regs.read 0#5 = BitVec.ofNat 64 r0) :
     Reach (Fin E s (f ||| Gleft E r0 a) (Rleft E r0 a)) s :=
-  seq (h.left2 E r0 a f) hv hd hm hs fun t _ hm' ht => by
+  seqO (h.left2 E r0 a f) hv hd hm hs fun t _ hm' ht => by
     by_cases hc : r0 < E.m
     · simp only [hc, ↓reduceIte] at ht
       exact st_left3 h hv hd r0 a f t hm' ⟨ht.1, hc, ht.2⟩
     · simp only [hc, ↓reduceIte] at ht
       have hr : r0 = E.m := by have := ht.2.2.2.1; omega
-      refine seq (h.sideNoLeft E r0 a f) hv hd hm' ⟨ht, hr⟩ fun u _ hm'' hu => ?_
+      refine seqO (h.sideNoLeft E r0 a f) hv hd hm' ⟨ht, hr⟩ fun u _ hm'' hu => ?_
       have h0 : E.m - r0 = 0 := by omega
       have hl : l0L E r0 = zeros 32 := by simp only [l0L, h0, addRows]
       have hf : loopFlags E.x (zeros 32) r0 (E.m - r0) = 0#32 := by rw [h0]; rfl
@@ -234,7 +237,7 @@ theorem nb_lt {b : Nat} (hb : E.m < (b + 1) * E.S) : E.nb < b + 1 := by
   exact (Nat.div_lt_iff_lt_mul hS).2 hb
 
 theorem st_blocks : ∀ (c b : Nat) (a : Levels) (f : BitVec 32) (s : State), c = E.nb - b →
-    MemOK code E s.mem → CutBlk E b a f s →
+    MemO code E s.mem → CutBlk E b a f s →
     Reach (Fin E s (f ||| blkF E a b c ||| Gleft E (E.nb * E.S) (blocks 32 E.lp a b c))
       (Rleft E (E.nb * E.S) (blocks 32 E.lp a b c))) s := by
   intro c
@@ -245,11 +248,11 @@ theorem st_blocks : ∀ (c b : Nat) (a : Levels) (f : BitVec 32) (s : State), c 
     omega
   | succ c ih =>
     intro b a f s hc hm hs
-    refine seq (h.blkEntry E b a f) hv hd hm hs fun t1 _ hm1 h1 => ?_
-    refine seq (h.body E b a f) hv hd hm1 h1 fun t2 _ hm2 h2 => ?_
-    refine seq (h.reload E b a _) hv hd hm2 h2 fun t3 _ hm3 h3 => ?_
-    refine seq (h.prom E b a _) hv hd hm3 h3 fun t4 _ hm4 h4 => ?_
-    refine seq (h.blkCount E b _ _) hv hd hm4 h4 fun t5 _ hm5 h5 => ?_
+    refine seqO (h.blkEntry E b a f) hv hd hm hs fun t1 _ hm1 h1 => ?_
+    refine seqO (h.body E b a f) hv hd hm1 h1 fun t2 _ hm2 h2 => ?_
+    refine seqO (h.reload E b a _) hv hd hm2 h2 fun t3 _ hm3 h3 => ?_
+    refine seqO (h.prom E b a _) hv hd hm3 h3 fun t4 _ hm4 h4 => ?_
+    refine seqO (h.blkCount E b _ _) hv hd hm4 h4 fun t5 _ hm5 h5 => ?_
     by_cases hb : (b + 2) * E.S ≤ E.m
     · simp only [hb, ↓reduceIte] at h5
       have hc' : c = E.nb - (b + 1) := by omega
@@ -264,17 +267,17 @@ theorem st_blocks : ∀ (c b : Nat) (a : Levels) (f : BitVec 32) (s : State), c 
         omega
       have hc0 : c = 0 := by omega
       subst hc0
-      refine seq (h.left1 E (b + 1) _ _) hv hd hm5 h5 fun t6 _ hm6 h6 => ?_
+      refine seqO (h.left1 E (b + 1) _ _) hv hd hm5 h5 fun t6 _ hm6 h6 => ?_
       refine fin_eq (st_left h hv hd _ _ _ t6 hm6 h6) ?_ ?_
       · simp only [blkF, blocks, hnb, BitVec.or_zero, BitVec.or_assoc]; rfl
       · simp only [blocks, hnb]; rfl
 
-theorem st_lp (s : State) (hm : MemOK code E s.mem) (hs : CutLp E s ∧ 95 < E.n) :
+theorem st_lp (s : State) (hm : MemO code E s.mem) (hs : CutLp E s ∧ 95 < E.n) :
     Reach (Fin E s (0#32 ||| Gmain E) (Rmain E)) s :=
-  seq (h.pro3 E) hv hd hm hs fun t _ hm' ht => by
+  seqO (h.pro3 E) hv hd hm hs fun t _ hm' ht => by
     by_cases hc : E.m < E.S
     · simp only [hc, ↓reduceIte] at ht
-      refine seq (h.sideNoBlk E) hv hd hm' ⟨ht.1, ht.2, hs.2, hc⟩ fun u _ hm'' hu => ?_
+      refine seqO (h.sideNoBlk E) hv hd hm' ⟨ht.1, ht.2, hs.2, hc⟩ fun u _ hm'' hu => ?_
       have hm3 : 0 < E.m := by simp only [Env.m]; omega
       have hnb : E.nb = 0 := Nat.div_eq_of_lt hc
       refine fin_eq (st_left3 h hv hd 0 lv0 0#32 u hm'' ⟨hu.1, hm3, hu.2⟩) ?_ ?_
@@ -285,12 +288,12 @@ theorem st_lp (s : State) (hm : MemOK code E s.mem) (hs : CutLp E s ∧ 95 < E.n
       simp only [Gmain, BitVec.or_assoc]
 
 /-- **Composition of all regions**, from the function entry. -/
-theorem core (s : State) (hm : MemOK code E s.mem) (hs : CutEntry E s) :
+theorem core (s : State) (hm : MemO code E s.mem) (hs : CutEntry E s) :
     Reach (Fin E s (0#32 ||| Gmain E) (Rmain E)) s :=
-  seq (h.pro1 E) hv hd hm hs fun t _ hm' ht => by
+  seqO (h.pro1 E) hv hd hm hs fun t _ hm' ht => by
     by_cases h95 : E.n ≤ 95
     · simp only [h95, ↓reduceIte] at ht
-      refine seq (h.sideSmallN E) hv hd hm' ⟨ht.1, ht.2, h95⟩ fun u _ hm'' hu => ?_
+      refine seqO (h.sideSmallN E) hv hd hm' ⟨ht.1, ht.2, h95⟩ fun u _ hm'' hu => ?_
       have hnb : E.nb = 0 := by
         have := S_ge E
         exact Nat.div_eq_of_lt (by simp only [Env.m]; omega)
@@ -300,10 +303,10 @@ theorem core (s : State) (hm : MemOK code E s.mem) (hs : CutEntry E s) :
     · simp only [h95, ↓reduceIte] at ht
       by_cases hl : ceilLog2 E.m ≤ 19
       · simp only [hl, ↓reduceIte] at ht
-        exact seq (h.sideLp E) hv hd hm' ⟨ht.1, ht.2, by omega, hl⟩ fun u _ hm'' hu =>
+        exact seqO (h.sideLp E) hv hd hm' ⟨ht.1, ht.2, by omega, hl⟩ fun u _ hm'' hu =>
           st_lp h hv hd u hm'' ⟨hu, by omega⟩
       · simp only [hl, ↓reduceIte] at ht
-        exact seq (h.pro2 E) hv hd hm' ⟨ht.1, ht.2.1, by omega, by omega, ht.2.2⟩ fun u _ hm'' hu =>
+        exact seqO (h.pro2 E) hv hd hm' ⟨ht.1, ht.2.1, by omega, by omega, ht.2.2⟩ fun u _ hm'' hu =>
           st_lp h hv hd u hm'' ⟨hu, by omega⟩
 
 end Stages

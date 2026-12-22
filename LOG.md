@@ -3,6 +3,45 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-22 — Integration-skeleton fixes after review (tasks/PHASE2_INTEGRATION_FIX.md), VM session
+
+**Plan:** the brief's items 1–7 in its 2 h box (from 11:47 UTC). Both reviews said NOT READY: as
+committed, `sveTail` and `sideNoTail` promised `*out = o` with nothing in their entry giving it, and
+`pro1` and `store` were false when the pointer array or the output word aliases the frame. Also:
+`VisT1V2_SVE128` is PROPOSED, not approved. Phase 2 proper is still not funded. No agents. No
+approved file touched; S5 not triggered.
+
+**Outcome:**
+- **Output word.** `OutIs` is out of `CutStore`. The entry fact is carried by the composition
+  (`MemO`, `seqO`), and `store` takes it in its entry predicate.
+- **Aliasing.** `Region` has `Disj code E` as a hypothesis. The proved fields needed only an extra
+  unused argument.
+- **Audit.** All open fields are audited, one line each, in the `Regions.lean` module doc. No
+  further false field was found.
+- **Spot checks.** `sideNoTail`, `epi` and `comb1` are proved and plugged in. 8 of 26 fields
+  (100 of 369 instructions) are now proved, and 18 are open.
+- **Operand order.** `combine`, `vecTail` and `hsum` (also `foldAcc` and the SVE tail) match the
+  code, so there is no S5 stop.
+- **Report.** §8.5 is new. Open fields are 6–15 h. Flagship T1 remaining is 18 h (11–28 h); with
+  the separate lines 38 h (25–56 h).
+
+**What failed and why (all fixed):**
+- `j1` (the `movi .2s` form) is in a module the integration files do not import, so it was redefined
+  as `iMoviD2`.
+- Decode-fact names clashed with `Outer.lean`'s `de0…`; they were renamed.
+- `rw` with the read-permission facts hit a dependent `Decidable` instance in `execLdp`; `simp only`
+  was used instead.
+- A `set` with a placeholder state could not be elaborated. The last two epilogue steps became a
+  lemma (`epi_last`), stated over any `Tr` state.
+
+**Costs:**
+- Wall: about 0.2 h to the commit (11:47 → 11:58), then the CI wait.
+- 1 attempt.
+- About 15 `lake build` runs.
+- Peak RSS: about 4.75 GB (audit).
+- Lean: +395 lines (3,449 in 13 files; `Small.lean` 323).
+- About 0.4 M tokens.
+
 ## 2026-12-22 — Integration-skeleton spike (tasks/PHASE2_INTEGRATION_SPIKE.md), VM session
 
 **Plan:** the brief's items 0–5 in its 4 h box (09:58 → 13:58 UTC): the region table, the skeleton
@@ -31,7 +70,10 @@ of the body and promotion fields against the spikes' lemmas, then the stretch (t
 - One implicit memory argument unified wrongly and needed named arguments.
 
 **Costs:**
-- Wall: 0.92 h of proof (09:58–10:53), then about 0.3 h for the report, gates and push.
+- Wall: 0.95 h to the commit (09:58–10:54:44): proofs to 10:53, then the report and gates in
+  the last two minutes; then 0.54 h waiting for CI (push about 10:55, green 11:27). (Corrected after
+  review: the first version logged "0.3 h after 10:53" for report, gates and push, which the
+  commit time 10:54:44 rules out.)
 - 1 attempt.
 - About 83 `lake build` runs, failures included.
 - Peak RSS 4.75 GB.

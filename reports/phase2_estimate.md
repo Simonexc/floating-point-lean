@@ -6,6 +6,10 @@
 `reports/reviews/2026-12-22-fable-spikes.md`; brief `tasks/PHASE2_SPIKES_FIX.md`). §7 lists what changed.
 **Updated** after the integration-skeleton spike (`tasks/PHASE2_INTEGRATION_SPIKE.md`): §8 has its
 measured numbers, the open region facts with sizes, and the recomputed totals, which replace §3.
+**Revised** after the two independent reviews of that spike (`reports/reviews/2026-12-22-astra-integration.md`,
+`reports/reviews/2026-12-22-fable-integration.md`; brief `tasks/PHASE2_INTEGRATION_FIX.md`): §8.5
+lists the fixes; §8.1, §8.3 and §8.4 are updated. The flagship statement `VisT1V2_SVE128` is
+**PROPOSED, not approved** (Checkpoint 1, decision 2).
 
 All hours are agent wall-clock hours, the unit of `reports/phase1.md` §6. "Measured" means taken
 from the two spikes below; "guessed" means a judgement with the reason given.
@@ -102,7 +106,7 @@ not carry over. The guessed terms keep §6.1's 2× uncertainty.
 
 | Line | Central | Range | Basis |
 |---|---|---|---|
-| **Binary T1 of the flagship** (`VisT1V2_SVE128`, 4 ≤ n, the v2.2 shape of decision 4), proof work | **30 h** | 19–43 h | §2 proof-work sum. The upper end is **unverified until the integration-skeleton spike** has run; it is not a bound |
+| **Binary T1 of the flagship** (`VisT1V2_SVE128`, PROPOSED, 4 ≤ n, the v2.2 shape of decision 4), proof work | **30 h** | 19–43 h | §2 proof-work sum. The upper end is **unverified until the integration-skeleton spike** has run; it is not a bound |
 | Same, with review rounds, statement approval and CI turnaround | **39 h** (about 5 agent-days) | 24–56 h | §2 total; upper end unverified, as above |
 | `row_sum` (n < 4), separate | 12 h | 8–16 h, or 0 h | **guessed.** By decision 9 it is outside the binary claim. The contiguous 1–3-element path first calls `multi_row_sum<float,4>` with zero rows (`bl 0x33d4e10` at `0x33f730c`, in `cascade_sum_float_loop_SVE128.raw.s`), and only then runs the scalar loop. That callee is not in the pinned listings (`kernels/torch_sum/wheel/bytes.sha256`). Verifying the path needs the callee's bytes pinned, its zero-row behaviour proved, the call composed (`bl`, frame, return) and the scalar loop proved, plus a statement for approval. **0 h** if the owner trusts the path instead (T-6f). Zero-length input is a separate row (T-6b) |
 | First-return corollary (decision 3a(iii)), separate | 8 h | 6–12 h | **guessed.** `StepReachesExt` does not constrain intermediate pcs, so the block facts alone do not give it. The approved approach (`TRUSTED.md`, "Phase 2 first-return target"): port the vendor lemmas `subroutine_ok_stepsUntil_of_sentinel_lr_proof` and `steps_to_stepsUntil_subroutineStop` to `StepExt` (permission preservation from no `svc` / `msr tpidr`), under explicit hypotheses: `x30₀` not executable at entry, executable-image coverage, image well-formedness, `ElfCodeLoaded img s0.mem`, `RxNoSvc` and `RxNoMsrTpidr`. Its statement needs owner approval. **Residuals that stay:** execution confinement (3b) and proof that an actual `ret` ran (3c) |
@@ -123,7 +127,7 @@ ends are unverified.
   has proved.
 
 **Cheapest next step that shrinks it:** an *integration-skeleton* spike, time box 4 h. Prove the
-judgment of `VisT1V2_SVE128` from per-region facts that are taken as explicit hypotheses, one
+judgment of `VisT1V2_SVE128` (a PROPOSED statement) from per-region facts that are taken as explicit hypotheses, one
 `StepReachesExt`-shaped hypothesis per region of the map in §2. Nothing is assumed silently: the
 theorem states its hypotheses. This settles the judgment glue, the regime split and the
 model-equality shape. It turns the largest guessed term into a list of region lemmas, each sized
@@ -187,14 +191,16 @@ and the side paths), use ProofLib segments. Decide that region by region.
 ## 8. Integration-skeleton spike (measured)
 
 Brief: `tasks/PHASE2_INTEGRATION_SPIKE.md` (owner-funded, 4 h box from 09:58 UTC). Files:
-`lean/FPLean/Spikes/Integration/`, all EVIDENCE. No approved statement was touched or needed
-changing (S5 not triggered). Axioms of every headline: `propext`, `Classical.choice`, `Quot.sound`
+`lean/FPLean/Spikes/Integration/`, all EVIDENCE. The headline's conclusion `VisT1V2_SVE128`
+(`Kernels/TorchSum/T1V2.lean`) is a **PROPOSED** statement; it was not changed. No approved
+statement was touched or needed changing (S5 not triggered). Axioms of every headline: `propext`, `Classical.choice`, `Quot.sound`
 (gated in `AxiomCheck.lean`).
 
 ### 8.1 What closed
 
-- **Headline:** `skeleton : RegionFacts code → VisT1V2_SVE128 code` (`Judgment.lean`), proved.
-  No `ModelFacts` is left: both model equalities are proved.
+- **Headline:** `skeleton : RegionFacts code → VisT1V2_SVE128 code` (`Judgment.lean`), proved,
+  with the PROPOSED `VisT1V2_SVE128` as conclusion. No `ModelFacts` is left: both model equalities
+  are proved.
 - **The five parts of brief item 1, all closed:**
   - *judgment glue, both directions* — the entry side (the precondition's `∗` and the heap give
     readable code and data, a read-write output word and 176-byte frame, disjointness, `VL = 128`)
@@ -217,8 +223,9 @@ changing (S5 not triggered). Axioms of every headline: `propext`, `Classical.cho
   `FrameOnly` memory change, read-back of the spilled bytes, `ldp q` reload) and the outer block
   iteration `0x150 → 0x28c` (absolute `0x33dc500 → 0x33dc63c`): `entry_field` (spills at
   `0x508`/`0x50c`), `reload_field` (`0x574`/`0x57c`), `count_field`, composed as `outer_iter`.
-  `skeleton_open : RegionFactsOpen code → OuterWords code → VisT1V2_SVE128 code` (`Open.lean`)
-  states the headline with only the 21 open fields and the code words as hypotheses.
+  After the review fixes (§8.5), `skeleton_open : RegionFactsOpen code → CodeWords code →
+  VisT1V2_SVE128 code` (`Open.lean`) states the headline with only the **18** open fields and the
+  code words as hypotheses (`sideNoTail`, `epi` and `comb1` are now proved, `Small.lean`).
 
 ### 8.2 Measured numbers
 
@@ -238,8 +245,11 @@ Builds: about 90 per hour, as in the spikes.
 ### 8.3 Open region facts, sized
 
 Every remaining hypothesis is one field of `RegionFactsOpen` (one contiguous range, pre and post at
-its entry and exit only), plus `OuterWords` (the code bytes at three offsets). Sizes use the
-measured rates (0.5–1.2 min per instruction) plus the named extra work; extra work is **guessed**.
+its entry and exit only), plus `CodeWords` (the code bytes at **nine** offsets: the six of
+`OuterWords` — block entry, body, reload, promotion, zero-L1 path, counter — and the words of
+`sideNoTail`, `epi` and `comb1`; the first version of this section said three, wrongly). Sizes use
+the measured rates (0.5–1.2 min per instruction) plus the named extra work; extra work is
+**guessed**. Updated after the review fixes: 18 fields, 269 instructions.
 
 | Field | Range | Instr. | Extra work beyond stepping | Size |
 |---|---|---|---|---|
@@ -250,22 +260,21 @@ measured rates (0.5–1.2 min per instruction) plus the named extra work; extra 
 | `left2` | `0x2a0–0x2a4` | 2 | | 0.05–0.1 h |
 | `left3` | `0x2a8–0x2d4` | 12 | spills (store kit), zero L0 | 0.15–0.4 h |
 | `leftLoop` | `0x2d8–0x318` | 17 | Spike A's loop with other registers and bound: parametrise `Body/` or re-prove | 0.5–2 h |
-| `comb1` | `0x31c–0x320` | 2 | reload | 0.05–0.1 h |
 | `comb2` | `0x324–0x394` | 29 | final combine, destinations other than sources (`combine`) | 0.4–1 h |
 | `vtLoop` | `0x398–0x3ac` | 6 | loop invariant over `vecTail` | 0.2–0.5 h |
 | `vtIdx` | `0x3b0` | 1 | | 0.02–0.05 h |
 | `fold` | `0x3b4–0x3d4` | 9 | `foldAcc` (three `foldStep`s) | 0.15–0.4 h |
 | `sveTail` | `0x3d8–0x408` | 13 | re-enter `Spikes/SveTail` at this entry; re-establish P0/FFR, which the body does not frame | 0.5–2 h |
 | `store` | `0x40c–0x464` | 23 | `mov s, v.s[i]`, scalar `fadd` (`hsum`, `o ⊕ inner`), 32-bit store to `*out` | 0.4–1.2 h |
-| `epi` | `0x468–0x480` | 7 | `ldp` restores, `ret` | 0.1–0.3 h |
 | `sideSmallN` | `0x4a8–0x50c` | 26 | `n < 96` set-up | 0.3–0.8 h |
 | `sideLp` | `0x510–0x520` | 5 | | 0.1–0.2 h |
-| `sideNoTail` | `0x524–0x528` | 2 | | 0.03–0.1 h |
 | `sideNoVt` | `0x52c–0x530` | 2 | | 0.03–0.1 h |
 | `sideNoLeft` | `0x534–0x554` | 9 | | 0.1–0.3 h |
 | `sideNoBlk` | `0x558–0x5c0` | 27 | | 0.3–0.8 h |
-| `OuterWords` (and the spikes' `bodyWords` / `promWords`) | — | — | `CodeHasWords` on the pinned bytes by `decide`/`rfl` (no `native_decide`), or a hypothesis that `code` is the pinned image | 0.1–0.5 h |
-| **Sum** | | **280** | | **4.6–14 h** |
+| `CodeWords` (nine offsets) | — | — | `CodeHasWords` on the pinned bytes by `decide`/`rfl` (no `native_decide`), or a hypothesis that `code` is the pinned image | 0.1–0.5 h |
+| Restating to the fixed interface | — | — | the alias side conditions (`Disj`) in the fields that touch memory (`pro1`, `left1`, `left3`, `leftLoop`, `vtLoop`, `sveTail`, `store`, `sideNoBlk`), `*out` carried only into `store`, SP write-back in `pro1` | 0.5–1.5 h |
+| **Sum of rows** | | **269** | | **5.0–15 h** |
+| **Range used** | | | pure stepping floor 269 × 0.5–1.2 min = **2.2–5.4 h**, plus the extra work and restating above; low end raised to 6 h as both reviews suggest (the rows' low ends assume every extra item goes as fast as the fastest so far) | **6–15 h**, central 10 h |
 
 No `ModelFacts` item is open.
 
@@ -273,18 +282,61 @@ No `ModelFacts` item is open.
 
 | Line | Central | Range | Measured / guessed |
 |---|---|---|---|
-| Integration (judgment, frame, regimes, model, FPSR) | done | 0.92 h spent | **measured** |
-| Remaining proof work: the 21 open fields and the code words (§8.3) | 8 h | 4.6–14 h | stepping **measured** rate; extra work per field **guessed** |
+| Integration (judgment, frame, regimes, model, FPSR) | done | 0.95 h spent, plus the review fixes (§8.5) | **measured** |
+| Remaining proof work: the 18 open fields, restating and the code words (§8.3) | 10 h | 6–15 h | stepping floor **measured** (2.2–5.4 h); extra work per field and restating **guessed** |
 | Review rounds | 4 h | 3–8 h | **guessed** (unchanged) |
 | Statement proposal and approval (agent side) | 2 h | 1–3 h | **guessed** (unchanged) |
 | CI turnaround | 1.5 h | 1–2 h | **guessed** (unchanged) |
-| **Flagship T1, remaining** | **16 h** (about 2 agent-days) | **10–27 h** | upper end **no longer** carries the unverified integration term |
+| **Flagship T1, remaining** | **18 h** (about 2–3 agent-days) | **11–28 h** | upper end **no longer** carries the unverified integration term. Approval of the PROPOSED `VisT1V2_SVE128` itself is an owner decision and is not agent time |
 | `row_sum` (n < 4), separate | 12 h | 8–16 h, or 0 h | **guessed** (unchanged, §3) |
 | First-return corollary, separate | 8 h | 6–12 h | **guessed** (unchanged, §3) |
-| **With the separate lines** | **36 h** | **24–55 h** | 24 h central (16–39 h) if T-6f is trusted |
+| **With the separate lines** | **38 h** | **25–56 h** | 26 h central (17–40 h) if T-6f is trusted |
 
 The previous total (§3) was 39 h (24–56 h) for the flagship with overheads, with an unverified
-upper end; it is now 16 h (10–27 h) remaining, plus the 0.92 h already spent. What is measured: the
+upper end. The first version of this section said 16 h (10–27 h); after the review fixes it is
+18 h (11–28 h) remaining, plus the integration work already spent. What is measured: the
 integration term (closed), the stepping rate (now including a memory-writing block), the build rate
 and the memory peak. What is still guessed: the extra work named per field in §8.3 (largest:
 `leftLoop` parametrisation, `sveTail` re-entry, `pro3` against `levelPower`), and all overheads.
+
+### 8.5 Fixes after the independent reviews
+
+Both reviews (`reports/reviews/2026-12-22-astra-integration.md`,
+`reports/reviews/2026-12-22-fable-integration.md`) said NOT READY: as committed at 3291a69,
+`RegionFactsOpen code` had false fields, so `skeleton_open` was vacuous for the real binary. Fixed
+under `tasks/PHASE2_INTEGRATION_FIX.md` (2 h box from 11:47 UTC):
+
+- **Output word (blocker).** `CutStore` no longer carries `OutIs E s.mem E.o`, so `sveTail` and
+  `sideNoTail` no longer promise a memory fact their entry does not give. The entry fact `hout0`
+  (`Judgment.lean`) is now passed to `core` and carried through every region before the store by
+  `Keep` (`Compose.MemO`, `seqO`, via `outIs_keep`). `store` takes `OutIs E s.mem E.o` as part of
+  its entry predicate.
+- **Aliasing (blocker).** `Region` now has the entry disjointness `Disj code E` as a hypothesis
+  (moved from `Compose.lean` to `Regions.lean`). This makes `pro1` (the pointer array apart from the
+  `stp` at `0x020` before the `ldp` at `0x038`) and `store` (the output word apart from the saved
+  registers, `str` at `0x458`) true. The proved fields needed only an extra unused argument.
+- **Audit (item 3).** Every open field is checked for the two classes (post facts implied by entry,
+  `Keep` and the instructions; memory accesses safe under `MemOK` and `Disj`), one line each in
+  the module doc of `Regions.lean`. No further false field was found. One subtle case:
+  `vtIdx`'s `x0 = x12 = iv` also holds when `nT = 0`, by the 64-bit wrap of `x5₀ = q − 2 − 8m`.
+  The `prom` field's two ranges (a real branch path) are now documented as the one exception to
+  "one contiguous range".
+- **Non-vacuity (item 4), machine-checked.** `sideNoTail` (2 instructions), `epi` (7: `ldp` of
+  `x19/x20`, four `ldp d`, the post-index `ldp x29, x30, [sp], #0xb0`, `ret`) and `comb1` (2) are
+  proved as region lemmas against the restated interface (`Small.lean`) and plugged into
+  `regionFacts_of`: 8 of 26 fields (100 of 369 instructions) are now proved. Their words are pinned
+  to the listing (`Atoms.lean`), and their axioms are gated.
+- **Operand order (item 5): matches, no S5 stop.** Checked against
+  `kernels/torch_sum/wheel/vis_float_SVE128.raw.s`:
+  - `combine` (`comb2`, `0x6d8–0x738`): all 24 `fadd`s have the accumulator chain as first operand,
+    as `addVec acc level`;
+  - `vecTail` (`vtLoop`, `0x750`/`0x754`): `fadd v0, v0, v9` and `fadd v3, v3, v4`, accumulator first,
+    as `addVec (ps.take 8) leaves`;
+  - `hsum` (`store`, `0x7c4–0x800`): columns 0 and 4 as `fa ⊕ p` (`fadd s2, s2, s0`;
+    `fadd s0, s0, s1`), columns 1, 2, 3, 5, 6, 7 as `p ⊕ fa`, which is `hsumSwapped = [1, 2, 3, 5, 6, 7]`;
+    then `fadd s0, s3, s0` is `o ⊕ inner`, as `accSum`;
+  - also `foldAcc` (`0x764–0x77c`; only `ps[1] += ps[3]` swapped, `foldSwapped = [(2, 1)]`) and the
+    SVE tail (`fadda`, in order from `+0`, as `addSeq .zero`).
+- **Text.** `OuterWords` has six offsets (now nine in `CodeWords`); every mention of
+  `VisT1V2_SVE128` says PROPOSED; the open fields are re-costed from the stepping floor (§8.3), and
+  the totals are recomputed (§8.4); the LOG timing is corrected.
