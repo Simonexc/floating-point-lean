@@ -6,7 +6,7 @@ name: ci
 #  - keep the committed model expectations in sync with the trusted model,
 #  - pass the audit fixtures (each must fail) and the statement-hash check,
 #  - (separate job approved-statements) keep every approved statement equal to the owner-controlled
-#    ref approved/cp1 (ci/check_approved.sh); its failure does not stop the other jobs,
+#    ref approved/cp2 (ci/check_approved.sh); its failure does not stop the other jobs,
 #  - keep the committed hardware expectations bound to the current Lean models (hash + sample on
 #    every push; FULL regeneration, sharded, whenever a model dependency or expectation differs from
 #    every commit whose full regeneration passed (workflow-run artifacts model-full-ok-<sha>),
@@ -161,7 +161,7 @@ jobs:
           if-no-files-found: error
 
   approved-statements:
-    # Decision 13: approved statements must equal the owner-controlled ref refs/heads/approved/cp1
+    # Decision 13: approved statements must equal the owner-controlled ref refs/heads/approved/cp2
     # (ci/check_approved.sh reads the list from the ref, never from HEAD). A separate job, so that
     # its failure does not stop any other job.
     runs-on: ubuntu-24.04

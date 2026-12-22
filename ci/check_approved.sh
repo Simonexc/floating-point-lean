@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Approved-statement comparator (Checkpoint 1, decision 13; reports/decisions/2026-12-22-checkpoint1.md).
 #
-# The approved statements are fixed by an owner-controlled git ref, refs/heads/approved/cp1. Only the
+# The approved statements are fixed by an owner-controlled git ref, refs/heads/approved/cp2. Only the
 # repository admin can create or move refs/heads/approved/** (ruleset "approved statements: owner
 # only"); this VM's deploy key and CI's token cannot. This script:
 #   1. fetches that ref from the remote (default `origin`); a missing ref or a failed fetch FAILS;
@@ -20,11 +20,11 @@
 # this: it can only propose the change and stop. See OPERATING_PLAN.md.
 #
 # Usage: ci/check_approved.sh            (environment: APPROVED_REMOTE, default origin;
-#                                         APPROVED_REF, default refs/heads/approved/cp1)
+#                                         APPROVED_REF, default refs/heads/approved/cp2)
 set -uo pipefail
 cd "$(dirname "$0")/.." || { echo "APPROVED FAIL: cannot enter the repository"; exit 1; }
 remote=${APPROVED_REMOTE:-origin}
-ref=${APPROVED_REF:-refs/heads/approved/cp1}
+ref=${APPROVED_REF:-refs/heads/approved/cp2}
 tmpref=refs/approved-check/current
 # Under GitHub Actions every failure is also emitted as an ::error annotation, which is readable through
 # the public check-runs API without a token (the job log is not).

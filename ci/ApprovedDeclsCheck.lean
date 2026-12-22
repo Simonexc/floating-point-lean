@@ -4,7 +4,7 @@ import FPLean
 # Compared files hold only approved declarations (Checkpoint 1)
 
 `ci/check_approved.sh` compares every `file` of `ci/approved_statements.txt` whole with the
-owner-controlled ref `approved/cp1`. A whole-file comparison would silently freeze any declaration that
+owner-controlled ref `approved/cp2`. A whole-file comparison would silently freeze any declaration that
 is *not* approved but sits in a compared file. This check, run at build time in the CI `lean` job
 (`lake build ApprovedDeclsCheck`, after deleting its outputs so it always reruns), fails if
 

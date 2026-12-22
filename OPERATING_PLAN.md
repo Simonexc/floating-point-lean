@@ -164,7 +164,7 @@ ISA-model work, even with `lean-hardware-float`.
 Decided 2026-12-22, Checkpoint 1 (`reports/decisions/2026-12-22-checkpoint1.md`; applied by
 `tasks/CP1_APPLY_DECISIONS.md`, see `reports/phase1.md` §14):
 - The approved statements are listed in `ci/approved_statements.txt` and frozen by the owner-controlled
-  ref `refs/heads/approved/cp1`. Ruleset 30173553 on `refs/heads/approved/**` has **no bypass actor**:
+  ref `refs/heads/approved/cp2` (since Checkpoint 2; before that, `approved/cp1`). Ruleset 30173553 on `refs/heads/approved/**` has **no bypass actor**:
   while it is in force nobody can create, move or delete these refs, the VM's deploy key included.
   CI job `approved-statements` (`ci/check_approved.sh`) compares the files and recorded theorem types
   that the **ref's** copy of the manifest lists with HEAD, and fails on any difference, a missing ref or

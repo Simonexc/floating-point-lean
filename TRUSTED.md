@@ -35,7 +35,7 @@ it. Additional axioms must also be listed in `ci/approved_axioms.txt`; the CI ax
 - **Eventual outcome, not first return** (T-4 ii); the outcome is checked at the reached state only.
 - **The statement and hash gates are tripwires** (`--update` regenerates them); they make a change
   visible in review, they do not stop it. Since Checkpoint 1 the **approved** statements are, in
-  addition, compared with the owner-controlled ref `approved/cp1` (`ci/check_approved.sh`, CI job
+  addition, compared with the owner-controlled ref `approved/cp2` (`ci/check_approved.sh`, CI job
   `approved-statements`), which an agent cannot move.
 - **CI trust.** Whoever can edit `.github/workflows/ci.yml` and push controls what CI's token does.
   This bounds every CI gate, and in particular the full-regeneration markers: since Checkpoint 1 they are

@@ -209,16 +209,16 @@ synth() {  # synth PATH CONTENTFILE [PATH CONTENTFILE...]: a commit = HEAD's tre
   gx2 git read-tree HEAD || return 1
   while [ $# -ge 2 ]; do gx2 git update-index --add --cacheinfo "100644,$(gx2 git hash-object -w "$2"),$1" || return 1; shift 2; done
   gx2 git commit-tree "$(gx2 git write-tree)" -p HEAD -m "fixture ref"; }
-setref() { git --git-dir="$w/apr.git" update-ref refs/heads/approved/cp1 "$1" 2>/dev/null \
-  || GIT_OBJECT_DIRECTORY="$w/obj2" GIT_ALTERNATE_OBJECT_DIRECTORIES="$OBJ" git --git-dir="$w/apr.git" update-ref refs/heads/approved/cp1 "$1"; }
+setref() { git --git-dir="$w/apr.git" update-ref refs/heads/approved/cp2 "$1" 2>/dev/null \
+  || GIT_OBJECT_DIRECTORY="$w/obj2" GIT_ALTERNATE_OBJECT_DIRECTORIES="$OBJ" git --git-dir="$w/apr.git" update-ref refs/heads/approved/cp2 "$1"; }
 apr() { gx2 env APPROVED_REMOTE="$w/apr.git" ci/check_approved.sh; }
-must_fail approved_ref_missing 'ref refs/heads/approved/cp1 does not exist' apr
-must_fail approved_remote_unreachable 'cannot list refs/heads/approved/cp1' gx2 env APPROVED_REMOTE="$w/nonexistent.git" ci/check_approved.sh
+must_fail approved_ref_missing 'ref refs/heads/approved/cp2 does not exist' apr
+must_fail approved_remote_unreachable 'cannot list refs/heads/approved/cp2' gx2 env APPROVED_REMOTE="$w/nonexistent.git" ci/check_approved.sh
 setref "$(git rev-parse HEAD)"
 must_pass approved_ref_equals_head apr
 GITREAL=$(command -v git)
 printf '#!/bin/bash\n[ "$1" = fetch ] && { echo "fatal: planted fetch failure" >&2; exit 128; }\nexec %s "$@"\n' "$GITREAL" > "$w/bin11/git"; chmod +x "$w/bin11/git"
-must_fail approved_fetch_fails 'fetch of refs/heads/approved/cp1 from .* failed \(exit 128\)' env PATH="$w/bin11:$PATH" bash -c "$(declare -f gx2 apr); w='$w' OBJ='$OBJ' apr"
+must_fail approved_fetch_fails 'fetch of refs/heads/approved/cp2 from .* failed \(exit 128\)' env PATH="$w/bin11:$PATH" bash -c "$(declare -f gx2 apr); w='$w' OBJ='$OBJ' apr"
 # an approved file that differs between the ref and HEAD (here: the ref's copy differs)
 git show HEAD:lean/FPLean/Bridge/SpecFAdd32.lean | sed '$a -- changed' > "$w/fadd.lean"
 R1=$(synth lean/FPLean/Bridge/SpecFAdd32.lean "$w/fadd.lean") && setref "$R1" || { echo "fixture setup failed: changed-file ref"; bad=1; }

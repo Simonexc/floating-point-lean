@@ -2,9 +2,9 @@
 # "Classification questions resolved by the orchestrator") and Checkpoint 2
 # (reports/decisions/2026-12-22-checkpoint2.md, item 1).
 #
-# The authoritative copy is the one on the owner-controlled ref refs/heads/approved/cp1, NOT this file at
-# HEAD. Until the owner creates approved/cp2, the Checkpoint 2 entries below are NOT enforced against a
-# ref; they are only checked for consistency at HEAD. ci/check_approved.sh reads the ref's copy and compares, between the ref and HEAD,
+# The authoritative copy is the one on the owner-controlled ref refs/heads/approved/cp2 (created
+# 2026-12-22; it contains everything approved/cp1 froze), NOT this file at HEAD: ci/check_approved.sh
+# reads the ref's copy and compares, between the ref and HEAD,
 #   - every `file` below, byte for byte, and
 #   - the ci/required_types.sha256 line of every `theorem` below.
 # Changing an approved statement therefore needs a new owner-created ref approved/cpN.
