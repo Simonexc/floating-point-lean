@@ -1,6 +1,7 @@
 import FPLean.Kernels.TorchSum.Proofs.SVE128.KitMem
 import FPLean.Kernels.TorchSum.Proofs.SVE128.KitLoop
 import FPLean.Kernels.TorchSum.Proofs.SVE128.Pinned
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamB
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamD
 
 /-! Build-time axiom gate for Phase 2 (as `FPLean/Spikes/Integration/AxiomCheck.lean`). -/
@@ -34,3 +35,18 @@ info: 'FPLean.Kernels.SVE128.vtIdx_field' depends on axioms: [propext, Classical
 info: 'FPLean.Kernels.SVE128.pinned_codeWords' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.pinned_codeWords
+
+/--
+info: 'FPLean.Kernels.SVE128.pro3_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.pro3_field
+
+/--
+info: 'FPLean.Kernels.SVE128.sideSmallN_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.sideSmallN_field
+
+/--
+info: 'FPLean.Kernels.SVE128.sideNoBlk_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.sideNoBlk_field
