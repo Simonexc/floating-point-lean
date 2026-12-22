@@ -81,3 +81,8 @@ FPLean.TorchSum.v2_2_allows_negInf_negMax
 FPLean.TorchSum.negMax_eval
 FPLean.TorchSum.fpsrExcMask_v2_eq
 FPLean.TorchSum.fpsrExcMask_v2_1_eq
+FPLean.Kernels.SVE128.visT1V2_SVE128_pinned
+FPLean.Kernels.SVE128.visContractV2_2_SVE128_pinned
+FPLean.Kernels.SVE128.pinned_codeWords
+FPLean.Kernels.SVE128.wState_hyps
+FPLean.Kernels.SVE128.pinned_run

@@ -12,6 +12,8 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamDVt
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamDFold
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamETail
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamEStore
+import FPLean.Kernels.TorchSum.Proofs.SVE128.EntryWitness
+import FPLean.Kernels.TorchSum.Proofs.SVE128.Final
 
 /-! Build-time axiom gate for Phase 2 (as `FPLean/Spikes/Integration/AxiomCheck.lean`). -/
 
@@ -106,16 +108,6 @@ info: 'FPLean.Kernels.SVE128.sideNoVt_field' depends on axioms: [propext, Classi
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.sideNoVt_field
 
 /--
-info: 'FPLean.Kernels.SVE128.sveTail_field' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms FPLean.Kernels.SVE128.sveTail_field
-
-/--
-info: 'FPLean.Kernels.SVE128.store_field' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms FPLean.Kernels.SVE128.store_field
-
-/--
 info: 'FPLean.Kernels.SVE128.comb2_field' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.comb2_field
@@ -129,3 +121,33 @@ info: 'FPLean.Kernels.SVE128.vtLoop_field' depends on axioms: [propext, Classica
 info: 'FPLean.Kernels.SVE128.fold_field' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.fold_field
+
+/--
+info: 'FPLean.Kernels.SVE128.sveTail_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.sveTail_field
+
+/--
+info: 'FPLean.Kernels.SVE128.store_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.store_field
+
+/--
+info: 'FPLean.Kernels.SVE128.wState_hyps' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.wState_hyps
+
+/--
+info: 'FPLean.Kernels.SVE128.visT1V2_SVE128_pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.visT1V2_SVE128_pinned
+
+/--
+info: 'FPLean.Kernels.SVE128.visContractV2_2_SVE128_pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.visContractV2_2_SVE128_pinned
+
+/--
+info: 'FPLean.Kernels.SVE128.pinned_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.pinned_run
