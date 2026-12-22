@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: APPROVED (CP1, reports/decisions/2026-12-22-checkpoint1.md)
 import FPLean.Kernels.TorchSum.SpecV2
 import FPLean.Kernels.TorchSum.Schedule
 

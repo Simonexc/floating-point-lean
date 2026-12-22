@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: PARTLY APPROVED (CP1; approved declarations in ci/approved_statements.txt)
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Specs.Dsl
 import FPLean.Trusted.Judgment

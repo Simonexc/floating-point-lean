@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: EVIDENCE (not an approved statement)
 import FPLean.Trusted.ISAExt
 
 /-!

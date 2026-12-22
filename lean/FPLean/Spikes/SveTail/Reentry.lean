@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: EVIDENCE (not an approved statement)
 import FPLean.Spikes.SveTail.Block
 import FPLean.Spikes.VSum.Glue
 import FPLean.Spikes.Sum.Lemmas

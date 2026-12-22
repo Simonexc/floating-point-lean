@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: EVIDENCE (not an approved statement)
 import Specs.Dsl
 import FPLean.Trusted.Judgment
 import FPLean.Spikes.VSum.SpecModel

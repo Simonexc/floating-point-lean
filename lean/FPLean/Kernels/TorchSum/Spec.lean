@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: SUPERSEDED (by Kernels/TorchSum/SpecV2_2.lean, contract v2.2)
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Specs.Dsl
 import FPLean.Trusted.Judgment

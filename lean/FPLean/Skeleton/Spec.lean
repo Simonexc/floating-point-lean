@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: SUPERSEDED (by Skeleton/SpecTrustedV2.lean, skeleton v2)
 import FPLean.Spikes.Sum.Spec
 import FPLean.Skeleton.SpecReal
 

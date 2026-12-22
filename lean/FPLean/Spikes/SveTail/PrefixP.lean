@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: EVIDENCE (not an approved statement)
 import FPLean.Spikes.SveTail.VlPreserve
 import FPLean.Trusted.Proofs.ISAExt
 

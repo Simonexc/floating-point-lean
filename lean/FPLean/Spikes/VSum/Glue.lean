@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: EVIDENCE (not an approved statement)
 import ProofLib
 import FPLean.Trusted.Proofs.ISAExt
 import FPLean.Trusted.Proofs.ISAExtDecode

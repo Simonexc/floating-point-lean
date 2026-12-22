@@ -1,0 +1,263 @@
+# Approved statements, Checkpoint 1 (reports/decisions/2026-12-22-checkpoint1.md).
+#
+# The authoritative copy is the one on the owner-controlled ref refs/heads/approved/cp1, NOT this file at
+# HEAD: ci/check_approved.sh reads the ref's copy and compares, between the ref and HEAD,
+#   - every `file` below, byte for byte, and
+#   - the ci/required_types.sha256 line of every `theorem` below.
+# Changing an approved statement therefore needs a new owner-created ref approved/cpN.
+#
+# Line kinds:
+#   file PATH     a Lean file holding approved declarations (or one they depend on), compared whole
+#   decl NAME     an approved declaration (fully qualified), grouped by the decision that approves it
+#   theorem NAME  a headline theorem (ci/audit_required.txt) whose statement uses only approved
+#                 FPLean vocabulary; its recorded type hash is compared
+#
+# How the list was made (computed in Lean from the environment, not by hand):
+#   - roots: TorchSumContractV2_2 (1); refDepthD (2); every definition of Trusted/ISAExt.lean and
+#     Trusted/Judgment.lean (6); SkeletonSumTrustedV2, SkeletonSumTrustedV2Gamma, SumT1Trusted (10);
+#     every definition of the decision-11 files (11);
+#   - plus every FPLean constant in the transitive closure of their types and values ("everything it is
+#     stated in terms of"); compiler-generated auxiliaries (recursors, casesOn, noConfusion, match_/proof_
+#     helpers, derived-instance internals) are covered by their parent and not listed;
+#   - NOT approved (decision 4: binary-level statements; 11a: evidence; superseded v1 contract, v1
+#     skeleton, ProofLib-form spikes) and therefore absent, even where they share a file with approved
+#     declarations (those files are compared whole, so their proposed parts are frozen with them).
+#   - OPEN (left out, a question for the owner): Spikes/Sum/SpecModel.lean (sumModel, sumFlags,
+#     sumStep, floatBytes), which the retained SumT1Trusted is stated in terms of. The file is compared
+#     (listed below) so that SumT1Trusted's meaning cannot drift, but its declarations are not approved.
+
+## Files compared with the approved ref
+file lean/FPLean/Bridge/SpecFAdd32.lean
+file lean/FPLean/Bridge/SpecVector.lean
+file lean/FPLean/Kernels/TorchSum/CertificateV2.lean
+file lean/FPLean/Kernels/TorchSum/Schedule.lean
+file lean/FPLean/Kernels/TorchSum/SpecV2.lean
+file lean/FPLean/Kernels/TorchSum/SpecV2_1.lean
+file lean/FPLean/Kernels/TorchSum/SpecV2_2.lean
+file lean/FPLean/Kernels/TorchSum/StatementInputs.lean
+file lean/FPLean/Lemmas/SpecSumTree.lean
+file lean/FPLean/Lemmas/SumTree.lean
+file lean/FPLean/Skeleton/SpecReal.lean
+file lean/FPLean/Skeleton/SpecTrusted.lean
+file lean/FPLean/Skeleton/SpecTrustedV2.lean
+file lean/FPLean/Trusted/ISAExt.lean
+file lean/FPLean/Trusted/Judgment.lean
+# dependency of SumT1Trusted; status open (see above):
+file lean/FPLean/Spikes/Sum/SpecModel.lean
+
+## Decision 1: model-level contract v2.2 (TorchSumContractV2_2) and every definition it is stated in terms of
+decl FPLean.TorchSum.V2.AccuracyPost
+decl FPLean.TorchSum.V2.AdmissibleFor
+decl FPLean.TorchSum.V2.AllInputs
+decl FPLean.TorchSum.V2.AnyInput
+decl FPLean.TorchSum.V2.GammaPost
+decl FPLean.TorchSum.V2.absSum
+decl FPLean.TorchSum.V2.finPart
+decl FPLean.TorchSum.V2.negInf32
+decl FPLean.TorchSum.V2.posInf32
+decl FPLean.TorchSum.V2.realSum
+decl FPLean.TorchSum.V2.refDepthBound
+decl FPLean.TorchSum.V2_1.SpecialPostV2_1
+decl FPLean.TorchSum.V2_1.SumPostV2_1
+decl FPLean.TorchSum.V2_2.InfSignPost
+decl FPLean.TorchSum.V2_2.SumPostV2_2
+decl FPLean.TorchSum.V2_2.TorchSumContractV2_2
+decl FPLean.TorchSum.V2_2.oppFinPart
+
+## Decision 2: the frozen accuracy budget refDepthD and its closure
+decl FPLean.TorchSum.V2.refCascadeDepth
+decl FPLean.TorchSum.V2.refCeilLog2
+decl FPLean.TorchSum.V2.refDepthD
+decl FPLean.TorchSum.V2.refLevelPower
+decl FPLean.TorchSum.V2.refLvlDepth
+
+## Decision 6: trusted definitions T-3 (Trusted/ISAExt.lean) and T-8 (Trusted/Judgment.lean), whole files
+decl FPLean.Trusted.ExtInstr
+decl FPLean.Trusted.ExtInstr.faddV4S
+decl FPLean.Trusted.ExtInstr.faddaS
+decl FPLean.Trusted.NoExtAt
+decl FPLean.Trusted.StepExt
+decl FPLean.Trusted.StepExt.base
+decl FPLean.Trusted.StepExt.ext
+decl FPLean.Trusted.StepReachesExt
+decl FPLean.Trusted.StepReachesExt.here
+decl FPLean.Trusted.StepReachesExt.step
+decl FPLean.Trusted.StepsExt
+decl FPLean.Trusted.StepsExt.refl
+decl FPLean.Trusted.StepsExt.step
+decl FPLean.Trusted.decodeExt
+decl FPLean.Trusted.execExt
+decl FPLean.Trusted.execFaddV4S
+decl FPLean.Trusted.execFaddaS
+decl FPLean.Trusted.faddaLoop
+decl FPLean.Trusted.fetchWord
+decl FPLean.Trusted.fpAdd32F
+decl FPLean.Trusted.instDecidableEqExtInstr
+decl FPLean.Trusted.instReprExtInstr
+decl FPLean.Trusted.lane32
+decl FPLean.Trusted.subroutineOkExt
+
+## Decision 10: skeleton v2 (SkeletonSumTrustedV2, SkeletonSumTrustedV2Gamma), the retained SumT1Trusted, and
+#   the skeleton definitions they are stated in terms of (Skeleton/SpecReal, Skeleton/SpecTrusted)
+decl FPLean.Skeleton.SumAccurate
+decl FPLean.Skeleton.absSum
+decl FPLean.Skeleton.realSum
+decl FPLean.Skeleton.CodeAt
+decl FPLean.Skeleton.EntryOk
+decl FPLean.Skeleton.SumT1Trusted
+decl FPLean.Skeleton.sumCodeBytes
+decl FPLean.Skeleton.sumDslSpec
+decl FPLean.Skeleton.sumPre
+decl FPLean.Skeleton.sumRealPost
+decl FPLean.Skeleton.sumT1Post
+decl FPLean.Skeleton.SkeletonSumTrustedV2
+decl FPLean.Skeleton.SkeletonSumTrustedV2Gamma
+decl FPLean.Skeleton.SumAccurateV2
+decl FPLean.Skeleton.SumAdmissibleV2
+decl FPLean.Skeleton.sumRealPostV2
+
+## Decision 11: bridge (SpecFAdd32, SpecVector), T2 (SumTree, SpecSumTree), Schedule.lean, CertificateV2.lean,
+#   StatementInputs.lean (whole files), and V2.xsFun, which StatementInputs is stated in terms of
+decl FPLean.Bridge.EvenF32
+decl FPLean.Bridge.F32
+decl FPLean.Bridge.FAdd32_FiniteIff
+decl FPLean.Bridge.FAdd32_Overflow
+decl FPLean.Bridge.FAdd32_R1
+decl FPLean.Bridge.FAdd32_RelError
+decl FPLean.Bridge.FAdd32_Special
+decl FPLean.Bridge.IsFinite32
+decl FPLean.Bridge.IsInf32
+decl FPLean.Bridge.IsNaN32
+decl FPLean.Bridge.IsQNaN32
+decl FPLean.Bridge.IsSNaN32
+decl FPLean.Bridge.IsZero32
+decl FPLean.Bridge.RoundRNE32_Nearest
+decl FPLean.Bridge.RoundRNE32_Threshold
+decl FPLean.Bridge.RoundRNE32_TieEven
+decl FPLean.Bridge.exp32
+decl FPLean.Bridge.fadd32
+decl FPLean.Bridge.frac32
+decl FPLean.Bridge.instDecidableIsFinite32
+decl FPLean.Bridge.roundEven
+decl FPLean.Bridge.roundRNE32
+decl FPLean.Bridge.sign32
+decl FPLean.Bridge.toReal32
+decl FPLean.Bridge.ulpExp32
+decl FPLean.Bridge.FaddV4S_Lane
+decl FPLean.Bridge.FaddV4S_R1
+decl FPLean.Bridge.FaddV4S_RelError
+decl FPLean.Bridge.Fadda_Fold
+decl FPLean.TorchSum.ScheduleCertifiesV2
+decl FPLean.TorchSum.Levels
+decl FPLean.TorchSum.Levels.l0
+decl FPLean.TorchSum.Levels.l1
+decl FPLean.TorchSum.Levels.l2
+decl FPLean.TorchSum.Levels.l3
+decl FPLean.TorchSum.Levels.mk
+decl FPLean.TorchSum.SumTree
+decl FPLean.TorchSum.SumTree.add
+decl FPLean.TorchSum.SumTree.depth
+decl FPLean.TorchSum.SumTree.depthNZ
+decl FPLean.TorchSum.SumTree.eval
+decl FPLean.TorchSum.SumTree.hasLeaf
+decl FPLean.TorchSum.SumTree.leaf
+decl FPLean.TorchSum.SumTree.leaves
+decl FPLean.TorchSum.SumTree.numAdds
+decl FPLean.TorchSum.SumTree.zero
+decl FPLean.TorchSum.Variant
+decl FPLean.TorchSum.Variant.avx2
+decl FPLean.TorchSum.Variant.foldSwapped
+decl FPLean.TorchSum.Variant.hsumSwapped
+decl FPLean.TorchSum.Variant.ilp
+decl FPLean.TorchSum.Variant.lanes
+decl FPLean.TorchSum.Variant.mk
+decl FPLean.TorchSum.Variant.neon
+decl FPLean.TorchSum.Variant.neonWheel
+decl FPLean.TorchSum.Variant.sve256
+decl FPLean.TorchSum.Variant.tailIlp
+decl FPLean.TorchSum.add32
+decl FPLean.TorchSum.addAll
+decl FPLean.TorchSum.addOrd
+decl FPLean.TorchSum.addPrefix
+decl FPLean.TorchSum.addRows
+decl FPLean.TorchSum.addSeq
+decl FPLean.TorchSum.addVec
+decl FPLean.TorchSum.blocks
+decl FPLean.TorchSum.ceilLog2
+decl FPLean.TorchSum.foldAcc
+decl FPLean.TorchSum.instBEqSumTree
+decl FPLean.TorchSum.instDecidableEqVariant
+decl FPLean.TorchSum.instInhabitedSumTree
+decl FPLean.TorchSum.instReprSumTree
+decl FPLean.TorchSum.instReprVariant
+decl FPLean.TorchSum.levelPower
+decl FPLean.TorchSum.multiRowSum
+decl FPLean.TorchSum.numLevels
+decl FPLean.TorchSum.promote
+decl FPLean.TorchSum.rowLeaves
+decl FPLean.TorchSum.rowSum
+decl FPLean.TorchSum.schedule
+decl FPLean.TorchSum.torchSum
+decl FPLean.TorchSum.vecInnerSum
+decl FPLean.TorchSum.vecTail
+decl FPLean.TorchSum.zeros
+decl FPLean.TorchSum.V2.xsFun
+decl FPLean.TorchSum.NoUFC
+decl FPLean.TorchSum.s10b
+decl FPLean.TorchSum.s10x
+decl FPLean.TorchSum.wInf
+decl FPLean.TorchSum.wMax
+decl FPLean.TorchSum.wNegZeros
+decl FPLean.TorchSum.wSNaN
+decl FPLean.TorchSum.wZeros
+decl FPLean.Lemmas.Foldl_FAdd32_Error
+decl FPLean.Lemmas.Foldl_FAdd32_NoOverflowSuff
+decl FPLean.Lemmas.HighamGammaBound
+decl FPLean.Lemmas.SumTree_Coverage
+decl FPLean.Lemmas.SumTree_Error
+decl FPLean.Lemmas.SumTree_ErrorGamma
+decl FPLean.Lemmas.SumTree_NoOverflowSuff
+decl FPLean.Lemmas.SumTree
+decl FPLean.Lemmas.SumTree.LeavesFinite
+decl FPLean.Lemmas.SumTree.NoOverflow
+decl FPLean.Lemmas.SumTree.add
+decl FPLean.Lemmas.SumTree.depth
+decl FPLean.Lemmas.SumTree.depthNZ
+decl FPLean.Lemmas.SumTree.eval
+decl FPLean.Lemmas.SumTree.exact
+decl FPLean.Lemmas.SumTree.foldTree
+decl FPLean.Lemmas.SumTree.hasLeaf
+decl FPLean.Lemmas.SumTree.leaf
+decl FPLean.Lemmas.SumTree.leaves
+decl FPLean.Lemmas.SumTree.sumAbs
+decl FPLean.Lemmas.SumTree.zero
+decl FPLean.Lemmas.foldlSum32
+decl FPLean.Lemmas.gamma32
+decl FPLean.Lemmas.instInhabitedSumTree
+decl FPLean.Lemmas.instReprSumTree
+decl FPLean.Lemmas.ovfThreshold32
+decl FPLean.Lemmas.u32
+
+## Headline theorems stated only in approved vocabulary (their ci/required_types.sha256 lines are compared)
+theorem FPLean.Bridge.fadd32_R1_holds
+theorem FPLean.Bridge.fadd32_relError_holds
+theorem FPLean.Bridge.fadd32_special_holds
+theorem FPLean.Bridge.faddV4S_R1_holds
+theorem FPLean.Bridge.fadda_fold_holds
+theorem FPLean.Lemmas.higham_gamma_bound_holds
+theorem FPLean.Skeleton.skeleton_sum_trusted_v2
+theorem FPLean.Skeleton.sum_T1_trusted
+theorem FPLean.Spikes.SveTail.StepReachesExt.with_vlLen
+theorem FPLean.Spikes.SveTail.stepExt_vlLen
+theorem FPLean.TorchSum.fpAdd32_noUFC
+theorem FPLean.TorchSum.infClause_nonvacuous
+theorem FPLean.TorchSum.infSignPost_imp_V2_1_clauses
+theorem FPLean.TorchSum.negMax_eval
+theorem FPLean.TorchSum.scheduleCertifiesV2_neonWheel
+theorem FPLean.TorchSum.sumPostV2_1_of_V2_2
+theorem FPLean.TorchSum.torchSumContractV2_2_neonWheel
+theorem FPLean.TorchSum.v2_1_kills_negInf_maxFinite
+theorem FPLean.TorchSum.v2_1_kills_negZero_negO
+theorem FPLean.TorchSum.v2_2_allows_negInf_negMax
+theorem FPLean.Trusted.base_step_not_running
+theorem FPLean.Trusted.stepExt_iff_step

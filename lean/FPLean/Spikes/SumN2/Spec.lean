@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: SUPERSEDED (by the trusted-form judgment Trusted/Judgment.lean; ProofLib-form spike, evidence only)
 import ProofLib
 import FPLean.Spikes.SumN2.Atoms
 import FPLean.Spikes.Sum.Spec

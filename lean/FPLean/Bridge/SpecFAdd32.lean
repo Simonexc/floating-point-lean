@@ -1,4 +1,4 @@
--- STATUS: PROPOSED (not approved)
+-- STATUS: APPROVED (CP1, reports/decisions/2026-12-22-checkpoint1.md)
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Data.Int.Log
 import Arm64.Trusted.ISA.Float
