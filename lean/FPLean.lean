@@ -52,3 +52,4 @@ import FPLean.Kernels.TorchSum.SpecV2Superseded
 import FPLean.Kernels.TorchSum.SpecV2_2Examples
 import FPLean.Skeleton.SpecRealV1
 import FPLean.Skeleton.SpecTrustedV1
+import FPLean.Spikes.Body.AxiomCheck
