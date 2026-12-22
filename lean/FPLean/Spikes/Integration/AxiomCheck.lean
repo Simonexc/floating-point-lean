@@ -54,3 +54,13 @@ info: 'FPLean.Spikes.Integration.reload_field' depends on axioms: [propext, Clas
 info: 'FPLean.Spikes.Integration.count_field' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Spikes.Integration.count_field
+
+/--
+info: 'FPLean.Spikes.Integration.gmain_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Spikes.Integration.gmain_eq
+
+/--
+info: 'FPLean.Spikes.Integration.innerTree_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Spikes.Integration.innerTree_eq

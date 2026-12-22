@@ -3,6 +3,41 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-22 — Integration-skeleton spike (tasks/PHASE2_INTEGRATION_SPIKE.md), VM session
+
+**Plan:** the brief's items 0–5 in its 4 h box (09:58 → 13:58 UTC): the region table, the skeleton
+`RegionFacts code → VisT1V2_SVE128 code` with every non-code fact proved or named, the shape check
+of the body and promotion fields against the spikes' lemmas, then the stretch (the stack-writing
+`Tr` and the outer block iteration). No agents. No approved file touched; S5 not triggered.
+
+**Outcome:** all of items 1–3 closed by 10:53.
+- `skeleton` is proved with no `ModelFacts`: the value and flag model equalities are proved
+  (`rmain_eq`, `gmain_eq`).
+- The `body` and `prom` fields are discharged from `bodyLoop` and `promoteStep` without changing a
+  field.
+- The block entry with its `stp q` spills, the reload and the block counter are proved and composed
+  (`outer_iter`).
+- `skeleton_open` leaves 21 region facts (280 instructions) and the code words as the only
+  hypotheses.
+- The re-estimate is in `reports/phase2_estimate.md` §8: flagship T1 remaining 16 h (10–27 h); with
+  `row_sum` and first return, 36 h (24–55 h).
+
+**What failed and why (all fixed):**
+- `MemOK`'s field `code` shadowed the parameter, so it was renamed `codeAt`.
+- `shift64` takes the shift mod 64, so `tr_addR` needs `sh < 64`.
+- `first | exact …` over `interval_cases` branches hit `whnf` timeouts; it was replaced by explicit
+  per-case `simpa`.
+- Dependent `rw` on `(leBytes128 v).length` needed a generalised length hypothesis.
+- One implicit memory argument unified wrongly and needed named arguments.
+
+**Costs:**
+- Wall: 0.92 h of proof (09:58–10:53), then about 0.3 h for the report, gates and push.
+- 1 attempt.
+- About 83 `lake build` runs, failures included.
+- Peak RSS 4.75 GB.
+- 3,054 Lean lines.
+- About 1.2 M tokens.
+
 ## 2026-12-22 — Corrections to the re-estimate after review (tasks/PHASE2_SPIKES_FIX.md), VM session
 
 **Plan:** the brief's items 1–9: text corrections to `reports/phase2_estimate.md` and to this log, from

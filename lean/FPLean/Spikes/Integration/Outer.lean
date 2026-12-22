@@ -529,7 +529,7 @@ theorem keep_ff {E : Env} {s t u : State} (h1 : Keep E false s t) (h2 : Keep E f
 theorem region_seq {code : List (BitVec 8)} {E : Env} {P Q R : State → Prop} (hd : Disj code E)
     (h1 : Region code E false P Q) (h2 : Region code E false Q R) : Region code E false P R :=
   fun s hv hm hp => StepReachesExt.trans (h1 s hv hm hp) fun t ⟨hk, hq⟩ =>
-    StepReachesExt.trans (h2 t hv (memOK_keep hm hd hk) hq) fun u ⟨hk', hr⟩ =>
+    StepReachesExt.trans (h2 t hv (memOK_keep hm hd hk) hq) fun _ ⟨hk', hr⟩ =>
       StepReachesExt.here ⟨keep_ff hk hk', hr⟩
 
 /-- The code words of the outer iteration, at their offsets. -/

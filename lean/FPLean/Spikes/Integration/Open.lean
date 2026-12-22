@@ -7,8 +7,8 @@ import FPLean.Spikes.Integration.Outer
 
 `RegionFactsOpen code` is `RegionFacts code` without `blkEntry`, `body`, `reload`, `prom` and
 `blkCount`, which are proved (`Outer.lean`, `Shape.lean`) from the code words `OuterWords code`.
-`skeleton_open` is the headline with only the 21 open region facts, the code words and `ModelFacts`
-as hypotheses.
+`skeleton_open` is the headline with only the 21 open region facts and the code words as
+hypotheses.
 -/
 
 set_option autoImplicit false
@@ -126,8 +126,8 @@ theorem regionFacts_of {code : List (BitVec 8)} (h : RegionFactsOpen code) (hw :
     sideNoBlk := h.sideNoBlk
 
 /-- **The integration skeleton, block loop discharged.** -/
-theorem skeleton_open (code : List (BitVec 8)) (h : RegionFactsOpen code) (hw : OuterWords code)
-    (hM : ModelFacts) : VisT1V2_SVE128 code :=
-  skeleton code (regionFacts_of h hw) hM
+theorem skeleton_open (code : List (BitVec 8)) (h : RegionFactsOpen code) (hw : OuterWords code) :
+    VisT1V2_SVE128 code :=
+  skeleton code (regionFacts_of h hw)
 
 end FPLean.Spikes.Integration

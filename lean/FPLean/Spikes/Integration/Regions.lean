@@ -4,7 +4,7 @@ import FPLean.Spikes.Cascade.Spec
 import FPLean.Spikes.Body.Loop
 
 /-!
-# Integration skeleton: the region hypotheses (`RegionFacts`) and the model hypotheses (`ModelFacts`)
+# Integration skeleton: the region hypotheses (`RegionFacts`)
 
 Brief: `tasks/PHASE2_INTEGRATION_SPIKE.md`. Binary: the SVE128 `vectorized_inner_sum<float>`
 (`kernels/torch_sum/wheel/vis_float_SVE128.raw.s`, 369 instructions, `0x5c4` bytes at `0x33dc3b0`).
@@ -26,7 +26,8 @@ point, the frame slots, `FPSR = FPSR₀ ||| f` and, as model values, the accumul
 its result. The environment `E` only names the call's inputs (pointers, the input list, `*out`,
 the entry values the frame slots must keep); it is the same for every region.
 
-`ModelFacts` holds the two pure model equalities that the time box did not cover (see there).
+No model hypotheses: the model equalities with `accSum`/`accFlags` are proved (`ModelValue.lean`,
+`ModelFlags.lean`).
 
 ## Region table (369 instructions, each covered once)
 
@@ -35,11 +36,11 @@ the entry values the frame slots must keep); it is the same for every region.
 | `pro1` | `0x000–0x0ac` | 44 | prologue | — |
 | `pro2` | `0x0b0–0x0c4` | 6 | prologue (large `lp`) | — |
 | `pro3` | `0x0c8–0x14c` | 34 | prologue (masks, zero L1–L3) | — |
-| `blkEntry` | `0x150–0x17c` | 12 | block entry (spills at `0x158`/`0x15c`) | — |
-| `body` | `0x180–0x1c0` | 17 | body (loop, `2^lp` rows) | `Body.bodyLoop` (`Shape.lean`) |
-| `reload` | `0x1c4–0x1cc` | 3 | reload (`0x1c4`/`0x1cc`) | — |
-| `prom` | `0x1d0–0x27c`, `0x484–0x4a4` | 44 + 9 | promotion + zero-L1 path | `Cascade.promoteStep` (`Shape.lean`) |
-| `blkCount` | `0x280–0x28c` | 4 | block counter | — |
+| `blkEntry` | `0x150–0x17c` | 12 | block entry (spills at `0x158`/`0x15c`) | proved: `Outer.entry_field` |
+| `body` | `0x180–0x1c0` | 17 | body (loop, `2^lp` rows) | proved: `Shape.body_field` from `Body.bodyLoop` |
+| `reload` | `0x1c4–0x1cc` | 3 | reload (`0x1c4`/`0x1cc`) | proved: `Outer.reload_field` |
+| `prom` | `0x1d0–0x27c`, `0x484–0x4a4` | 44 + 9 | promotion + zero-L1 path | proved: `Shape.prom_field` from `Cascade.promoteStep` |
+| `blkCount` | `0x280–0x28c` | 4 | block counter | proved: `Outer.count_field` |
 | `left1` | `0x290–0x29c` | 4 | leftover setup (L3 swap, `x21` reload) | — |
 | `left2` | `0x2a0–0x2a4` | 2 | leftover setup (any leftover rows?) | — |
 | `left3` | `0x2a8–0x2d4` | 12 | leftover setup (spills, zero L0) | — |

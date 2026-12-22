@@ -1,12 +1,12 @@
 -- STATUS: EVIDENCE (not an approved statement)
 import FPLean.Spikes.Integration.Heap
-import FPLean.Spikes.Integration.ModelValue
+import FPLean.Spikes.Integration.ModelFlags
 import FPLean.Kernels.TorchSum.Proofs.RealisableV2
 
 /-!
 # Integration skeleton: the headline (untrusted, proved)
 
-`skeleton : RegionFacts code → ModelFacts → VisT1V2_SVE128 code`.
+`skeleton : RegionFacts code → VisT1V2_SVE128 code`.
 
 The judgment glue, both directions, proved here:
 * **entry** (`V2.visPre ∗ R` → state facts): from the precondition's separating conjunction and the
@@ -21,9 +21,9 @@ The judgment glue, both directions, proved here:
 * **stack frame and callee-saved registers**: `sp`, `x19..x29`, `D8..D15` from `CutRet` and `Keep`
   (`x22..x28` are never written); `x18` and `TPIDR_EL0` are unconstrained under `.sysv`.
 
-`ModelFacts` (stated in this file) is the one model equality not proved in the time box: the regions'
-flag chain equals the T1 model's `accFlags`; a pure statement about `Schedule` terms. The value
-equality (`rmain_eq`, `ModelValue.lean`) is proved.
+The model equalities are proved: the regions' result chain is `accSum .neonWheel o n x`
+(`rmain_eq`, `ModelValue.lean`) and their flag chain is `accFlags .neonWheel o n x` (`gmain_eq`,
+`ModelFlags.lean`). No `ModelFacts` hypothesis is left.
 -/
 
 set_option autoImplicit false
@@ -31,12 +31,6 @@ set_option autoImplicit false
 namespace FPLean.Spikes.Integration
 
 open AsmCore Arm64 Specs.Dsl FPLean.Trusted FPLean.TorchSum
-
-/-- **Model hypothesis** (no code, no machine state; `E` is used only for `E.xs` and `E.o`): the OR
-of the flags of the regions' additions, in code order (`Gmain`), is the T1 model's `accFlags`.
-(The value half, `Rmain E = accSum …`, is proved: `rmain_eq`.) -/
-structure ModelFacts : Prop where
-  flags : ∀ E : Env, E.Valid → Gmain E = accFlags .neonWheel E.o E.n E.x
 
 /-- The environment of one call. -/
 def envOf (xs : List (BitVec 32)) (o : BitVec 32) (entry : BitVec 64)
@@ -99,7 +93,7 @@ theorem perm_rx_ne_rw : (some Perm.rx : Option Perm) ≠ some Perm.rw := by deci
 theorem length_le64 (v : BitVec 64) : (leBytes64 v).length = 8 := rfl
 
 /-- **The integration skeleton.** -/
-theorem skeleton (code : List (BitVec 8)) (hR : RegionFacts code) (hM : ModelFacts) :
+theorem skeleton (code : List (BitVec 8)) (hR : RegionFacts code) :
     VisT1V2_SVE128 code := by
   intro xs o entry halign hplace a R s0 hE _ hI hC hS
   obtain ⟨_, ⟨Hp, hRh, dPR, rfl, hpre, hRholds⟩, hm⟩ := hS
@@ -209,7 +203,7 @@ theorem skeleton (code : List (BitVec 8)) (hR : RegionFacts code) (hM : ModelFac
       ⟨hin, _, disj_sim_right d2 s3, rfl, hinh, ⟨hout', _, disj_sim_right (disj_sim_left d3 sout) sfr,
       rfl, houth', ⟨_, rfl⟩⟩⟩⟩⟩⟩, hRholds⟩, ?_⟩
     · refine ⟨rmain_eq E hv, ?_⟩
-      rw [hret.fpsr, BitVec.zero_or, hM.flags E hv]; rfl
+      rw [hret.fpsr, BitVec.zero_or, gmain_eq E hv]; rfl
     · refine matches_of_cells (fun x c hc => ?_) (ghostValid_of_sim sH hm.2)
       rcases phys_union_some hc with hp | hr
       · rcases phys_union_some hp with he | hp

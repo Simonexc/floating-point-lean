@@ -3,7 +3,7 @@ import FPLean.Spikes.Integration.Compose
 import FPLean.Spikes.Cascade.Model
 
 /-!
-# Integration skeleton: the value half of `ModelFacts` (untrusted, proved)
+# Integration skeleton: the value half of the model equality (untrusted, proved)
 
 `rmain_eq`: the region chain's result `Rmain E` is the T1 model's `accSum .neonWheel o n x`
 (`n ≥ 4`): `innerTree` is `vecInnerSum` there, whose `let` chain is the chain the regions compute
