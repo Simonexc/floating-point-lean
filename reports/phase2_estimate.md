@@ -75,7 +75,7 @@ reduce, `o ⊕ inner`, store and outer loop, 23; epilogue, 7; **zero-L1 path, 9 
 | Block ↔ ProofLib glue (about 6–10 boundaries, both directions) | (in integration) | 2–4 h | **partly measured:** 0.1 h for one boundary, in the exit direction only, for a block that writes no memory (`loop_then_segment`, `rowData_of_ptsTo`). **Guessed:** the entry direction (no `segment_then_loop` exists: a preceding segment's exit invariant must establish the block's precondition) and boundaries around memory-writing blocks |
 | Cascade invariant | 15–25 h | 3–8 h | **measured:** model step and promotion block, 0.27 h. **Guessed:** outer-block composition at code level with the `stp q`/`ldp q` spills it depends on (§1), 2–5 h; `level_power` and the masks from the prologue (`clz`, `sbfx`, `lsl`) against `levelPower`, including `PromPre`'s `x20`, `x11` and `i < 2^64`, 1–3 h |
 | Loop invariants (leftover, 2-vector, SVE `whilelo`) | (in the floor) | 0.5–1.5 h | **measured basis:** `bodyLoop` took about 0.1 h; the leftover loop needs the parametrised body above |
-| SVE tail | 1–3 h | 1–3 h | **guessed, unchanged:** round 2's `sve_chain` covers the mechanism; placing it in the full proof is not measured. The body frames only `VL` of the SVE state, so the composition must re-establish P0/FFR facts for the tail |
+| SVE tail | 1–3 h | 1–3 h | **guessed, unchanged:** round 2's `sve_chain` covers the mechanism; placing it in the full proof is not measured. (`TailPre` needs no incoming P0 or FFR facts: `whilelo` sets P0) |
 | Integration | 4–8 h | **8–16 h** | **guessed, raised:** the spikes did not touch it, and it has the most distinct pieces: the `subroutineOkExt`/`visSpec` judgment (separation-logic pre and post, `stackFrame`, restoring d8–d15, x19–x21, x29/x30, `ret`); four entry regimes (n < 96, small `lp`, no full block, the remainders); the model equality `innerTree .neonWheel n` = the composition of the code's pieces (final combine, horizontal-reduce order, `o ⊕ inner`); the exact FPSR OR assembled over all blocks |
 | **Proof work, sum** | **40–65 h** | **19–43 h** | |
 | Review and fix rounds | — | 3–8 h | **guessed:** Phase 1 needed five rounds. Proofs are machine-checked, so rounds should be shorter: about 3 rounds of 1–2.5 h |
@@ -235,8 +235,8 @@ statement was touched or needed changing (S5 not triggered). Axioms of every hea
 | Builds (`lake build` invocations, failures included) | about 83 to 10:53 |
 | Per-module build | 1–5 s each; clean rebuild of the 12 modules 17 s |
 | Peak RSS | 4.74 GB (module chain); axiom audit 4.75 GB |
-| Lean lines | 3,054 in 12 files: region statements 528, composition 311, heap glue 240, judgment 239, model 406, shape 236, store kit and outer iteration 864, open headline 133, pins and gate 97 |
-| Instructions proved at code level | 19 new (block entry 12, reload 3, counter 4) + the spikes' 70 = 89 of 369 |
+| Lean lines (original spike, before the §8.5 fixes; now 3,449 in 13 files) | 3,054 in 12 files: region statements 528, composition 311, heap glue 240, judgment 239, model 406, shape 236, store kit and outer iteration 864, open headline 133, pins and gate 97 |
+| Instructions proved at code level (original spike; 100 of 369 after §8.5) | 19 new (block entry 12, reload 3, counter 4) + the spikes' 70 = 89 of 369 |
 
 **Rates.** The outer iteration with the new store kit: 19 instructions in about 0.37 h, about
 1.2 min per instruction including new rules (the spikes: 0.5–1 min without new state changes).
@@ -264,7 +264,7 @@ the measured rates (0.5–1.2 min per instruction) plus the named extra work; ex
 | `vtLoop` | `0x398–0x3ac` | 6 | loop invariant over `vecTail` | 0.2–0.5 h |
 | `vtIdx` | `0x3b0` | 1 | | 0.02–0.05 h |
 | `fold` | `0x3b4–0x3d4` | 9 | `foldAcc` (three `foldStep`s) | 0.15–0.4 h |
-| `sveTail` | `0x3d8–0x408` | 13 | re-enter `Spikes/SveTail` at this entry; re-establish P0/FFR, which the body does not frame | 0.5–2 h |
+| `sveTail` | `0x3d8–0x408` | 13 | re-enter `Spikes/SveTail` at this entry (`TailPre` needs no incoming P0/FFR: `whilelo` sets P0) | 0.5–2 h |
 | `store` | `0x40c–0x464` | 23 | `mov s, v.s[i]`, scalar `fadd` (`hsum`, `o ⊕ inner`), 32-bit store to `*out` | 0.4–1.2 h |
 | `sideSmallN` | `0x4a8–0x50c` | 26 | `n < 96` set-up | 0.3–0.8 h |
 | `sideLp` | `0x510–0x520` | 5 | | 0.1–0.2 h |
@@ -282,7 +282,7 @@ No `ModelFacts` item is open.
 
 | Line | Central | Range | Measured / guessed |
 |---|---|---|---|
-| Integration (judgment, frame, regimes, model, FPSR) | done | 0.95 h spent, plus the review fixes (§8.5) | **measured** |
+| Integration (judgment, frame, regimes, model, FPSR) | done | 0.95 h to the spike commit (0.92 h of proof work, §8.2), plus the review fixes (§8.5) | **measured** |
 | Remaining proof work: the 18 open fields, restating and the code words (§8.3) | 10 h | 6–15 h | stepping floor **measured** (2.2–5.4 h); extra work per field and restating **guessed** |
 | Review rounds | 4 h | 3–8 h | **guessed** (unchanged) |
 | Statement proposal and approval (agent side) | 2 h | 1–3 h | **guessed** (unchanged) |

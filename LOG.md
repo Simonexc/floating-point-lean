@@ -45,7 +45,7 @@ approved file touched; S5 not triggered.
 ## 2026-12-22 — Integration-skeleton spike (tasks/PHASE2_INTEGRATION_SPIKE.md), VM session
 
 **Plan:** the brief's items 0–5 in its 4 h box (09:58 → 13:58 UTC): the region table, the skeleton
-`RegionFacts code → VisT1V2_SVE128 code` with every non-code fact proved or named, the shape check
+`RegionFacts code → VisT1V2_SVE128 code` (statement PROPOSED, not approved) with every non-code fact proved or named, the shape check
 of the body and promotion fields against the spikes' lemmas, then the stretch (the stack-writing
 `Tr` and the outer block iteration). No agents. No approved file touched; S5 not triggered.
 
