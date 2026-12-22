@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Pinned bytes in Lean -> wheel manifest link (TRUSTED.md T-11).
 
-Checks, failing closed on any error, that the byte literal `pinnedCode` in
-lean/FPLean/Kernels/TorchSum/Proofs/SVE128/PinnedCode.lean
-  1. is the file's only definition and is one plain list of `0x??#8` literals;
+Checks, failing closed on any error, that lean/FPLean/Kernels/TorchSum/Proofs/SVE128/PinnedCode.lean
+  1. from `def pinnedCode` on is one plain list of `0x??#8` literals, with no comment token
+     (`--`, `/-`, `-/`): this script never strips comments, because Lean's nest and a regex's do not;
   2. has the length and the sha256 recorded for vis_float_SVE128.raw.s in
      kernels/torch_sum/wheel/bytes.sha256 (the ARM job checks that manifest against the library of
      the installed wheel: tools/checks/wheel_bytes.py);
-  3. equals the words of that listing, byte by byte.
+  3. equals the words of that listing, byte by byte;
+  4. is, as a whole file, character for character the canonical rendering of that listing (`render`).
+4 implies the others; they come first for their diagnostics. Independently, `PinnedListing.lean` compares
+the list as Lean evaluates it with the listing (`#guard`).
 
 Usage: pinned_code.py [LEAN_FILE]      (LEAN_FILE: another file, for the negative fixtures)
 """
@@ -20,12 +23,39 @@ LEAN = ROOT / "lean/FPLean/Kernels/TorchSum/Proofs/SVE128/PinnedCode.lean"
 LISTING = "vis_float_SVE128.raw.s"
 
 
+HEADER = """-- STATUS: EVIDENCE (not an approved statement)
+import Init.Data.BitVec
+
+/-!
+# The pinned machine code (item 4 of `tasks/PHASE2_FLAGSHIP.md`)
+
+`pinnedCode`: the `0x5c4` bytes of `vectorized_inner_sum<float>` (SVE128) at `0x33dc3b0` of the pinned
+wheel's `libtorch_cpu.so`, in address order. `tools/checks/pinned_code.py` (CI) checks that this literal
+has the sha256 recorded in `kernels/torch_sum/wheel/bytes.sha256`, which the ARM job checks against the
+installed wheel (`tools/checks/wheel_bytes.py`, TRUSTED.md T-11).
+-/
+
+set_option autoImplicit false
+set_option maxRecDepth 100000
+
+namespace FPLean.Kernels.SVE128
+
+/-- The function's bytes, `0x33dc3b0 … 0x33dc973`. -/
+"""
+
+
+def render(code):
+    """The only accepted text of PinnedCode.lean for these bytes: 12 literals per line."""
+    x = [f"0x{b:02x}#8" for b in code]
+    rows = ",\n    ".join(", ".join(x[i:i + 12]) for i in range(0, len(x), 12))
+    return f"{HEADER}def pinnedCode : List (BitVec 8) :=\n  [{rows}]\n\nend FPLean.Kernels.SVE128\n"
+
+
 def literal(path):
-    src = re.sub(r"/-.*?-/", "", path.read_text(), flags=re.S)
-    src = re.sub(r"--[^\n]*", "", src)
-    m = re.fullmatch(r"\s*import Init\.Data\.BitVec\s+set_option autoImplicit false\s+set_option maxRecDepth 100000\s+"
-                     r"namespace FPLean\.Kernels\.SVE128\s+def pinnedCode : List \(BitVec 8\) :=\s*"
-                     r"\[([^\[\]]*)\]\s*end FPLean\.Kernels\.SVE128\s*", src)
+    _, sep, src = path.read_text().partition("def pinnedCode")
+    if re.search(r"--|/-|-/", src):
+        raise Fail(f"{path}: comment token after `def pinnedCode`")
+    m = re.fullmatch(r" : List \(BitVec 8\) :=\s*\[([^\[\]]*)\]\s*end FPLean\.Kernels\.SVE128\s*", src)
     if not m:
         raise Fail(f"{path}: not of the expected form (one definition, one byte list)")
     items = [x.strip() for x in m[1].split(",")]
@@ -37,7 +67,8 @@ def literal(path):
 
 def main(argv):
     try:
-        got = literal(pathlib.Path(argv[0]) if argv else LEAN)
+        path = pathlib.Path(argv[0]) if argv else LEAN
+        got = literal(path)
         sha, start, end = manifest()["listings"][LISTING]
         if len(got) != end - start:
             raise Fail(f"pinnedCode has {len(got)} bytes, manifest range {end - start}")
@@ -51,6 +82,8 @@ def main(argv):
         h = hashlib.sha256(got).hexdigest()
         if h != sha:
             raise Fail(f"pinnedCode sha256 {h}, manifest {sha}")
+        if path.read_bytes() != render(want).encode():
+            raise Fail(f"{path}: not the canonical rendering of the listing")
     except (Fail, OSError, KeyError, ValueError) as e:
         print(f"pinned code: FAIL: {e}"); return 1
     print(f"pinned code: ok ({len(got)} bytes, sha256 {h}, as {LISTING} in the manifest)")

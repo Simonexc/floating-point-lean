@@ -243,6 +243,10 @@ must_pass pinned_code_as_recorded $PCK
 pmut '0,/0x9f#8/s//0x9e#8/';      must_fail pinned_code_one_byte 'pinnedCode byte 0x0 \(address 0x33dc3b0\) is 9e, listing 9f' $PCK "$w/pc.lean"
 pmut '0,/0x9f#8, /s///';         must_fail pinned_code_one_byte_short 'pinnedCode has 1475 bytes, manifest range 1476' $PCK "$w/pc.lean"
 pmut 's/^end /def pinnedCode2 := pinnedCode\nend /'; must_fail pinned_code_second_def 'not of the expected form' $PCK "$w/pc.lean"
+# the Phase 2 reviews' example: Lean reads 0x9e first, a regex comment stripper reads 0x9f
+pmut '0,/^  \[0x9f#8, /s||  [\n-- /-\n0x9e#8, /- /- -/\n0x9f#8,\n-- -/\n|'; must_fail pinned_code_nested_comment 'comment token after `def pinnedCode`' $PCK "$w/pc.lean"
+# the same trick before the definition, and any other change outside the list
+pmut 's|^/-- The function.s bytes|/- /- -/ -/\n&|'; must_fail pinned_code_not_canonical 'not the canonical rendering of the listing' $PCK "$w/pc.lean"
 
 # --- headline theorem types (ci/check_required_types.sh; needs the axiom audit's output) ---
 TY=.lake/work/audit/required_types.txt
