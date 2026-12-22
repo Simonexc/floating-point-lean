@@ -2,7 +2,7 @@
 
 **Owner decision (2026-12-22):** "run the 4h spike", recommended in `reports/phase2_estimate.md` §4 and by both reviews of the spikes. Phase 2 proper is **not** funded: stop at item 5.
 
-**Goal.** Turn the largest guessed term, integration (8–16 h in the corrected estimate), into a measured top layer plus a list of region lemmas. Prove the approved flagship statement `VisT1V2_SVE128` (`lean/FPLean/Kernels/TorchSum/T1V2.lean:56`) from explicit per-region hypotheses.
+**Goal.** Turn the largest guessed term, integration (8–16 h in the corrected estimate), into a measured top layer plus a list of region lemmas. Prove the flagship statement `VisT1V2_SVE128` (`lean/FPLean/Kernels/TorchSum/T1V2.lean:56`; STATUS PROPOSED — binary-level statements are not approved, decision 2 of Checkpoint 1; an earlier version of this line wrongly called it approved) from explicit per-region hypotheses.
 
 ## Rules
 - PLAN.md §2 and stop rules S1–S5 apply. Approved files are frozen. If the skeleton needs any approved statement changed, that is an S5 stop: record why and stop.
