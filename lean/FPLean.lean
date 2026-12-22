@@ -58,3 +58,9 @@ import FPLean.Skeleton.SpecTrustedV1
 import FPLean.Spikes.Body.AxiomCheck
 import FPLean.Spikes.Cascade.AxiomCheck
 import FPLean.Spikes.Integration.AxiomCheck
+import FPLean.Kernels.TorchSum.Proofs.SVE128.Words
+import FPLean.Kernels.TorchSum.Proofs.SVE128.Kit
+import FPLean.Kernels.TorchSum.Proofs.SVE128.KitMem
+import FPLean.Kernels.TorchSum.Proofs.SVE128.KitLoop
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamD
+import FPLean.Kernels.TorchSum.Proofs.SVE128.AxiomCheck

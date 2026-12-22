@@ -1,0 +1,114 @@
+/-!
+# Phase 2 kit: the code words of the 18 regions proved here (untrusted, generated from the listing)
+
+One word list per open field of `RegionFactsOpen`, from `kernels/torch_sum/wheel/vis_float_SVE128.raw.s`
+(`k`-th word at offset `off + 4 k`). `Pinned.lean` proves that `pinnedCode` holds each list at its offset,
+so a wrong word here cannot survive.
+-/
+
+set_option autoImplicit false
+
+namespace FPLean.Kernels.SVE128
+
+/-- `0x000–0x0ac` (44 instructions). -/
+def pro1Words : List (BitVec 32) :=
+  [0xf100009f#32, 0x5400004c#32, 0xd65f03c0#32, 0xf100007f#32, 0x91007c67#32, 0x9a83b0e7#32, 0x91000c6f#32,
+    0x9a83b1ef#32, 0xa9b57bfd#32, 0x9345fce7#32, 0x9342fdef#32, 0x910003fd#32, 0xd37df0f2#32, 0xd10009e5#32,
+    0xa940440e#32, 0xcb1200a5#32, 0xd379e0e8#32, 0x91000a46#32, 0xd341fcad#32, 0xcb0803fe#32, 0x8b0709ad#32,
+    0x927ff8a5#32, 0x910005ad#32, 0x8b0600ac#32, 0xcb1103de#32, 0x8b080228#32, 0xd37be9ad#32, 0xaa1103e9#32,
+    0xa90153f3#32, 0x91000653#32, 0xd2800010#32, 0x6d0327e8#32, 0x6d042fea#32, 0x6d0537ec#32, 0x6d063fee#32,
+    0xf1017c7f#32, 0x540020cd#32, 0xd10004e5#32, 0x52800800#32, 0xdac010a5#32, 0xf90013f5#32, 0x4b050000#32,
+    0x71004c1f#32, 0x5400232d#32]
+
+/-- `0x0b0–0x0c4` (6 instructions). -/
+def pro2Words : List (BitVec 32) :=
+  [0x93427c00#32, 0x5280002a#32, 0x2a0003f4#32, 0x1ac0214a#32, 0x93407d4a#32, 0xd100054b#32]
+
+/-- `0x0c8–0x14c` (34 instructions). -/
+def pro3Words : List (BitVec 32) :=
+  [0xeb0a00ff#32, 0x5400246b#32, 0x4f00040a#32, 0xd37ff800#32, 0xd379e155#32, 0xaa0a03e6#32, 0x8b0902a5#32,
+    0x9ad42174#32, 0x9ac0216b#32, 0xd2800000#32, 0x4eaa1d5e#32, 0x4eaa1d5f#32, 0x4eaa1d49#32, 0x4eaa1d5d#32,
+    0x4eaa1d5a#32, 0x4eaa1d5c#32, 0x4eaa1d5b#32, 0x4eaa1d48#32, 0x4eaa1d56#32, 0x4eaa1d57#32, 0x4eaa1d58#32,
+    0x4eaa1d4b#32, 0x4eaa1d55#32, 0x4eaa1d54#32, 0x4eaa1d59#32, 0x4eaa1d4c#32, 0x4eaa1d53#32, 0x4eaa1d52#32,
+    0x4eaa1d51#32, 0x4eaa1d50#32, 0x4eaa1d4f#32, 0x4eaa1d4e#32, 0x4eaa1d4d#32, 0xd503201f#32]
+
+/-- `0x290–0x29c` (4 instructions). -/
+def left1Words : List (BitVec 32) :=
+  [0x4ebc1f80#32, 0xf94013f5#32, 0x4eaa1d5c#32, 0x4ea01c0a#32]
+
+/-- `0x2a0–0x2a4` (2 instructions). -/
+def left2Words : List (BitVec 32) :=
+  [0xeb0000ff#32, 0x5400148d#32]
+
+/-- `0x2a8–0x2d4` (12 instructions). -/
+def left3Words : List (BitVec 32) :=
+  [0x4f000403#32, 0x8b001d20#32, 0xad03dbeb#32, 0xad04f3f5#32, 0x4ea31c67#32, 0x4ea31c66#32, 0x4ea31c65#32,
+    0x4ea31c62#32, 0x4ea31c64#32, 0x4ea31c61#32, 0x4ea31c60#32, 0xd503201f#32]
+
+/-- `0x2d8–0x318` (17 instructions). -/
+def leftLoopWords : List (BitVec 32) :=
+  [0xad40540b#32, 0xad42581c#32, 0x91020000#32, 0x4e2bd400#32, 0x3cda000b#32, 0x4e35d421#32, 0x3cde0015#32,
+    0x4e2bd484#32, 0x3cdb000b#32, 0x4e3cd4a5#32, 0x4e36d4c6#32, 0x4e2bd442#32, 0x3cdf000b#32, 0x4e35d4e7#32,
+    0x4e2bd463#32, 0xeb08001f#32, 0x54fffe01#32]
+
+/-- `0x324–0x394` (29 instructions). -/
+def comb2Words : List (BitVec 32) :=
+  [0x8b0901a5#32, 0x4e2dd400#32, 0xaa0803e0#32, 0x4e2ed42d#32, 0x4e2fd484#32, 0x4e30d44e#32, 0x4e31d4af#32,
+    0x4e32d4c6#32, 0x4e33d4e2#32, 0x4e2cd461#32, 0x4e2bd5c5#32, 0x4e39d400#32, 0x4e37d4cb#32, 0x4e28d421#32,
+    0x4e34d5a3#32, 0x4e35d484#32, 0x4e38d5e7#32, 0x4e36d442#32, 0x4e3bd400#32, 0x4e3cd463#32, 0x4e3ad486#32,
+    0x4e3dd4a5#32, 0x4e29d4e7#32, 0x4e3fd568#32, 0x4e3ed442#32, 0x4e2ad421#32, 0xeb1301ff#32, 0x54000ced#32,
+    0xd503201f#32]
+
+/-- `0x398–0x3ac` (6 instructions). -/
+def vtLoopWords : List (BitVec 32) :=
+  [0xad401009#32, 0x91008000#32, 0x4e29d400#32, 0x4e24d463#32, 0xeb05001f#32, 0x54ffff61#32]
+
+/-- `0x3b0–0x3b0` (1 instructions). -/
+def vtIdxWords : List (BitVec 32) :=
+  [0xaa0c03e0#32]
+
+/-- `0x3b4–0x3d4` (9 instructions). -/
+def foldWords : List (BitVec 32) :=
+  [0x4e26d400#32, 0xd37ef405#32, 0x4e23d4a3#32, 0x4e27d400#32, 0x4e28d463#32, 0x4e22d400#32, 0x4e21d461#32,
+    0xeb05007f#32, 0x54000a8d#32]
+
+/-- `0x3d8–0x408` (13 instructions). -/
+def sveTailWords : List (BitVec 32) :=
+  [0x8b1e0106#32, 0x0f000402#32, 0x8b0010c6#32, 0xd2800000#32, 0x8b060226#32, 0xcb050065#32, 0x25a51fe0#32,
+    0xd503201f#32, 0xa54040c3#32, 0x91001000#32, 0x65982062#32, 0x25a51c00#32, 0x54ffff81#32]
+
+/-- `0x40c–0x464` (23 instructions). -/
+def storeWords : List (BitVec 32) :=
+  [0x5e0c0408#32, 0xbd4001c3#32, 0x1e202842#32, 0x91000610#32, 0x5e140407#32, 0x8b010129#32, 0x5e1c0400#32,
+    0x8b010108#32, 0x5e0c0426#32, 0x1e222902#32, 0x5e140425#32, 0x5e1c0424#32, 0x1e2228e2#32, 0x1e222800#32,
+    0x1e212800#32, 0x1e2028c0#32, 0x1e2028a0#32, 0x1e202880#32, 0x1e202860#32, 0xbd0001c0#32, 0x8b0201ce#32,
+    0xeb04021f#32, 0x54ffe141#32]
+
+/-- `0x4a8–0x50c` (26 instructions). -/
+def sideSmallNWords : List (BitVec 32) :=
+  [0x4f00040a#32, 0xd2800000#32, 0x4eaa1d5e#32, 0x4eaa1d5f#32, 0x4eaa1d49#32, 0x4eaa1d5d#32, 0x4eaa1d5a#32,
+    0x4eaa1d5c#32, 0x4eaa1d5b#32, 0x4eaa1d48#32, 0x4eaa1d56#32, 0x4eaa1d57#32, 0x4eaa1d58#32, 0x4eaa1d4b#32,
+    0x4eaa1d55#32, 0x4eaa1d54#32, 0x4eaa1d59#32, 0x4eaa1d4c#32, 0x4eaa1d53#32, 0x4eaa1d52#32, 0x4eaa1d51#32,
+    0x4eaa1d50#32, 0x4eaa1d4f#32, 0x4eaa1d4e#32, 0x4eaa1d4d#32, 0x17ffff65#32]
+
+/-- `0x510–0x520` (5 instructions). -/
+def sideLpWords : List (BitVec 32) :=
+  [0xd28001eb#32, 0xd280020a#32, 0x52800094#32, 0xd2800080#32, 0x17fffeea#32]
+
+/-- `0x52c–0x530` (2 instructions). -/
+def sideNoVtWords : List (BitVec 32) :=
+  [0xaa1203e0#32, 0x17ffffa1#32]
+
+/-- `0x534–0x554` (9 instructions). -/
+def sideNoLeftWords : List (BitVec 32) :=
+  [0x4f000403#32, 0x4ea31c67#32, 0x4ea31c66#32, 0x4ea31c65#32, 0x4ea31c62#32, 0x4ea31c64#32, 0x4ea31c61#32,
+    0x4ea31c60#32, 0x17ffff74#32]
+
+/-- `0x558–0x5c0` (27 instructions). -/
+def sideNoBlkWords : List (BitVec 32) :=
+  [0x4f00040b#32, 0xd2800000#32, 0xf94013f5#32, 0x4eab1d79#32, 0x4eab1d6c#32, 0x4eab1d7c#32, 0x4eab1d73#32,
+    0x4eab1d72#32, 0x4eab1d71#32, 0x4eab1d70#32, 0x4eab1d6f#32, 0x4eab1d6e#32, 0x4eab1d78#32, 0x4eab1d6d#32,
+    0x4eab1d7b#32, 0x4eab1d7a#32, 0x4eab1d77#32, 0x4eab1d7d#32, 0x4eab1d76#32, 0x4eab1d6a#32, 0x4eab1d7e#32,
+    0x4eab1d7f#32, 0x4eab1d69#32, 0x4eab1d68#32, 0x4eab1d75#32, 0x4eab1d74#32, 0x17ffff3a#32]
+
+end FPLean.Kernels.SVE128
