@@ -7,6 +7,8 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamB
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamC
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamCLoop
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamD
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamETail
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamEStore
 
 /-! Build-time axiom gate for Phase 2 (as `FPLean/Spikes/Integration/AxiomCheck.lean`). -/
 
@@ -99,3 +101,13 @@ info: 'FPLean.Kernels.SVE128.sideNoLeft_field' depends on axioms: [propext, Clas
 info: 'FPLean.Kernels.SVE128.sideNoVt_field' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.sideNoVt_field
+
+/--
+info: 'FPLean.Kernels.SVE128.sveTail_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.sveTail_field
+
+/--
+info: 'FPLean.Kernels.SVE128.store_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.store_field

@@ -70,4 +70,6 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamB
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamC
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamCLoop
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamD
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamETail
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamEStore
 import FPLean.Kernels.TorchSum.Proofs.SVE128.AxiomCheck
