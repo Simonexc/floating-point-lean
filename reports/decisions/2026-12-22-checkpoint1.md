@@ -64,3 +64,23 @@ full regeneration.
   The orchestrator creates `approved/cp1` once the commit that applies these approvals (STATUS headers, TRUSTED.md
   rows) has been reviewed and merged into `main`. From then on, the statement gate compares approved statements
   against that ref.
+
+## Classification questions resolved by the orchestrator (2026-12-22)
+
+When it applied the record, the VM raised six questions (`736635f`). The orchestrator resolved them as below, from
+the owner's approval and the record's intent. The owner may override any of them. Principle: approving a statement
+approves its meaning, and so the definitions it is stated in terms of. Vocabulary used only by unapproved
+binary-level statements (decision 4) stays changeable, so that the Phase 2 shapes can still change.
+
+| # | Question | Resolution |
+|---|---|---|
+| 1 | `Spikes/Sum/SpecModel.lean` (`sumModel`, `sumFlags`, `sumStep`, `floatBytes`) | **Approved.** It is the vocabulary of the approved `SumT1Trusted` (decision 10). |
+| 2 | `V2_2.astraX` | **Evidence.** It is an example input, not a statement. |
+| 3 | `V2_1.fpsrExcMask`, `V2_1.FpsrPost` | **Proposed.** Decision 5 approves the *policy* (exact flags in T1, mask `0x15` in the contract), which binds the Phase 2 shape. The definitions belong to the binary vocabulary of decision 4. |
+| 4 | `VL128`, `VisCodeAt` | **Proposed**, for the same reason. Decision 9 approves the scope as policy. |
+| 5 | "Everything it is stated in terms of", applied to decisions 10 and 11 | **Confirmed.** |
+| 6 | The ProofLib-form spikes | **Superseded**, as applied. |
+
+The whole-file comparator would freeze the proposed declarations that share files with approved ones. Before
+`approved/cp1` is created, the declarations that are not approved are therefore moved out of the mixed files
+unchanged (`tasks/CP1_APPLY_DECISIONS_2.md`), so that every compared file is wholly approved.
