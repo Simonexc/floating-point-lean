@@ -3,6 +3,44 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-22 — Apply the Checkpoint 1 owner decisions (tasks/CP1_APPLY_DECISIONS.md), VM session
+
+**Plan:** the brief's items 1–7. Statuses and CI only; no statement meaning changed, no proof touched,
+spikes not started. No agents.
+
+**Outcome:** done; details in `reports/phase1.md` §14. Approved list in `ci/approved_statements.txt`
+(181 declarations, 16 compared files, 22 theorem types). One status left open for the owner:
+`Spikes/Sum/SpecModel.lean`, which `SumT1Trusted` depends on.
+
+**What was tried and what failed:**
+- The approved set was computed in Lean, in a temporary module built with `lake build` and then deleted.
+  `lake env lean` on a scratch file could not load `ProofLib`, because two vendor packages both provide
+  that module name. The set is the decision roots plus the transitive closure of their FPLean
+  dependencies.
+- The comparator fixtures first failed because the manifest was not yet committed (they read `HEAD`).
+  They passed once it was committed, and also in a depth-1 clone (CI's lean job checkout is shallow).
+- The line-1 header changes moved the three recorded model hashes, because `ci/model_hash.py` hashes raw
+  bytes. Restoring line 1 in a scratch worktree gave exactly the recorded hashes, so only the hash lines
+  were updated; the full regeneration of run 50951908693 re-checked every digest.
+- The `approved-statements` job log could not be downloaded without a token (`gh` is not installed and
+  the logs API returned 403). The script now also emits its failure reason as an `::error` annotation,
+  which the public check-runs API returns.
+
+**CI runs:**
+
+| Run | Commit | Result |
+|---|---|---|
+| 50951908693 | `8e05540` | lean, model-deps, arm-cosim, all 12 full-regeneration shards and model-full-mark green; artifact `model-full-ok-8e05540…` uploaded (not expired); `approved-statements` failed in its comparator step (exit 1), log not readable without a token |
+
+**Costs (wall-clock, attempts, approximate tokens):**
+
+| Work | Wall-clock | Attempts | Tokens |
+|---|---|---|---|
+| Orchestrator: classification (Lean closure), manifest, headers, comparator, markers, fixtures, docs, local build/audit/fixtures/fast binding, CI wait | ~2.0 h (01:15–03:15 UTC) | 1 full build and audit, 1 local fast binding run, 4 Lean enumeration builds, 1 shallow-clone fixture run | ~0.4 M |
+
+Other costs:
+- CI: one full regeneration for `8e05540` (12 shards, 28–46 min each, about 7 runner-hours).
+
 ## 2026-12-22 — Checkpoint 1 corrections, round 5 (tasks/CP1_FIXES_R5.md), VM session
 
 **Plan:** the brief's five items. Gates and text only; no proof work, no statement changed, no plant

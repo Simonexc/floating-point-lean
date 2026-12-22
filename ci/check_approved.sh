@@ -23,7 +23,10 @@ cd "$(dirname "$0")/.." || { echo "APPROVED FAIL: cannot enter the repository"; 
 remote=${APPROVED_REMOTE:-origin}
 ref=${APPROVED_REF:-refs/heads/approved/cp1}
 tmpref=refs/approved-check/current
-fail() { echo "APPROVED FAIL: $*"; exit 1; }
+# Under GitHub Actions every failure is also emitted as an ::error annotation, which is readable through
+# the public check-runs API without a token (the job log is not).
+note() { [ "${GITHUB_ACTIONS:-}" = true ] && echo "::error title=approved-statements::$*"; return 0; }
+fail() { echo "APPROVED FAIL: $*"; note "$*"; exit 1; }
 w=$(mktemp -d) || fail "mktemp failed"
 trap 'git update-ref -d "$tmpref" 2>/dev/null; rm -rf "$w"' EXIT
 git update-ref -d "$tmpref" 2>/dev/null
@@ -71,5 +74,5 @@ dropped=$(comm -23 <(awk '$1 ~ /^(file|decl|theorem)$/ { print $1, $2 }' "$w/man
 [ "$st" = 0 ] || fail "cannot compare the manifests"
 if [ -n "$dropped" ]; then echo "APPROVED FAIL: HEAD's ci/approved_statements.txt drops entries of the approved ref:"; echo "$dropped"; bad=1; fi
 
-[ "$bad" = 0 ] || { echo "approved statements: FAIL"; exit 1; }
+[ "$bad" = 0 ] || { echo "approved statements: FAIL"; note "approved statements differ from the approved ref (see the job log)"; exit 1; }
 echo "approved statements: ${#files[@]} files and ${#thms[@]} theorem types equal the approved ref $ref"
