@@ -3,6 +3,29 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-22 — Corrections to the re-estimate after review (tasks/PHASE2_SPIKES_FIX.md), VM session
+
+**Plan:** the brief's items 1–9: text corrections to `reports/phase2_estimate.md` and to this log, from
+the two independent reviews of the spikes (`reports/reviews/2026-12-22-astra-spikes.md`,
+`reports/reviews/2026-12-22-fable-spikes.md`). No Lean changes, no approved files, no new spike.
+
+**Outcome:** the estimate is corrected; §7 of the report lists every change. The numbers moved:
+- flagship T1 proof work: 26 h (18–40 h) became 30 h (19–43 h);
+- with the new lines for review rounds, statement approval and CI: 39 h (24–56 h);
+- with `row_sum` and first return: 37 h (25–58 h) became 59 h (38–84 h).
+
+The upper ends are marked unverified until the integration-skeleton spike.
+
+**Not done:** the optional `BodyPre`/`PromPre` non-vacuity witnesses. A concrete state with code,
+permissions and readable data in the vendor `Mem` did not look like a 15-minute `decide` job, so they
+were skipped (the report says so).
+
+**Not in the brief, left open:** two of the Fable review's notes. The spike theorems are not listed in
+`ci/audit_required.txt` (note 8), and `Body/Loop.lean`, `Body/Glue.lean` and `Cascade/Model.lean` mix
+statement-shaped definitions with proofs (note 9).
+
+**Costs:** wall about 0.1 h (07:13–07:20, to the commit); 1 attempt; about 80 k tokens; no builds besides the gates.
+
 ## 2026-12-22 — Phase 2 de-risking spikes and re-estimate (tasks/PHASE2_SPIKES.md), VM session
 
 **Plan:** the brief's items 0–4. Item 0 is a text fix to `OPERATING_PLAN.md` (§7: the `approved/**` ruleset
@@ -18,10 +41,14 @@ first-return corollary are separate lines. Details and measurements are in `repo
 
 | Item | Wall | Attempts | Tokens (approx.) | Lean lines | Builds (first green / total) | Peak RSS |
 |---|---|---|---|---|---|---|
-| 0 Housekeeping | < 0.1 h | 1 | 20 k | — | — | — |
-| A `Spikes/Body` | 0.33 h (05:35–05:55) | 1 | 500 k | 1,079 | 21 / 33 | 4.23 GB |
+| 0 Housekeeping | < 0.1 h (to 05:34) | 1 | 20 k | — | — | — |
+| A `Spikes/Body` | 0.32 h (05:35–05:54) | 1 | 500 k | 1,079 | 21 / 33 | 4.23 GB |
 | B `Spikes/Cascade` | 0.27 h (05:55–06:11) | 1 | 350 k | 1,055 | 19 / 23 | 2.42 GB |
-| 3 Re-estimate | 0.25 h | 1 | 100 k | — | — | — |
+| 3 Re-estimate | 0.05 h (06:11–06:14) | 1 | 100 k | — | — | — |
+
+*Corrected after review:* times are checked against the commit timestamps (session about 05:30–06:14;
+the items sum to about 0.7 h, not the 0.95 h first logged). The 56 builds of A and B in 0.6 h are
+about 90 builds per hour; `reports/phase2_estimate.md` now uses that rate.
 
 **What was tried and what failed:**
 - Spike A: a literal ProofLib segment is impossible, because ProofLib cannot execute `FADD .4S`. The body
