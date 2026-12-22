@@ -5,6 +5,14 @@ Status: **PROPOSED, not approved.** v2 sits beside v1. v1's statements (`Kernels
 `subroutineOkExt` definition moved to `Trusted/Judgment.lean` (v1 now uses it from there), and one
 docstring was narrowed. A further draft, v2.1, sits beside v2 (§7); v2 is unchanged by it.
 
+**Checkpoint 1 (2026-12-22, `reports/decisions/2026-12-22-checkpoint1.md`).** The owner approved the
+model-level contract **v2.2** (`TorchSumContractV2_2`, §9) and the frozen budget `refDepthD`; the
+binary-level statements (`VisContractV2_*`, `VisContractV2_1_*`, `VisContractV2_2_*`, `VisT1V2_*`) are
+**not** approved and stay the Phase 2 target in the v2.2 shape. The approved declarations are listed in
+`ci/approved_statements.txt`. The status line above is kept for history. Every binary-level result
+carries the standard qualifiers of [`TRUSTED.md`, "Claim qualifiers"](../../TRUSTED.md#claim-qualifiers)
+(eventual outcome, not first return; no execution confinement; no proof that an actual `ret` ran).
+
 The brief is `tasks/CP1_FIXES.md` item 5. The review items it answers are in
 `reports/reviews/2026-12-21-astra-checkpoint1.md` (B4, S2, S3, N3, decisions 1, 4 and 5) and
 `reports/reviews/2026-12-21-fable-phase1.md` (§1 minors).

@@ -17,7 +17,7 @@ Sub-reports:
 - `lean/FPLean/Trusted/README.md`
 - `tests/fp_cosim/README.md`
 
-**Every statement is PROPOSED (not approved)**. Every *theorem* listed here is proved; the binary-level
+**Every statement was PROPOSED (not approved) until Checkpoint 1; since 2026-12-22 the statuses are those of §14** (approved list: `ci/approved_statements.txt`; binary-level statements still proposed). Every *theorem* listed here is proved; the binary-level
 statements `VisT1`, `VisContract` and the `*V2_*` binary statements are **stated, not proved** (they are
 the Phase 2 target). There is no
 `sorry`, `native_decide`, `bv_decide`, `implemented_by`, `extern` or new axiom. The build-time axiom
@@ -31,6 +31,11 @@ and fails if a headline statement depends on a definition from a file not record
 incrementally; the clean ProofLib build is about 10 min with a 5.6 GB peak.
 
 ## 1. Results
+
+**Claim qualifiers.** Every binary-level row below (items 4, 4', 5 and 5') is stated with the trusted
+judgment and carries the standard qualifiers accepted at Checkpoint 1 ([`TRUSTED.md`, "Claim
+qualifiers"](../TRUSTED.md#claim-qualifiers)): eventual outcome, not first return; no execution
+confinement; no proof that an actual `ret` ran.
 
 | Item (tasks/PHASE0_1.md §5) | Result | Key theorems / evidence |
 |---|---|---|
@@ -189,7 +194,7 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
 
 ## 7. Proposed statements for approval at Checkpoint 1
 
-All files start with `-- STATUS: PROPOSED (not approved)`.
+Until Checkpoint 1 all files started with `-- STATUS: PROPOSED (not approved)`; their statuses since the owner decisions are in §14 and `ci/approved_statements.txt`.
 
 | File | Statements |
 |---|---|
@@ -214,7 +219,12 @@ The file table above lists the PROPOSED statements as of Checkpoint 1. Round 2 a
 `Kernels/TorchSum/StatementInputs.lean` (`NoUFC` and the concrete witness inputs that headline
 theorems mention, moved unchanged out of proof files so that their meaning is hashed).
 
-### Owner decisions (consolidated after round 4; round-5 notes added)
+### Owner decisions (consolidated after round 4; round-5 notes added) — DECIDED 2026-12-22
+
+**Decided.** On 2026-12-22 the owner approved every recommendation below ("approve all
+recommendations"); the record is `reports/decisions/2026-12-22-checkpoint1.md`, and §14 says how it was
+applied. The options and positions are kept for history.
+
 
 This list holds decisions only. "Astra" and "Fable" below are the round-4 reviews
 (`reports/reviews/2026-12-21-astra-round4.md`, `…-fable-round4-independent.md`); earlier rounds'
@@ -669,4 +679,43 @@ No plant commit this round: the B16 and membership regressions are fixtures that
 
 The head commit (this record and the costs) changes no model dependency, so its run skips the full
 regeneration (dependencies equal the verified `9d07fb3`).
+
+## 14. Decisions applied (Checkpoint 1, `tasks/CP1_APPLY_DECISIONS.md`)
+
+The owner's decisions (`reports/decisions/2026-12-22-checkpoint1.md`) were turned into repository state;
+no statement's meaning changed and no proof was touched.
+
+- **Approval manifest** `ci/approved_statements.txt`: 181 declarations, grouped by decision (1: v2.2 and
+  everything it is stated in terms of; 2: `refDepthD` and its closure; 6: T-3 and T-8 trusted files;
+  10: skeleton v2, `SumT1Trusted` and the skeleton definitions they use; 11: bridge, T2, schedule,
+  certificate, statement inputs). The list was computed in Lean (roots plus the transitive closure of
+  their FPLean dependencies), not typed by hand. It also names the 16 files compared with the approved ref
+  and the 22 headline theorems whose statements use only approved vocabulary. Left **open**:
+  `Spikes/Sum/SpecModel.lean` (`sumModel`, `sumFlags`, `sumStep`, `floatBytes`), which `SumT1Trusted` is
+  stated in terms of; it is compared, not approved.
+- **STATUS headers**, line 1 only (`git diff -U0` shows only `@@ -1 +1 @@` hunks;
+  `ci/required_types.sha256` byte-identical): APPROVED (10 files), PARTLY APPROVED (`SpecV2`, `SpecV2_1`,
+  `SpecV2_2`, `Skeleton/SpecReal`, `Skeleton/SpecTrusted`), SUPERSEDED (`Kernels/TorchSum/Spec.lean` by
+  v2.2, `Skeleton/Spec.lean` by skeleton v2, the four ProofLib-form spike specs), EVIDENCE (`VSum/Spec`,
+  `VSum/SpecModel`, `SveTail/Spec`, and the five round-4 headed files), PROPOSED (`T1V2.lean`, the binary
+  T1 target; `Spikes/Sum/SpecModel.lean`, open). `ci/check_statements.sh` accepts exactly these five
+  forms and requires every file claiming approval to be compared by the manifest.
+- **Comparator** `ci/check_approved.sh`, separate CI job `approved-statements`: reads the manifest from
+  `refs/heads/approved/cp1`, compares the listed files (blob ids) and theorem-type lines with HEAD, fails
+  if HEAD's manifest drops an entry, and fails closed on a missing ref, a failed fetch or any error.
+  Fixtures: missing ref, unreachable remote, failed fetch, a changed approved file, a manifest shrunk at
+  HEAD (reported, and the ref's longer list still used), a changed theorem type; control: ref = HEAD.
+  The orchestrator creates `approved/cp1`; until then the job fails for the missing ref only.
+- **Markers off git refs** (decision 12): `model-full-mark` uploads an artifact `model-full-ok-<sha>`
+  (`permissions: {}`; `contents: write` dropped); `model-deps` (`actions: read`) lists artifacts with
+  `ci/model_markers.py` (paginated; accepts only name sha = run head sha, a `push` run of this
+  repository's `.github/workflows/ci.yml`, not from a fork, not expired; any API error fails closed) and
+  passes them to `ci/model_deps_changed.sh --verified`. The marker branches are no longer read (left in
+  place). Fixtures against a local mock of the Actions API: valid, paginated, empty, name/sha mismatch,
+  other workflow, `pull_request` run, fork, expired, HTTP 500, non-JSON, short pagination, no token.
+  Residual (TRUSTED.md, "Main limits"): whoever can edit `ci.yml` controls the token.
+- **TRUSTED.md**: T-3, T-4 (under decision 3), T-5 (spike objects), T-7, T-8, T-11 APPROVED (CP1); T-2
+  confirmed as the CP0 baseline (6a); T-6a–f, T-9, T-10 still proposed. New sections: "Claim qualifiers"
+  (the standard paragraph for 3a(i), 3b, 3c, referred to from README, §1 above and `contract_v2.md`) and
+  the Phase 2 first-return target 3a(iii) with its entry hypotheses.
 

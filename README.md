@@ -9,6 +9,16 @@ proofs as a CI gate that survives code and compiler changes.
 - `OPERATING_PLAN.md`: how it is executed (revised after review; see `reports/reviews/`).
 - `TRUSTED.md`, `VERSIONS.md`, `LOG.md`: trusted base, pinned versions, work log.
 
+## Status and claim qualifiers
+
+Checkpoint 1 is decided (`reports/decisions/2026-12-22-checkpoint1.md`): the model-level contract v2.2,
+the frozen budget `refDepthD`, the bridge, T2, the schedule model, skeleton v2 and the trusted
+definitions T-3/T-8 are **approved** (`ci/approved_statements.txt`, compared in CI with the
+owner-controlled ref `approved/cp1`). The binary-level statements are **not** approved yet; they are
+the Phase 2 target. Every binary-level result carries the standard qualifiers in
+[`TRUSTED.md`, "Claim qualifiers"](TRUSTED.md#claim-qualifiers): the judgment gives the eventual
+outcome, not first return; execution confinement is not stated; that an actual `ret` ran is not proved.
+
 ## Build
 
 ```bash

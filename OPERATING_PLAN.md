@@ -161,6 +161,20 @@ ISA-model work, even with `lean-hardware-float`.
 
 ## 7. Decisions
 
+Decided 2026-12-22, Checkpoint 1 (`reports/decisions/2026-12-22-checkpoint1.md`; applied by
+`tasks/CP1_APPLY_DECISIONS.md`, see `reports/phase1.md` §14):
+- The approved statements are listed in `ci/approved_statements.txt` and frozen by the owner-controlled
+  ref `refs/heads/approved/cp1` (ruleset: only the repository admin can create, move or delete
+  `refs/heads/approved/**`). CI job `approved-statements` (`ci/check_approved.sh`) compares, on every
+  push, the files and recorded theorem types that the **ref's** copy of the manifest lists with HEAD,
+  and fails on any difference, a missing ref or any error.
+- **Changing an approved statement needs a new owner-created ref `approved/cpN`.** An agent may propose
+  such a change (as a new PROPOSED file or a reviewed diff), but it cannot make it pass CI: the owner
+  reviews it, creates `approved/cpN` at the approving commit, and the comparator is pointed at that ref
+  (`APPROVED_REF` in `.github/workflows/ci.yml`).
+- Full-regeneration markers are workflow-run artifacts `model-full-ok-<sha>`, not branches (decision 12;
+  GitHub could not restrict the marker branches to GitHub Actions on a user-owned repository).
+
 Decided 2026-12-21:
 - Commits carry no co-author line and do not mention Claude (PLAN rule 8).
 - The repo goes public, so GitHub ARM runners are free and act as the CI gate.
