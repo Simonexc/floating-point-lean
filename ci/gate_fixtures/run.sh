@@ -236,6 +236,14 @@ awk -v t="$t1" '$2 == t { $1 = "000000000000000000000000000000000000000000000000
 R3=$(synth ci/required_types.sha256 "$w/types.txt") && setref "$R3" || { echo "fixture setup failed: types ref"; bad=1; }
 must_fail approved_theorem_type_changed "theorem $t1: recorded type differs" apr
 
+# --- pinned code literal (tools/checks/pinned_code.py: `pinnedCode` in Lean against the wheel manifest) ---
+PC=lean/FPLean/Kernels/TorchSum/Proofs/SVE128/PinnedCode.lean; PCK="python3 tools/checks/pinned_code.py"
+pmut() { sed "$1" "$PC" > "$w/pc.lean"; cmp -s "$PC" "$w/pc.lean" && { echo "fixture setup failed: $1"; bad=1; }; }
+must_pass pinned_code_as_recorded $PCK
+pmut '0,/0x9f#8/s//0x9e#8/';      must_fail pinned_code_one_byte 'pinnedCode byte 0x0 \(address 0x33dc3b0\) is 9e, listing 9f' $PCK "$w/pc.lean"
+pmut '0,/0x9f#8, /s///';         must_fail pinned_code_one_byte_short 'pinnedCode has 1475 bytes, manifest range 1476' $PCK "$w/pc.lean"
+pmut 's/^end /def pinnedCode2 := pinnedCode\nend /'; must_fail pinned_code_second_def 'not of the expected form' $PCK "$w/pc.lean"
+
 # --- headline theorem types (ci/check_required_types.sh; needs the axiom audit's output) ---
 TY=.lake/work/audit/required_types.txt
 if [ -s "$TY" ]; then

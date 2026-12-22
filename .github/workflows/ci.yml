@@ -67,6 +67,9 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() }}
         run: ci/lint.sh
+      - name: Pinned code literal equals the recorded wheel bytes
+        if: ${{ !cancelled() }}
+        run: python3 tools/checks/pinned_code.py
       - name: Statement files unchanged unless recorded (ci/statements.sha256)
         if: ${{ !cancelled() }}
         run: ci/check_statements.sh

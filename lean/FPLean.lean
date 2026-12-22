@@ -62,5 +62,7 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.Words
 import FPLean.Kernels.TorchSum.Proofs.SVE128.Kit
 import FPLean.Kernels.TorchSum.Proofs.SVE128.KitMem
 import FPLean.Kernels.TorchSum.Proofs.SVE128.KitLoop
+import FPLean.Kernels.TorchSum.Proofs.SVE128.PinnedCode
+import FPLean.Kernels.TorchSum.Proofs.SVE128.Pinned
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamD
 import FPLean.Kernels.TorchSum.Proofs.SVE128.AxiomCheck
