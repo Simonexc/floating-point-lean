@@ -3,6 +3,24 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-22 — Phase 2: the flagship T1 for the pinned binary (tasks/PHASE2_FLAGSHIP.md), VM session
+
+**Plan:** the brief's items 1–6. Start 16:06 UTC. Budget stop at 28 h of agent time in total.
+
+**Item 1, statement files: done. Candidate for `approved/cp2`: commit `928e96d55c6ae0ad8e7ded447262aeb5559e6e63`.**
+The ref does not exist yet, so CI still compares with `approved/cp1` only (`APPROVED_REF` unchanged).
+- The FPLean closure of `VisT1V2_SVE128`, computed in Lean, has 97 constants. 15 declarations were not
+  approved before. They are now in three files that hold nothing else: `T1V2.lean`, `SpecVisBinary.lean`
+  and `SpecFlags.lean`.
+- **One of the 15 is not named in the decision record's list:** `SumTree.flags` (the OR of the FPSR flags of
+  a tree, used by `accFlags`). It is approved by the closure rule. It was in the superseded v1 `Spec.lean`.
+- Still PROPOSED, in other files: `VisT1V2_DEFAULT` (`T1V2Default.lean`), `visStackDEFAULT`, `fpsrExcMask`,
+  `FpsrPost` and the `VisContract*` family.
+- No type changed: `ci/required_types.sha256` is byte-identical, and the type and value of every constant in
+  the closure have the same expression hash and the same `pp.all` text before and after the move.
+- The manifest has 19 files, 200 declarations and 24 theorem types (was 16, 185 and 22). The two new theorem
+  types are `visPre_input_below_2pow48` and `visPre_n_le_2pow46`, now stated only in approved vocabulary.
+
 ## 2026-12-22 — Integration-skeleton fixes after review (tasks/PHASE2_INTEGRATION_FIX.md), VM session
 
 **Plan:** the brief's items 1–7 in its 2 h box (from 11:47 UTC). Both reviews said NOT READY: as
