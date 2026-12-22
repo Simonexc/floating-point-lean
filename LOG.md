@@ -3,6 +3,39 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-22 — Phase 2 de-risking spikes and re-estimate (tasks/PHASE2_SPIKES.md), VM session
+
+**Plan:** the brief's items 0–4. Item 0 is a text fix to `OPERATING_PLAN.md` (§7: the `approved/**` ruleset
+has no bypass actor). Spike A is the unrolled 8-accumulator body; Spike B is one cascade promotion step,
+on both the model and the code level. Then `reports/phase2_estimate.md`. No agents. No approved file
+was touched.
+
+**Outcome:** both spikes were proved well inside their 8 h boxes. The new estimate for the flagship
+binary T1 is 26 h central, 18–40 h range (was 40–65 h, upper bound unknown); `row_sum` and the
+first-return corollary are separate lines. Details and measurements are in `reports/phase2_estimate.md`.
+
+**Costs:**
+
+| Item | Wall | Attempts | Tokens (approx.) | Lean lines | Builds (first green / total) | Peak RSS |
+|---|---|---|---|---|---|---|
+| 0 Housekeeping | < 0.1 h | 1 | 20 k | — | — | — |
+| A `Spikes/Body` | 0.33 h (05:35–05:55) | 1 | 500 k | 1,079 | 21 / 33 | 4.23 GB |
+| B `Spikes/Cascade` | 0.27 h (05:55–06:11) | 1 | 350 k | 1,055 | 19 / 23 | 2.42 GB |
+| 3 Re-estimate | 0.25 h | 1 | 100 k | — | — | — |
+
+**What was tried and what failed:**
+- Spike A: a literal ProofLib segment is impossible, because ProofLib cannot execute `FADD .4S`. The body
+  was proved as one full-state `StepExt` block (as the SVE-tail spike), with ProofLib glue on both sides.
+  - Two timeouts: 128-bit bit-level `ext` on `read128`, and the FPSR OR reordering done inline (170 s).
+  - Fixes: the row chunk was stated in the `lanes22` shape and read through `read64`; the reordering
+    moved into its own lemma (`body_flags`).
+- Spike B: the first code-level attempt unrolled all 53 steps in one theorem, with nested
+  register-file terms. It ran out of heartbeats after 136 s. It was replaced by two generic lemmas
+  (`foldRun` for any level's FADD fold, `movRun` for zeroing moves), in continuation style over
+  `StepReachesExt`. With those, the whole proof compiles in under 5 s per module.
+  - Smaller fixes: `List.getD` lemma names; deprecated `if_pos`/`if_neg` replaced; an explicit `Nodup`
+    hypothesis added to `foldRun`.
+
 ## 2026-12-22 — Apply the Checkpoint 1 decisions, part 2 (tasks/CP1_APPLY_DECISIONS_2.md), VM session
 
 **Plan:** the brief's items 1–4: the orchestrator's six resolutions, then split the mixed statement
