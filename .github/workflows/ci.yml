@@ -104,7 +104,7 @@ jobs:
 
   model-binding-full:
     needs: model-deps
-    if: ${{ needs.model-deps.outputs.full == 'true' }}
+    if: ${{ needs.model-deps.outputs.full != 'false' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
