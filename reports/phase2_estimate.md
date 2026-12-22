@@ -345,10 +345,13 @@ under `tasks/PHASE2_INTEGRATION_FIX.md` (2 h box from 11:47 UTC):
 
 **Result.** All 18 open fields are proved **as stated in `Open.lean`; none was restated and none was found
 false.** `CodeWords pinnedCode` is proved in the kernel. `visT1V2_SVE128_pinned : VisT1V2_SVE128 pinnedCode`
-and `visContractV2_2_SVE128_pinned` have no hypotheses (`Proofs/SVE128/Final.lean`). Independent review has
-not happened yet.
+and `visContractV2_2_SVE128_pinned` have no hypotheses (`Proofs/SVE128/Final.lean`). Both are proved, but only the
+first statement is approved (Checkpoint 2): the **statement** of the binary contract v2.2 is still **PROPOSED**.
+Two independent reviews confirmed the proof with caveats and no blocker (`reports/reviews/2026-12-22-astra-phase2.md`,
+`reports/reviews/2026-12-22-fable-phase2.md`); their fixes are in `tasks/PHASE2_FIXES.md`.
 
-Times are wall-clock from timestamps. Most streams wrote and checked their fields together, so an actual
+Times are wall-clock. Stream times are **harness-reported** run durations and cannot be audited from the
+repository. Most streams wrote and checked their fields together, so an actual
 time per field does not exist for them; the stream's total is given instead, which bounds each field.
 
 | Stream | Fields (estimate, §8.3) | Sum of estimates | Actual, whole stream | Per field, where measured |

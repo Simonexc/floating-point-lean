@@ -3,6 +3,32 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-22 — Phase 2 fixes after independent review (tasks/PHASE2_FIXES.md), VM session
+
+**Plan:** the brief's items 1–6, from 17:09 UTC. Both reviews confirmed the flagship proof with caveats and no
+blocker. No frozen file and no existing headline theorem changed. No subagents.
+
+- **Merge.** `origin/main` (28bf372) merged into `vm/work`. `ci/check_approved.sh` now compares with
+  `approved/cp2`: 19 files and 24 theorem types equal.
+- **Byte checker.** The reviews' nested-comment literal was reproduced: the old script accepted it, while Lean
+  evaluates its first byte as `0x9e`. The script no longer strips comments. It rejects any comment token after
+  `def pinnedCode`, and requires the whole file to be the canonical rendering of the listing. Two new negative
+  fixtures. `PinnedListing.lean` also compares the *evaluated* list with the listing (`#guard`).
+- **Non-vacuity.** The `n = 4` proof generalised. `gState_hyps` proves every entry hypothesis for **every**
+  input with `4 ≤ n ≤ 2^46 − 2^14` and every initial output word; `pinned_run_all` applies the headline there.
+  Only the last `2^14` values below the proved bound `n ≤ 2^46` are undecided.
+- **Labels.** `PinnedCode.lean` is headed EVIDENCE: it is data, not a proposed statement. README, TRUSTED and the
+  estimate say that binary contract v2.2 is proved **and** that its statement is still PROPOSED.
+
+- **Gates.** 88 recorded headline types: the 86 earlier ones unchanged, plus `gState_hyps` and `pinned_run_all`.
+  Audit: 3,940 theorems, 0 violations. The merge also needed a new hash for `ci/approved_statements.txt` in
+  `ci/statements.sha256`: main changed the file's comments at c3c072b without recording it.
+
+**What failed (fixed):** three `by decide` goals about the general state had free variables; `rfl` or a closed form fixes them.
+
+**Costs:** one session, no agents. Witness: 5 builds. Byte checker and guard: 1 attempt each. Tokens: not
+recorded for this session.
+
 ## 2026-12-22 — Phase 2: the flagship T1 for the pinned binary (tasks/PHASE2_FLAGSHIP.md), VM session
 
 **Plan:** the brief's items 1–6. Start 16:06 UTC. Budget stop at 28 h of agent time in total.
@@ -42,20 +68,23 @@ independently, so Phase 2 is not claimed complete.
 - The audit rejected the first version of the headline: `pinnedCode` and the witness state were in files not
   pinned by `ci/statements.sha256`. Both files now carry a STATUS header and are recorded.
 
-**Costs** (from timestamps, UTC):
+**Costs** (UTC). The stream rows are **harness-reported** (start, end, duration, tokens) and cannot be audited
+from the repository. The lead's rows are from its own timestamps and the commits.
 
-| Who | Start | End | Agent time |
-|---|---|---|---|
-| Lead: items 1, 2 | 16:06:42 | 16:32:24 | 0.43 h |
-| Stream A | 16:32:28 | 16:36:06 | 0.06 h |
-| Stream B | 16:32:30 | 16:33:48 | 0.03 h |
-| Stream C | 16:32:28 | 16:34:26 | 0.04 h |
-| Stream D | 16:32:30 | 16:36:27 | 0.07 h |
-| Stream E | 16:32:29 | 16:34:56 | 0.04 h |
-| Lead: items 4, 5 (in parallel with the streams) | 16:32:24 | 16:40:47 | 0.14 h |
+| Who | Fields or items | Start | End | Agent time | Tokens (approx.) | Attempts |
+|---|---|---|---|---|---|---|
+| Lead | items 1, 2; `vtIdx` | 16:06:42 | 16:32:24 | 0.43 h | not recorded | kit loop rule 2; others not recorded |
+| Stream A | `pro1`, `pro2`, `sideLp` | 16:32:28 | 16:36:06 | 0.06 h | 263 k | 1 agent run |
+| Stream B | `pro3`, `sideSmallN`, `sideNoBlk` | 16:32:30 | 16:33:48 | 0.03 h | 268 k | 1 agent run |
+| Stream C | `left1`–`left3`, `leftLoop`, `sideNoLeft`, `sideNoVt` | 16:32:28 | 16:34:26 | 0.04 h | 258 k | 1 agent run |
+| Stream D | `comb2`, `vtLoop`, `fold` | 16:32:30 | 16:36:27 | 0.07 h | 299 k | 1 agent run |
+| Stream E | `sveTail`, `store` | 16:32:29 | 16:34:56 | 0.04 h | 277 k | 1 agent run |
+| Lead | items 4, 5 (in parallel with the streams) | 16:32:24 | 16:40:47 | 0.14 h | not recorded | pinned bytes 2; headline audit 2 |
 
-Total to the final theorem: about 0.8 h of agent time, 0.57 h of wall-clock time. Stream times are the
-harness's run durations, which include a few seconds before the first and after the last timestamp.
+Tokens and attempts **per field** were not recorded: each stream wrote its fields together in one run, and the
+number of builds inside a run was not logged. The five streams used about 1.37 M tokens.
+
+Total to the final theorem: about 0.8 h of agent time, 0.57 h of wall-clock time.
 
 ## 2026-12-22 — Integration-skeleton fixes after review (tasks/PHASE2_INTEGRATION_FIX.md), VM session
 
