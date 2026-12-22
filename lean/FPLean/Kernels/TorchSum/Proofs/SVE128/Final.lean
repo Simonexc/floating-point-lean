@@ -11,6 +11,7 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamDFold
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamETail
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamEStore
 import FPLean.Kernels.TorchSum.Proofs.SVE128.EntryWitness
+import FPLean.Kernels.TorchSum.Proofs.SVE128.EntryWitnessAll
 import FPLean.Kernels.TorchSum.Proofs.ContractV2_2
 
 /-!
@@ -18,8 +19,10 @@ import FPLean.Kernels.TorchSum.Proofs.ContractV2_2
 
 * `regionFactsOpen_pinned`: the 18 open fields of the integration skeleton, for `pinnedCode`.
 * `visT1V2_SVE128_pinned`: the approved T1 statement for the pinned wheel's bytes, no hypotheses.
-* `visContractV2_2_SVE128_pinned`: the binary contract v2.2 for the same bytes, no hypotheses.
+* `visContractV2_2_SVE128_pinned`: the binary contract v2.2 for the same bytes, no hypotheses. Its
+  **statement** is still PROPOSED (not approved), although it is proved.
 * `pinned_run`: the theorem applied to the concrete entry state of `EntryWitness.lean` (`n = 4`).
+* `pinned_run_all`: the same for every input of length `4 ≤ n ≤ 2^46 − 2^14` (`EntryWitnessAll.lean`).
 -/
 
 set_option autoImplicit false
@@ -52,7 +55,7 @@ theorem regionFactsOpen_pinned : RegionFactsOpen pinnedCode where
 theorem visT1V2_SVE128_pinned : VisT1V2_SVE128 pinnedCode :=
   skeleton_open pinnedCode regionFactsOpen_pinned pinned_codeWords
 
-/-- **Binary contract v2.2 for the pinned SVE128 binary.** -/
+/-- **Binary contract v2.2 for the pinned SVE128 binary** (proved; the statement is still PROPOSED). -/
 theorem visContractV2_2_SVE128_pinned : V2_2.VisContractV2_2_SVE128 pinnedCode :=
   visContractV2_2_SVE128_of_visT1V2 pinnedCode visT1V2_SVE128_pinned
 
@@ -62,5 +65,14 @@ theorem pinned_run : FPLean.Trusted.StepReachesExt Arm64.Program.pureMem
       (0x2000#64, 0x3000#64, 0x4000#64) Specs.Dsl.emp wState) wState := by
   obtain ⟨h1, h2, _, h3, h4, h5, h6, h7⟩ := wState_hyps
   exact visT1V2_SVE128_pinned wXs 0#32 0x1000#64 h1 h2 _ _ _ h3 h4 h5 h6 h7
+
+/-- For every input of length `4 ≤ n ≤ 2^46 − 2^14` and every initial output word there is an entry state
+(`gState xs o`) that meets the hypotheses, and from it every run reaches the specified outcome. -/
+theorem pinned_run_all (xs : List (BitVec 32)) (o : BitVec 32) (h4 : 4 ≤ xs.length)
+    (hn : xs.length ≤ 2 ^ 46 - 2 ^ 14) : FPLean.Trusted.StepReachesExt Arm64.Program.pureMem
+    (Specs.Dsl.SubroutineOutcome (V2.visSpec V2.visStackSVE128 xs o (visT1PostV2 xs o))
+      (0x2000#64, 0x10000#64, 0x4000#64) Specs.Dsl.emp (gState xs o)) (gState xs o) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := gState_hyps xs o h4 hn
+  exact visT1V2_SVE128_pinned xs o 0x1000#64 h1 h2 _ _ _ h3 h4 h5 h6 h7
 
 end FPLean.Kernels.SVE128

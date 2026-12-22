@@ -13,6 +13,8 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamDFold
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamETail
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamEStore
 import FPLean.Kernels.TorchSum.Proofs.SVE128.EntryWitness
+import FPLean.Kernels.TorchSum.Proofs.SVE128.EntryWitnessAll
+import FPLean.Kernels.TorchSum.Proofs.SVE128.PinnedListing
 import FPLean.Kernels.TorchSum.Proofs.SVE128.Final
 
 /-! Build-time axiom gate for Phase 2 (as `FPLean/Spikes/Integration/AxiomCheck.lean`). -/
@@ -138,6 +140,11 @@ info: 'FPLean.Kernels.SVE128.wState_hyps' depends on axioms: [propext, Classical
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.wState_hyps
 
 /--
+info: 'FPLean.Kernels.SVE128.gState_hyps' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.gState_hyps
+
+/--
 info: 'FPLean.Kernels.SVE128.visT1V2_SVE128_pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.visT1V2_SVE128_pinned
@@ -151,3 +158,8 @@ info: 'FPLean.Kernels.SVE128.visContractV2_2_SVE128_pinned' depends on axioms: [
 info: 'FPLean.Kernels.SVE128.pinned_run' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.pinned_run
+
+/--
+info: 'FPLean.Kernels.SVE128.pinned_run_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.pinned_run_all

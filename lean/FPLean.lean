@@ -76,5 +76,7 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamDFold
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamETail
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamEStore
 import FPLean.Kernels.TorchSum.Proofs.SVE128.EntryWitness
+import FPLean.Kernels.TorchSum.Proofs.SVE128.EntryWitnessAll
+import FPLean.Kernels.TorchSum.Proofs.SVE128.PinnedListing
 import FPLean.Kernels.TorchSum.Proofs.SVE128.Final
 import FPLean.Kernels.TorchSum.Proofs.SVE128.AxiomCheck

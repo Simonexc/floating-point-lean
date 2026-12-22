@@ -86,3 +86,5 @@ FPLean.Kernels.SVE128.visContractV2_2_SVE128_pinned
 FPLean.Kernels.SVE128.pinned_codeWords
 FPLean.Kernels.SVE128.wState_hyps
 FPLean.Kernels.SVE128.pinned_run
+FPLean.Kernels.SVE128.gState_hyps
+FPLean.Kernels.SVE128.pinned_run_all
