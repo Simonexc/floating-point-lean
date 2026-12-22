@@ -84,3 +84,21 @@ binary-level statements (decision 4) stays changeable, so that the Phase 2 shape
 The whole-file comparator would freeze the proposed declarations that share files with approved ones. Before
 `approved/cp1` is created, the declarations that are not approved are therefore moved out of the mixed files
 unchanged (`tasks/CP1_APPLY_DECISIONS_2.md`), so that every compared file is wholly approved.
+
+## Ref protection as finally set up (2026-12-22)
+
+- **`approved/cp1` is created.** It points at `1c547cf`, where every compared file is wholly approved. The
+  `approved-statements` job in run 50969838100 passed against it after a re-run.
+- **The admin bypass was removed.** The first version of the `approved/**` ruleset let the repository admin role
+  bypass it, and a test showed that the VM's deploy key could then create and move `approved/*` refs. That bypass is
+  removed: ruleset 30173553 now has **no bypass actor**. A retest from the VM was rejected both for creating
+  `approved/vm-test2` and for deleting `approved/cp1` ("push declined due to repository rule violations"). The two
+  test refs created before the fix were deleted.
+- **Adding `approved/cpN` from now on.** The owner, or the orchestrator on the owner's explicit instruction, edits
+  the ruleset through the repository settings or API, creates the ref and restores the ruleset. A deploy key cannot
+  change repository settings.
+- **`main`.** The ruleset forbids force-push and deletion, but not ordinary pushes. "The VM pushes only to
+  `vm/work`" remains a working rule, not something the repository enforces: every exception GitHub allows here
+  would also exempt the deploy key.
+- **Old markers.** The `ci-results/model-full-ok-*` branches are no longer read (markers are now workflow
+  artifacts). The four old ones are left in place.
