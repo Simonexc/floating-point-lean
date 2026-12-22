@@ -34,7 +34,8 @@ of its entry predicate. No field promises a memory fact that its own entry predi
 not give.
 
 No model hypotheses: the model equalities with `accSum`/`accFlags` are proved (`ModelValue.lean`,
-`ModelFlags.lean`). The headline's conclusion `VisT1V2_SVE128` is a PROPOSED statement.
+`ModelFlags.lean`). The headline's conclusion `VisT1V2_SVE128` is an approved statement
+(Checkpoint 2, `reports/decisions/2026-12-22-checkpoint2.md`).
 
 ## Region table (369 instructions, each covered once)
 

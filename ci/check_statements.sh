@@ -28,7 +28,7 @@ if [ -n "$missing" ]; then echo "$missing"; echo "statements: FAIL (statement-sh
 # these four forms (PARTLY APPROVED was retired at Checkpoint 1 part 2: mixed files were split), and
 # the APPROVED files must be exactly the files ci/approved_statements.txt compares (`file` lines);
 # ci/ApprovedDeclsCheck.lean checks that those hold only approved declarations.
-hdr_ok='^-- STATUS: (APPROVED \(CP1, reports/decisions/2026-12-22-checkpoint1\.md\)|EVIDENCE \(not an approved statement\)|SUPERSEDED \(by [^()]+\)|PROPOSED \(not approved\))$'
+hdr_ok='^-- STATUS: (APPROVED \(CP(1, reports/decisions/2026-12-22-checkpoint1|2, reports/decisions/2026-12-22-checkpoint2)\.md\)|EVIDENCE \(not an approved statement\)|SUPERSEDED \(by [^()]+\)|PROPOSED \(not approved\))$'
 bad_hdr=$(grep -rlm1 --include='*.lean' -e '^-- STATUS:' lean | while read -r f; do
   h=$(head -1 "$f"); [[ "$h" == "-- STATUS:"* ]] || continue
   grep -Eq "$hdr_ok" <<< "$h" || echo "$f: $h"; done)

@@ -32,7 +32,10 @@ import FPLean.Skeleton.AxiomCheckV2
 import FPLean.Kernels.TorchSum.SpecV2
 import FPLean.Kernels.TorchSum.CertificateV2
 import FPLean.Kernels.TorchSum.StatementInputs
+import FPLean.Kernels.TorchSum.SpecFlags
+import FPLean.Kernels.TorchSum.SpecVisBinary
 import FPLean.Kernels.TorchSum.T1V2
+import FPLean.Kernels.TorchSum.T1V2Default
 import FPLean.Kernels.TorchSum.Proofs.SpecialV2
 import FPLean.Kernels.TorchSum.Proofs.ContractV2
 import FPLean.Kernels.TorchSum.Proofs.BinaryV2

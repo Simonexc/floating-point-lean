@@ -13,6 +13,11 @@ binary-level statements (`VisContractV2_*`, `VisContractV2_1_*`, `VisContractV2_
 carries the standard qualifiers of [`TRUSTED.md`, "Claim qualifiers"](../../TRUSTED.md#claim-qualifiers)
 (eventual outcome, not first return; no execution confinement; no proof that an actual `ret` ran).
 
+**Checkpoint 2 (2026-12-22, `reports/decisions/2026-12-22-checkpoint2.md`).** The owner approved the T1
+statement `VisT1V2_SVE128`. With the definitions it is stated in terms of, it is now in `T1V2.lean`,
+`SpecVisBinary.lean` and `SpecFlags.lean` (APPROVED). `VisT1V2_DEFAULT` (`T1V2Default.lean`) and the
+binary contracts are still proposed.
+
 The brief is `tasks/CP1_FIXES.md` item 5. The review items it answers are in
 `reports/reviews/2026-12-21-astra-checkpoint1.md` (B4, S2, S3, N3, decisions 1, 4 and 5) and
 `reports/reviews/2026-12-21-fable-phase1.md` (§1 minors).

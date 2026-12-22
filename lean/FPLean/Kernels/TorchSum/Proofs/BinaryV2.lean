@@ -1,4 +1,5 @@
 import FPLean.Kernels.TorchSum.Proofs.ContractV2
+import FPLean.Kernels.TorchSum.T1V2Default
 
 /-!
 # Binary level of contract v2: T1 ⇒ contract, and v2 ⇒ v1

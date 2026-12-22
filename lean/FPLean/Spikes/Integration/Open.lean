@@ -9,7 +9,7 @@ import FPLean.Spikes.Integration.Small
 `RegionFactsOpen code` is `RegionFacts code` without `blkEntry`, `body`, `reload`, `prom`,
 `blkCount` (`Outer.lean`, `Shape.lean`), `sideNoTail`, `epi` and `comb1` (`Small.lean`), which are
 proved from the code words `CodeWords code` (nine word lists at their offsets). `skeleton_open` is
-the headline of the PROPOSED statement `VisT1V2_SVE128` with only the 18 open region facts and the
+the headline of the approved statement `VisT1V2_SVE128` (Checkpoint 2) with only the 18 open region facts and the
 code words as hypotheses.
 -/
 
@@ -126,7 +126,7 @@ theorem regionFacts_of {code : List (BitVec 8)} (h : RegionFactsOpen code) (hw :
     sideSmallN := h.sideSmallN
     sideNoBlk := h.sideNoBlk
 
-/-- **The integration skeleton, eight fields discharged** (conclusion: the PROPOSED statement). -/
+/-- **The integration skeleton, eight fields discharged** (conclusion: the approved T1 statement). -/
 theorem skeleton_open (code : List (BitVec 8)) (h : RegionFactsOpen code) (hw : CodeWords code) :
     VisT1V2_SVE128 code :=
   skeleton code (regionFacts_of h hw)

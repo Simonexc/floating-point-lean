@@ -3,6 +3,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Specs.Dsl
 import FPLean.Trusted.Judgment
 import FPLean.Kernels.TorchSum.Schedule
+import FPLean.Kernels.TorchSum.SpecFlags
 import FPLean.Lemmas.SumTree
 
 /-!
@@ -174,12 +175,6 @@ section Binary
 
 open Arm64
 open scoped Specs.Dsl
-
-/-- OR of the FPSR exception flags of every addition of the tree, evaluated on `x`. -/
-def SumTree.flags (x : ℕ → BitVec 32) : SumTree → BitVec 32
-  | .zero => 0#32
-  | .leaf _ => 0#32
-  | .add l r => l.flags x ||| r.flags x ||| (fpAdd fpFormat32 .RNE (l.eval x) (r.eval x)).2
 
 /-- Stack bytes used by the SVE128 binary (`stp x29, x30, [sp, #-0xb0]!` at `0x33dc3d0`). -/
 def visStackNeed : ℕ := 176

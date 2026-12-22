@@ -1,8 +1,10 @@
 # Approved statements, Checkpoint 1 (reports/decisions/2026-12-22-checkpoint1.md, including its section
-# "Classification questions resolved by the orchestrator").
+# "Classification questions resolved by the orchestrator") and Checkpoint 2
+# (reports/decisions/2026-12-22-checkpoint2.md, item 1).
 #
 # The authoritative copy is the one on the owner-controlled ref refs/heads/approved/cp1, NOT this file at
-# HEAD: ci/check_approved.sh reads the ref's copy and compares, between the ref and HEAD,
+# HEAD. Until the owner creates approved/cp2, the Checkpoint 2 entries below are NOT enforced against a
+# ref; they are only checked for consistency at HEAD. ci/check_approved.sh reads the ref's copy and compares, between the ref and HEAD,
 #   - every `file` below, byte for byte, and
 #   - the ci/required_types.sha256 line of every `theorem` below.
 # Changing an approved statement therefore needs a new owner-created ref approved/cpN.
@@ -24,8 +26,9 @@
 #     stated in terms of", confirmed for decisions 10 and 11 by the orchestrator's resolution 5);
 #     compiler-generated auxiliaries (recursors, casesOn, noConfusion, match_/proof_ helpers,
 #     derived-instance internals, constructors) are covered by their parent and not listed;
-#   - NOT approved, and kept in other files: binary-level statements and their vocabulary
-#     (decision 4; resolutions 3 and 4: fpsrExcMask, FpsrPost, VL128, VisCodeAt), evidence (11a;
+#   - Checkpoint 2: root VisT1V2_SVE128, plus its closure by the same rule;
+#   - NOT approved, and kept in other files: the other binary-level statements and their vocabulary
+#     (VisT1V2_DEFAULT, visStackDEFAULT, VisContract*, fpsrExcMask, FpsrPost), evidence (11a;
 #     resolution 2: astraX), superseded statements (v1 contract, v1 skeleton, v2 and v2.1 model
 #     contracts, ProofLib-form spikes).
 
@@ -34,10 +37,13 @@ file lean/FPLean/Bridge/SpecFAdd32.lean
 file lean/FPLean/Bridge/SpecVector.lean
 file lean/FPLean/Kernels/TorchSum/CertificateV2.lean
 file lean/FPLean/Kernels/TorchSum/Schedule.lean
+file lean/FPLean/Kernels/TorchSum/SpecFlags.lean
 file lean/FPLean/Kernels/TorchSum/SpecV2.lean
 file lean/FPLean/Kernels/TorchSum/SpecV2_1.lean
 file lean/FPLean/Kernels/TorchSum/SpecV2_2.lean
+file lean/FPLean/Kernels/TorchSum/SpecVisBinary.lean
 file lean/FPLean/Kernels/TorchSum/StatementInputs.lean
+file lean/FPLean/Kernels/TorchSum/T1V2.lean
 file lean/FPLean/Lemmas/SpecSumTree.lean
 file lean/FPLean/Lemmas/SumTree.lean
 file lean/FPLean/Skeleton/SpecReal.lean
@@ -244,6 +250,24 @@ decl FPLean.Lemmas.instReprSumTree
 decl FPLean.Lemmas.ovfThreshold32
 decl FPLean.Lemmas.u32
 
+## Checkpoint 2, item 1: the flagship T1 statement VisT1V2_SVE128 and every definition it is stated in terms of
+#   that is not listed above (SumTree.flags is in the closure but not named in the decision record's list)
+decl FPLean.TorchSum.SumTree.flags
+decl FPLean.TorchSum.V2.VL128
+decl FPLean.TorchSum.V2.VisCodeAt
+decl FPLean.TorchSum.V2.floatBytes
+decl FPLean.TorchSum.V2.visMaxN
+decl FPLean.TorchSum.V2.visPost
+decl FPLean.TorchSum.V2.visPre
+decl FPLean.TorchSum.V2.visSpec
+decl FPLean.TorchSum.V2.visStackSVE128
+decl FPLean.TorchSum.VisT1V2With
+decl FPLean.TorchSum.VisT1V2_SVE128
+decl FPLean.TorchSum.accFlags
+decl FPLean.TorchSum.accSum
+decl FPLean.TorchSum.innerTree
+decl FPLean.TorchSum.visT1PostV2
+
 ## Headline theorems stated only in approved vocabulary (their ci/required_types.sha256 lines are compared)
 theorem FPLean.Bridge.fadd32_R1_holds
 theorem FPLean.Bridge.fadd32_relError_holds
@@ -267,3 +291,6 @@ theorem FPLean.TorchSum.v2_1_kills_negZero_negO
 theorem FPLean.TorchSum.v2_2_allows_negInf_negMax
 theorem FPLean.Trusted.base_step_not_running
 theorem FPLean.Trusted.stepExt_iff_step
+# added at Checkpoint 2 (stated only in approved vocabulary once the vocabulary above is approved)
+theorem FPLean.TorchSum.visPre_input_below_2pow48
+theorem FPLean.TorchSum.visPre_n_le_2pow46

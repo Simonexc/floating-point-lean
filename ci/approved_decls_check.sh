@@ -17,11 +17,11 @@ fixture() {  # fixture NAME REGEX MANIFEST
   elif grep -Eq -- "$2" "$w/out"; then echo "fixture $1: fails as required"
   else echo "FIXTURE FAILED WITHOUT ITS DIAGNOSTIC /$2/: $1"; cat "$w/out"; bad=1; fi; }
 { cat ci/approved_statements.txt; echo 'file lean/FPLean/Kernels/TorchSum/SpecV2Binary.lean'; } > "$w/m1"
-fixture mixed_file 'FPLean.TorchSum.V2.VL128 is defined in the compared file' "$w/m1"
+fixture mixed_file 'FPLean.TorchSum.V2.fpsrExcMask is defined in the compared file' "$w/m1"
 { cat ci/approved_statements.txt; echo 'decl FPLean.TorchSum.V2.noSuchDecl'; } > "$w/m2"
 fixture missing_decl 'listed declaration FPLean.TorchSum.V2.noSuchDecl does not exist' "$w/m2"
-{ cat ci/approved_statements.txt; echo 'decl FPLean.TorchSum.V2.VL128'; } > "$w/m3"
-fixture decl_outside_compared 'FPLean.TorchSum.V2.VL128 is defined in FPLean.Kernels.TorchSum.SpecV2Binary, not in a compared file' "$w/m3"
+{ cat ci/approved_statements.txt; echo 'decl FPLean.TorchSum.V2.fpsrExcMask'; } > "$w/m3"
+fixture decl_outside_compared 'FPLean.TorchSum.V2.fpsrExcMask is defined in FPLean.Kernels.TorchSum.SpecV2Binary, not in a compared file' "$w/m3"
 grep -v '^decl FPLean.TorchSum.V2_2.InfSignPost$' ci/approved_statements.txt > "$w/m4"
 fixture unlisted_in_compared 'FPLean.TorchSum.V2_2.InfSignPost is defined in the compared file' "$w/m4"
 # leave the real check's outputs in place

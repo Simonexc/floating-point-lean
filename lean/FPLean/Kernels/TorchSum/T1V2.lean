@@ -1,7 +1,6 @@
--- STATUS: PROPOSED (not approved)
-import FPLean.Kernels.TorchSum.Spec
-import FPLean.Kernels.TorchSum.SpecV2
-import FPLean.Kernels.TorchSum.SpecV2_2Binary
+-- STATUS: APPROVED (CP2, reports/decisions/2026-12-22-checkpoint2.md)
+import FPLean.Kernels.TorchSum.SpecFlags
+import FPLean.Kernels.TorchSum.SpecVisBinary
 
 /-!
 # Versioned T1 statement (v2 shape) for the inner binary `vectorized_inner_sum<float>`
@@ -15,6 +14,8 @@ see `SpecV2.lean`), the result is `o ⊕ inner` instead of `+0 ⊕ inner`, the f
 last addition, the frame size is per binary, and DEFAULT has no VL requirement. The pre/post shapes
 are v2's (`V2.visSpec`). `Proofs/ContractV2.lean` proves `VisT1V2With ei sn code → V2.VisContractWith
 ei sn code`: the binary contract v2 follows from this T1 statement and the model proofs alone.
+
+`VisT1V2_SVE128` was approved at Checkpoint 2. `VisT1V2_DEFAULT` is still proposed (`T1V2Default.lean`).
 -/
 
 set_option autoImplicit false
@@ -54,10 +55,6 @@ def VisT1V2With (entryInv : State → Prop) (stackNeed : ℕ) (code : List (BitV
 
 /-- T1 for the SVE128 binary (VL = 128, 176-byte frame). -/
 def VisT1V2_SVE128 (code : List (BitVec 8)) : Prop := VisT1V2With V2.VL128 V2.visStackSVE128 code
-
-/-- T1 for the DEFAULT binary (no VL requirement, 160-byte frame). -/
-def VisT1V2_DEFAULT (code : List (BitVec 8)) : Prop :=
-  VisT1V2With (fun _ => True) V2.visStackDEFAULT code
 
 end Binary
 

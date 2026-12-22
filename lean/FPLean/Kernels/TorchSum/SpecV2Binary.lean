@@ -1,12 +1,15 @@
 -- STATUS: PROPOSED (not approved)
 import FPLean.Kernels.TorchSum.SpecV2Superseded
+import FPLean.Kernels.TorchSum.SpecVisBinary
 
 /-!
 # Binary-level contract v2 (proposed; Phase 2 target vocabulary)
 
 Moved unchanged (same names, namespace and bodies) from `SpecV2.lean` at Checkpoint 1, so that
 `SpecV2.lean` holds only approved declarations (`reports/decisions/2026-12-22-checkpoint1.md`,
-decision 4: the binary-level statements are not approved yet).
+decision 4: the binary-level statements are not approved yet). At Checkpoint 2 the vocabulary of the
+approved T1 statement (`visMaxN`, `visStackSVE128`, `VisCodeAt`, `floatBytes`, `visPre`, `visPost`,
+`visSpec`, `VL128`) moved unchanged to `SpecVisBinary.lean`; what stays here is still proposed.
 -/
 
 set_option autoImplicit false
@@ -65,57 +68,8 @@ def fpsrExcMask : BitVec 32 := fpsrIOC ||| fpsrOFC ||| fpsrUFC ||| fpsrIXC
 def FpsrPost (s0 sf : State) : Prop :=
   ∃ f : BitVec 32, f &&& ~~~fpsrExcMask = 0#32 ∧ sf.fpsr = s0.fpsr ||| f
 
-/-- Bound on `n` from the binary's signed arithmetic (see above). -/
-def visMaxN : ℕ := 2 ^ 61
-
-/-- Stack bytes used by the SVE128 binary (`stp x29, x30, [sp, #-0xb0]!` at `0x33dc3d0`). -/
-def visStackSVE128 : ℕ := 176
-
 /-- Stack bytes used by the DEFAULT binary (`stp x29, x30, [sp, #-0xa0]!` at `0x4fc2740`). -/
 def visStackDEFAULT : ℕ := 160
-
-/-- `code` is loaded at `entry`: each byte mapped `Perm.rx`, not lazily freed, with that value
-(as v1). -/
-def VisCodeAt (code : List (BitVec 8)) (entry : BitVec 64) (m : Memory) : Prop :=
-  ∀ i (hi : i < code.length),
-    m.perm (entry + BitVec.ofNat 64 i) = some Perm.rx ∧
-    m.isLazyFree (entry + BitVec.ofNat 64 i) = false ∧
-    m.read8 (entry + BitVec.ofNat 64 i) = code[i]
-
-/-- Little-endian image of a binary32 array. -/
-def floatBytes (xs : List (BitVec 32)) : List (BitVec 8) := xs.flatMap leBytes32
-
-/-- Entry conditions (ghost value: `(dataP, inP, outP)`), for a frame of `stackNeed` bytes:
-`x0 = dataP`, `x3 = n`, `x4 = 1`, `4 ≤ n < 2^61`, no wrap of the input range; `x1`, `x2`
-unconstrained. Memory: the pointer array `[outP, inP]` and the input **read-only**, the output word
-holding `o` read-write, `stackNeed` bytes below `sp` (any contents). -/
-def visPre (stackNeed : ℕ) (xs : List (BitVec 32)) (o : BitVec 32)
-    (a : BitVec 64 × BitVec 64 × BitVec 64) (s0 : State) : Specs.Dsl.SepProp :=
-  Specs.Dsl.SepProp.sepConj
-    (Specs.Dsl.SepProp.pure (s0.readReg64 .x0 = a.1 ∧ s0.readReg64 .x3 = BitVec.ofNat 64 xs.length ∧
-      s0.readReg64 .x4 = 1#64 ∧ 4 ≤ xs.length ∧ xs.length < visMaxN ∧
-      a.2.1.toNat + 4 * xs.length ≤ 2 ^ 64))
-    (Specs.Dsl.SepProp.sepConj (Specs.Dsl.pointsToBytesRO a.1 (leBytes64 a.2.2 ++ leBytes64 a.2.1))
-      (Specs.Dsl.SepProp.sepConj (Specs.Dsl.pointsToBytesRO a.2.1 (floatBytes xs))
-        (Specs.Dsl.SepProp.sepConj (Specs.Dsl.pointsToBytes a.2.2 (leBytes32 o))
-          (Specs.Dsl.stackFrame s0 stackNeed))))
-
-/-- Exit: pointer array and input unchanged, the frame returned (any contents), the output word
-holds some `r` with `Q s0 sf r`. -/
-def visPost (stackNeed : ℕ) (xs : List (BitVec 32)) (Q : State → State → BitVec 32 → Prop)
-    (a : BitVec 64 × BitVec 64 × BitVec 64) (s0 sf : State) : Specs.Dsl.SepProp :=
-  Specs.Dsl.SepProp.sepExists fun r : BitVec 32 =>
-    Specs.Dsl.SepProp.sepConj (Specs.Dsl.SepProp.pure (Q s0 sf r))
-      (Specs.Dsl.SepProp.sepConj (Specs.Dsl.pointsToBytesRO a.1 (leBytes64 a.2.2 ++ leBytes64 a.2.1))
-        (Specs.Dsl.SepProp.sepConj (Specs.Dsl.pointsToBytesRO a.2.1 (floatBytes xs))
-          (Specs.Dsl.SepProp.sepConj (Specs.Dsl.pointsToBytes a.2.2 (leBytes32 r))
-            (Specs.Dsl.stackFrame s0 stackNeed))))
-
-/-- The spec with initial `*out = o` and exit predicate `Q`. -/
-def visSpec (stackNeed : ℕ) (xs : List (BitVec 32)) (o : BitVec 32)
-    (Q : State → State → BitVec 32 → Prop) : Specs.Dsl.Spec (BitVec 64 × BitVec 64 × BitVec 64) where
-  pre := visPre stackNeed xs o
-  post := visPost stackNeed xs Q
 
 /-- Contract exit predicate: the stored `r` satisfies `SumPost o n x r` (accuracy conditional on
 admissibility, special values unconditional) and FPSR only gains justified exception bits. -/
@@ -133,10 +87,6 @@ def VisContractWith (entryInv : State → Prop) (stackNeed : ℕ) (code : List (
     entry.toNat % 4 = 0 → entry.toNat + code.length ≤ 2 ^ 48 →
     FPLean.Trusted.subroutineOkExt (VisCodeAt code entry) entry
       (visSpec stackNeed xs o (visContractPost xs o)) entryInv
-
-/-- Entry invariant of the SVE128 binary: SVE vector length 128 bits (`ZCR_EL1.LEN = 0`), required by
-its scalar tail (`whilelo`/`ld1w`/`FADDA` stepping by 4). -/
-def VL128 (s0 : State) : Prop := s0.sve.vlLen = 0
 
 /-- **(b) SVE128 binary contract v2** (`code` = the `0x5c4` bytes at `0x33dc3b0`). -/
 def VisContractV2_SVE128 (code : List (BitVec 8)) : Prop :=

@@ -1,5 +1,6 @@
 import FPLean.Kernels.TorchSum.Proofs.SpecialV2_1
 import FPLean.Kernels.TorchSum.Proofs.BinaryV2
+import FPLean.Kernels.TorchSum.T1V2Default
 
 /-!
 # Draft contract v2.1: model-level proof, v2.1 ⇒ v2, and T1 ⇒ binary contract v2.1
