@@ -20,21 +20,37 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 full() { echo "true"; echo "model deps: $*; full regeneration" >&2; exit 0; }
 tmp=$(mktemp) || full "mktemp failed"
-trap 'rm -f "$tmp" "$tmp.q"' EXIT
+trap 'rm -f "$tmp" "$tmp.q" "$tmp.n"' EXIT
+# The list is built and read back with shell builtins only (round 5, B16: an unchecked
+# `mapfile < <(sort -u …)` let a sort that printed part of the list and failed, or truncated it and
+# exited 0, shorten the list and so hide a changed dependency). Duplicate paths are harmless to
+# `git diff`, so nothing is sorted. `want` counts the entries as they are recorded; the list read
+# back must have exactly that many entries, and so must `wc -l` of the recorded file.
+want=0
 for r in CosimExt ProgCosim TorchSumModel; do
   python3 ci/model_hash.py --list "$r" > "$tmp.q"; st=$?
   [ "$st" = 0 ] || full "dependency query for $r failed (exit $st)"
   [ -s "$tmp.q" ] || full "dependency query for $r returned nothing"
-  cat "$tmp.q" >> "$tmp" || full "cannot record the dependency list"
+  mapfile -t q < "$tmp.q" || full "cannot read the dependency query for $r"
+  [ "${#q[@]}" -gt 0 ] || full "dependency query for $r returned no entries"
+  printf '%s\n' "${q[@]}" >> "$tmp" || full "cannot record the dependency list"
+  want=$(( want + ${#q[@]} ))
 done
-printf '%s\n' vendor/code-verification lean-toolchain lake-manifest.json lakefile.toml \
-  tests/fp_cosim/params.sh tests/fp_cosim/gen.c tests/fp_cosim/pgen.c tests/fp_cosim/progs.txt \
-  tests/fp_cosim/digests.txt tests/fp_cosim/prog_digests.txt tests/conformance/gen_sum_cases.py \
-  tests/conformance/model_digests.txt tests/conformance/model_neonWheel.txt.gz \
-  ci/check_model_binding.sh ci/model_hash.py ci/model_deps_changed.sh .github/workflows/ci.yml >> "$tmp" \
-  || full "cannot record the dependency list"
-mapfile -t files < <(sort -u "$tmp"); [ "${#files[@]}" -gt 0 ] || full "empty dependency list"
-for f in "${files[@]}"; do [ -e "$f" ] || full "dependency $f does not exist"; done
+fixed=(vendor/code-verification lean-toolchain lake-manifest.json lakefile.toml
+  tests/fp_cosim/params.sh tests/fp_cosim/gen.c tests/fp_cosim/pgen.c tests/fp_cosim/progs.txt
+  tests/fp_cosim/digests.txt tests/fp_cosim/prog_digests.txt tests/conformance/gen_sum_cases.py
+  tests/conformance/model_digests.txt tests/conformance/model_neonWheel.txt.gz
+  ci/check_model_binding.sh ci/model_hash.py ci/model_deps_changed.sh .github/workflows/ci.yml)
+printf '%s\n' "${fixed[@]}" >> "$tmp" || full "cannot record the dependency list"
+want=$(( want + ${#fixed[@]} ))
+mapfile -t files < "$tmp" || full "cannot read the dependency list back"
+[ "${#files[@]}" = "$want" ] || full "dependency list read back has ${#files[@]} entries, $want recorded"
+wc -l < "$tmp" > "$tmp.n"; st=$?
+[ "$st" = 0 ] || full "cannot count the dependency list (exit $st)"
+read -r lines < "$tmp.n" || full "cannot read the dependency count"
+[[ "$lines" =~ ^[0-9]+$ && "$lines" = "$want" ]] \
+  || full "dependency list has '$lines' lines, $want recorded"
+for f in "${files[@]}"; do [ -n "$f" ] && [ -e "$f" ] || full "dependency '$f' does not exist"; done
 verified=()
 if [ "${1:-}" = "--markers" ]; then
   [ -r "${2:-}" ] || full "marker list '${2:-}' unreadable"

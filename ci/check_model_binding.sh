@@ -75,36 +75,47 @@ export -f one; export work bin FP_COSIM_CHUNK FP_COSIM_SEED
 # Job enumeration, failing closed (round 4, B13): every chunk query runs as its own command with its
 # status checked, and the resulting job list is checked against an expected count computed
 # independently of the queries (full mode: arithmetic; sample mode: chunk 0 and the last chunk of
-# every name must be present, at most 4 chunks per name, all in range).
+# every name must be present, at most 4 chunks per name, all in range). Round 5: in full mode each
+# name's chunk list must EQUAL the arithmetic progression shard, shard+M, ... below NCHUNKS (right
+# members, no duplicate, nothing missing), not merely have the right count; in sample mode no chunk
+# may repeat. An enumeration failure and a recorded-hash mismatch are reported separately.
+efail=0
+ebad() { echo "MODEL-BINDING FAIL: $*"; efail=1; }
 expect_full() {  # expect_full NCHUNKS: how many c in [0, NCHUNKS) have c mod nshards = shard
   if (( shard >= $1 )); then echo 0; else echo $(( ($1 - 1 - shard) / nshards + 1 )); fi; }
-names=$(grep -v '^#' tests/fp_cosim/progs.txt | awk 'NF { print $1, $2 }') || bad "cannot read progs.txt"
-[ -n "$names" ] || bad "progs.txt lists no programs"
+progression() {  # progression NCHUNKS: the c in [0, NCHUNKS) with c mod nshards = shard, by arithmetic
+  local c out=""; for (( c = shard; c < $1; c += nshards )); do out+="$c "; done; echo "${out% }"; }
+names=$(grep -v '^#' tests/fp_cosim/progs.txt | awk 'NF { print $1, $2 }') || ebad "cannot read progs.txt"
+[ -n "$names" ] || ebad "progs.txt lists no programs"
 : > "$work/jobs"; want_jobs=0
 enum() {  # enum KIND NAME NCHUNKS N
   local kind=$1 name=$2 nc=$3 n=$4 cs
-  if ! cs=$(chunks "$name" "$nc"); then bad "chunk enumeration failed for $kind $name"; return; fi
+  if ! cs=$(chunks "$name" "$nc"); then ebad "chunk enumeration failed for $kind $name"; return; fi
   local got; got=$(wc -w <<< "$cs")
   if (( full )); then
     local e; e=$(expect_full "$nc"); want_jobs=$(( want_jobs + e ))
-    [ "$got" = "$e" ] || bad "$kind $name: $got chunks enumerated, $e expected for shard $shard of $nshards"
+    [ "$got" = "$e" ] || ebad "$kind $name: $got chunks enumerated, $e expected for shard $shard of $nshards"
+    local have want; have=$(echo $cs); want=$(progression "$nc")
+    [ "$have" = "$want" ] || ebad "$kind $name: chunks '$have' enumerated, '$want' expected for shard $shard of $nshards"
   else
     want_jobs=$(( want_jobs + got ))
     grep -qw 0 <<< "$cs" && grep -qw "$(( nc - 1 ))" <<< "$cs" && (( got >= 1 && got <= 4 )) \
-      || bad "$kind $name: sample '$cs' lacks chunk 0 or the last chunk, or has a bad size"
+      || ebad "$kind $name: sample '$cs' lacks chunk 0 or the last chunk, or has a bad size"
+    [ -z "$(tr ' ' '\n' <<< "$cs" | sort | uniq -d)" ] || ebad "$kind $name: sample '$cs' repeats a chunk"
   fi
   local c; for c in $cs; do
-    [[ "$c" =~ ^[0-9]+$ ]] && (( c < nc )) || { bad "$kind $name: chunk '$c' out of range"; continue; }
+    [[ "$c" =~ ^[0-9]+$ ]] && (( c < nc )) || { ebad "$kind $name: chunk '$c' out of range"; continue; }
     echo "$kind $name $c $n" >> "$work/jobs"
   done
 }
 for form in $FP_COSIM_FORMS; do enum fp "$form" "$nch" "$FP_COSIM_N"; done
 while read -r name n; do
-  [[ "$n" =~ ^[0-9]+$ ]] || { bad "progs.txt: bad count '$n' for $name"; continue; }
+  [[ "$n" =~ ^[0-9]+$ ]] || { ebad "progs.txt: bad count '$n' for $name"; continue; }
   enum prog "$name" $(( (n + FP_COSIM_CHUNK - 1) / FP_COSIM_CHUNK )) "$n"
 done <<< "$names"
-[ "$(wc -l < "$work/jobs")" = "$want_jobs" ] || bad "job list has $(wc -l < "$work/jobs") lines, $want_jobs expected"
-(( fail == 0 )) || { echo "MODEL-BINDING FAIL: job enumeration failed; no chunk was run"; exit 1; }
+[ "$(wc -l < "$work/jobs")" = "$want_jobs" ] || ebad "job list has $(wc -l < "$work/jobs") lines, $want_jobs expected"
+(( efail == 0 )) || { echo "MODEL-BINDING FAIL: job enumeration failed; no chunk was run"; exit 1; }
+(( fail == 0 )) || { echo "MODEL-BINDING FAIL: a recorded model hash differs from the current model (above); no chunk was run"; exit 1; }
 # every committed chunk line is one that some shard checks: the digest files have exactly the chunk
 # counts the parameters imply (so a missing or extra digest line cannot hide)
 want_fp=$(( nch * $(wc -w <<< "$FP_COSIM_FORMS") ))
