@@ -64,6 +64,8 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.KitMem
 import FPLean.Kernels.TorchSum.Proofs.SVE128.KitLoop
 import FPLean.Kernels.TorchSum.Proofs.SVE128.PinnedCode
 import FPLean.Kernels.TorchSum.Proofs.SVE128.Pinned
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamA
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamAPro1
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamB
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamC
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamCLoop

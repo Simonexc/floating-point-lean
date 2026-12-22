@@ -1,6 +1,8 @@
 import FPLean.Kernels.TorchSum.Proofs.SVE128.KitMem
 import FPLean.Kernels.TorchSum.Proofs.SVE128.KitLoop
 import FPLean.Kernels.TorchSum.Proofs.SVE128.Pinned
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamA
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamAPro1
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamB
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamC
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamCLoop
@@ -37,6 +39,21 @@ info: 'FPLean.Kernels.SVE128.vtIdx_field' depends on axioms: [propext, Classical
 info: 'FPLean.Kernels.SVE128.pinned_codeWords' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.pinned_codeWords
+
+/--
+info: 'FPLean.Kernels.SVE128.pro1_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.pro1_field
+
+/--
+info: 'FPLean.Kernels.SVE128.pro2_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.pro2_field
+
+/--
+info: 'FPLean.Kernels.SVE128.sideLp_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.sideLp_field
 
 /--
 info: 'FPLean.Kernels.SVE128.pro3_field' depends on axioms: [propext, Classical.choice, Quot.sound]
