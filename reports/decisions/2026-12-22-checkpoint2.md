@@ -22,4 +22,18 @@
 - `row_sum` (n < 4): verify it or trust T-6f. Neither is funded or approved.
 - The first-return corollary: not funded, and its statement is not yet proposed.
 - Trusted rows T-6a–f, T-9 and T-10 stay proposed.
-- **Freezing under `approved/cp2`.** This needs a temporary edit of ruleset 30173553, which takes the owner's explicit instruction. It has not been given yet. Until the ref exists, CI enforces only `approved/cp1`, so nothing in CI stops a change to this statement.
+
+## Frozen under `approved/cp2` (2026-12-22)
+
+**Owner's instruction:** "Yes, create cp2", in answer to "May I make that brief ruleset edit to create `approved/cp2` once the commit passes my review".
+
+- **Commit:** `928e96d55c6ae0ad8e7ded447262aeb5559e6e63`. CI run 51106406073 passed on it (lean, approved-statements against `approved/cp1`, model-deps, arm-cosim).
+- **Review.** The statement's whole closure, 3,925 constants with library and CPU-model ones included, was elaborated before the move (8ab5b32) and after it. Every type and value hash is the same. No Checkpoint 1 entry was dropped.
+- **One definition was missing from the list in decision 1:** `SumTree.flags`, the OR of the exception flags of a tree's additions. `accFlags` is defined by it, so the closure rule covers it. The review the owner read describes its effect.
+- **Ruleset 30173553.** Only `refs/heads/approved/cp2` was exempted while the ref was created. The ruleset was then restored and compared equal to the saved original (no bypass actor, no exemption).
+- **Lock tests from the VM's deploy key, all rejected:** force-moving and deleting `approved/cp2`, deleting `approved/cp1`, creating `approved/vm-test3`.
+- **CI** now compares with `approved/cp2`.
+
+## Mistakes in the review the owner read (found 2026-12-22, after approval)
+
+`reports/statement_review_T1V2_SVE128.md` at c50e2c4, and the chat summary of it, described the statement wrongly in four places; the corrected file lists them. The most important: T1 implies the binary contract v2.2, whose statement is **proposed**, not approved. Only the model-level contract v2.2 is approved. The Lean statement that was approved is unchanged. The owner is told of these mistakes together with the Phase 2 result.

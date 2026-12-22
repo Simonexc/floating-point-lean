@@ -1,0 +1,10 @@
+# Phase 2: fixes after independent review
+
+**Inputs:** `reports/reviews/2026-12-22-astra-phase2.md` and `reports/reviews/2026-12-22-fable-phase2.md`. Both say **confirmed with caveats**, with no blocker. `approved/cp2` exists and is locked at 928e96d, and main compares against it. The frozen files and the headline theorems stay as they are.
+
+1. **Merge.** Merge `origin/main` into `vm/work` with an ordinary merge commit (no rebase, no force-push). `README.md` conflicts: keep that `VisT1V2_SVE128` is approved and compared with `approved/cp2`, and that it is proved for the pinned bytes. Run `ci/check_approved.sh` against `approved/cp2` afterwards. In `ci/check_approved.sh` and its fixtures, take main's side.
+2. **`tools/checks/pinned_code.py`.** Both reviews built a wrong literal it accepts, using nested comments. Reject any `--`, `/-` or `-/` after `def pinnedCode`, or compare the file with a canonical rendering. Add the reviews' example as a negative fixture that must fail with its own diagnostic. Also check the evaluated literal inside Lean if that is cheap (for example a `#guard` against the listing's words).
+3. **Non-vacuity beyond n = 4.** Prove that the entry hypotheses can be met at an n that enters the main loop, with a non-empty leftover and a scalar tail: n ≥ 96 and n mod 8 ≠ 0. A witness for every 4 ≤ n up to a stated bound is better if the n = 4 proof generalises. Time box 1.5 h; a single larger n is acceptable. Gate it as `wState_hyps` is gated.
+4. **Labels.** `PinnedCode.lean` is headed PROPOSED, but it is data, not a statement: use the header that fits. Keep saying that the binary contract v2.2 **statement** is proposed although it is proved. Where the report or README says it is proved, say both.
+5. **LOG.** Add approximate tokens and attempts per item, as PLAN.md rule 7 asks, or say they were not recorded. Label the stream times as harness-reported.
+6. **Close.** Run every local gate, push `vm/work`, and wait for green CI on the head, including `approved-statements` against `approved/cp2`. Then stop with a short summary. Do not start any other work.

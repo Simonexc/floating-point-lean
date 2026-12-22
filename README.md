@@ -14,10 +14,12 @@ proofs as a CI gate that survives code and compiler changes.
 Checkpoint 1 is decided (`reports/decisions/2026-12-22-checkpoint1.md`): the model-level contract v2.2,
 the frozen budget `refDepthD`, the bridge, T2, the schedule model, skeleton v2 and the trusted
 definitions T-3/T-8 are **approved** (`ci/approved_statements.txt`, compared in CI with the
-owner-controlled ref `approved/cp1`). Checkpoint 2 approved the binary T1
-statement `VisT1V2_SVE128` (`reports/decisions/2026-12-22-checkpoint2.md`); it is proved for the pinned
-wheel's bytes (`visT1V2_SVE128_pinned`), and **independent review of that proof is still to come**. The other
-binary-level statements (contract v2.2 for the binary, DEFAULT) are not approved. Every binary-level result carries the standard qualifiers in
+owner-controlled ref `approved/cp2`). Checkpoint 2 (`reports/decisions/2026-12-22-checkpoint2.md`)
+approved one binary-level statement, `VisT1V2_SVE128`. It is **proved** for the pinned wheel's bytes
+(`visT1V2_SVE128_pinned`); two independent reviews confirmed the proof with caveats and no blocker
+(`reports/reviews/2026-12-22-astra-phase2.md`, `reports/reviews/2026-12-22-fable-phase2.md`). The other
+binary-level statements are still **proposed**, not approved. That includes the binary contract v2.2, although
+it is also proved for the same bytes (`visContractV2_2_SVE128_pinned`). Every binary-level result carries the standard qualifiers in
 [`TRUSTED.md`, "Claim qualifiers"](TRUSTED.md#claim-qualifiers): the judgment gives the eventual
 outcome, not first return; execution confinement is not stated; that an actual `ret` ran is not proved.
 
