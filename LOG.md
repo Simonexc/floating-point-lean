@@ -3,6 +3,74 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-22 — Apply the Checkpoint 1 decisions, part 2 (tasks/CP1_APPLY_DECISIONS_2.md), VM session
+
+**Plan:** the brief's items 1–4: the orchestrator's six resolutions, then split the mixed statement
+files so that every compared file is wholly approved, then a check against future mixing. No proof
+work; spikes not started. No agents.
+
+**Outcome:** done; details in `reports/phase1.md` §15. 185 approved declarations in 16 compared files,
+and 22 compared theorem types.
+
+**What was tried and what failed:**
+- The split was done by cutting the source text, with moved blocks and docstrings verbatim. Before the
+  move, the `pp.all` printed type and value of each of the 32 moved declarations were recorded in a
+  temporary module that was deleted afterwards. They were recorded again after the move: all 32 equal
+  (table below).
+- First full build after the split: everything compiled; only the audit's pin check failed, because the
+  new files were not yet hashed. Fixed by `check_statements.sh --update`.
+- `ApprovedDeclsCheck.lean` first failed to elaborate: `List.get!` does not exist in this Lean
+  version, and `Nat` annotations were needed on two counters.
+- Adding the `ApprovedDeclsCheck` lean_lib changed `lakefile.toml`, which every model hash covers. With
+  the old `lakefile.toml` the recorded hashes come back exactly, so only the hash lines were updated.
+
+**Moved declarations, before/after** (sha256 of the `pp.all` printed type and value, first 16 hex
+digits; "before" taken at `32072b2`):
+
+| Declaration | Now in | type sha256 before | after | value sha256 before | after | |
+|---|---|---|---|---|---|---|
+| `FPLean.Skeleton.SkeletonSumTrusted` | `Skeleton.SpecTrustedV1` | `57d968860fabe100` | `57d968860fabe100` | `f68c134761aca366` | `f68c134761aca366` | equal |
+| `FPLean.Skeleton.SumAdmissible` | `Skeleton.SpecRealV1` | `fb108fc414466f86` | `fb108fc414466f86` | `00b03b2648d2bf59` | `00b03b2648d2bf59` | equal |
+| `FPLean.TorchSum.V2.FpsrPost` | `Kernels.TorchSum.SpecV2Binary` | `85dd6c3b3a433dea` | `85dd6c3b3a433dea` | `f4d1b55858a36e8b` | `f4d1b55858a36e8b` | equal |
+| `FPLean.TorchSum.V2.SpecialPost` | `Kernels.TorchSum.SpecV2Superseded` | `fcaccd5ef72717d0` | `fcaccd5ef72717d0` | `75ab1e50a9aa5fa4` | `75ab1e50a9aa5fa4` | equal |
+| `FPLean.TorchSum.V2.SumPost` | `Kernels.TorchSum.SpecV2Superseded` | `fcaccd5ef72717d0` | `fcaccd5ef72717d0` | `bb0630c8fec00de4` | `bb0630c8fec00de4` | equal |
+| `FPLean.TorchSum.V2.TorchSumContractV2` | `Kernels.TorchSum.SpecV2Superseded` | `fb79996d2f0bb8d7` | `fb79996d2f0bb8d7` | `1477bea95a49e60f` | `1477bea95a49e60f` | equal |
+| `FPLean.TorchSum.V2.VL128` | `Kernels.TorchSum.SpecV2Binary` | `289acfbcd489be44` | `289acfbcd489be44` | `29cc870c6467a002` | `29cc870c6467a002` | equal |
+| `FPLean.TorchSum.V2.VisCodeAt` | `Kernels.TorchSum.SpecV2Binary` | `357fa97656018e6c` | `357fa97656018e6c` | `82a758f77e15959e` | `82a758f77e15959e` | equal |
+| `FPLean.TorchSum.V2.VisContractV2_DEFAULT` | `Kernels.TorchSum.SpecV2Binary` | `eab6d534a97921cd` | `eab6d534a97921cd` | `60a5feb60f54ea99` | `60a5feb60f54ea99` | equal |
+| `FPLean.TorchSum.V2.VisContractV2_SVE128` | `Kernels.TorchSum.SpecV2Binary` | `eab6d534a97921cd` | `eab6d534a97921cd` | `f4e3e43d07cf6efd` | `f4e3e43d07cf6efd` | equal |
+| `FPLean.TorchSum.V2.VisContractWith` | `Kernels.TorchSum.SpecV2Binary` | `dcb02e74dc81be55` | `dcb02e74dc81be55` | `9adba763fac3ca16` | `9adba763fac3ca16` | equal |
+| `FPLean.TorchSum.V2.floatBytes` | `Kernels.TorchSum.SpecV2Binary` | `96b9069eefe08096` | `96b9069eefe08096` | `e174120ffa0ea219` | `e174120ffa0ea219` | equal |
+| `FPLean.TorchSum.V2.fpsrExcMask` | `Kernels.TorchSum.SpecV2Binary` | `2160791698e6ab68` | `2160791698e6ab68` | `cbf7f80825bd3265` | `cbf7f80825bd3265` | equal |
+| `FPLean.TorchSum.V2.visContractPost` | `Kernels.TorchSum.SpecV2Binary` | `434bc33ba9b89c7e` | `434bc33ba9b89c7e` | `68acce192740591f` | `68acce192740591f` | equal |
+| `FPLean.TorchSum.V2.visMaxN` | `Kernels.TorchSum.SpecV2Binary` | `3d1917aa425fd705` | `3d1917aa425fd705` | `1a8823f3a2540867` | `1a8823f3a2540867` | equal |
+| `FPLean.TorchSum.V2.visPost` | `Kernels.TorchSum.SpecV2Binary` | `40c9b3b2a90b9206` | `40c9b3b2a90b9206` | `e3480cf6ac37d261` | `e3480cf6ac37d261` | equal |
+| `FPLean.TorchSum.V2.visPre` | `Kernels.TorchSum.SpecV2Binary` | `d0713349270adde2` | `d0713349270adde2` | `97e664bbec99f5d6` | `97e664bbec99f5d6` | equal |
+| `FPLean.TorchSum.V2.visSpec` | `Kernels.TorchSum.SpecV2Binary` | `13ea02a579c48497` | `13ea02a579c48497` | `838a25bce1c861e9` | `838a25bce1c861e9` | equal |
+| `FPLean.TorchSum.V2.visStackDEFAULT` | `Kernels.TorchSum.SpecV2Binary` | `3d1917aa425fd705` | `3d1917aa425fd705` | `829dc8d827239472` | `829dc8d827239472` | equal |
+| `FPLean.TorchSum.V2.visStackSVE128` | `Kernels.TorchSum.SpecV2Binary` | `3d1917aa425fd705` | `3d1917aa425fd705` | `6569273c0e9f5748` | `6569273c0e9f5748` | equal |
+| `FPLean.TorchSum.V2_1.FpsrPost` | `Kernels.TorchSum.SpecV2_1Binary` | `85dd6c3b3a433dea` | `85dd6c3b3a433dea` | `ede2b51ca99378ab` | `ede2b51ca99378ab` | equal |
+| `FPLean.TorchSum.V2_1.TorchSumContractV2_1` | `Kernels.TorchSum.SpecV2Superseded` | `fb79996d2f0bb8d7` | `fb79996d2f0bb8d7` | `ec845197179e41af` | `ec845197179e41af` | equal |
+| `FPLean.TorchSum.V2_1.VisContractV2_1_DEFAULT` | `Kernels.TorchSum.SpecV2_1Binary` | `eab6d534a97921cd` | `eab6d534a97921cd` | `b2b6b5aa8996bb89` | `b2b6b5aa8996bb89` | equal |
+| `FPLean.TorchSum.V2_1.VisContractV2_1_SVE128` | `Kernels.TorchSum.SpecV2_1Binary` | `eab6d534a97921cd` | `eab6d534a97921cd` | `bf0b85ad010a5b1e` | `bf0b85ad010a5b1e` | equal |
+| `FPLean.TorchSum.V2_1.VisContractWith` | `Kernels.TorchSum.SpecV2_1Binary` | `dcb02e74dc81be55` | `dcb02e74dc81be55` | `89dd01ffc44ed258` | `89dd01ffc44ed258` | equal |
+| `FPLean.TorchSum.V2_1.fpsrExcMask` | `Kernels.TorchSum.SpecV2_1Binary` | `2160791698e6ab68` | `2160791698e6ab68` | `cb5764c7a8b38cd8` | `cb5764c7a8b38cd8` | equal |
+| `FPLean.TorchSum.V2_1.visContractPost` | `Kernels.TorchSum.SpecV2_1Binary` | `434bc33ba9b89c7e` | `434bc33ba9b89c7e` | `9014f4a6a8e5d54d` | `9014f4a6a8e5d54d` | equal |
+| `FPLean.TorchSum.V2_2.VisContractV2_2_DEFAULT` | `Kernels.TorchSum.SpecV2_2Binary` | `eab6d534a97921cd` | `eab6d534a97921cd` | `e03e444ee7564677` | `e03e444ee7564677` | equal |
+| `FPLean.TorchSum.V2_2.VisContractV2_2_SVE128` | `Kernels.TorchSum.SpecV2_2Binary` | `eab6d534a97921cd` | `eab6d534a97921cd` | `c177872151469f47` | `c177872151469f47` | equal |
+| `FPLean.TorchSum.V2_2.VisContractWith` | `Kernels.TorchSum.SpecV2_2Binary` | `dcb02e74dc81be55` | `dcb02e74dc81be55` | `dd0709e770cca2c3` | `dd0709e770cca2c3` | equal |
+| `FPLean.TorchSum.V2_2.astraX` | `Kernels.TorchSum.SpecV2_2Examples` | `d7a435c348edf461` | `d7a435c348edf461` | `88d433a48624e6d5` | `88d433a48624e6d5` | equal |
+| `FPLean.TorchSum.V2_2.visContractPost` | `Kernels.TorchSum.SpecV2_2Binary` | `434bc33ba9b89c7e` | `434bc33ba9b89c7e` | `01541fd69bd3d883` | `01541fd69bd3d883` | equal |
+
+**Costs (wall-clock, attempts, approximate tokens):**
+
+| Work | Wall-clock | Attempts | Tokens |
+|---|---|---|---|
+| Orchestrator: snapshots, split, manifest, check and fixtures, docs, builds, CI wait | ~1.6 h (03:20–05:00 UTC) | 2 full builds and audits, 1 local fast binding run, 6 temporary Lean modules | ~0.3 M |
+
+Other costs:
+- CI: one full regeneration (about 7 runner-hours).
+
 ## 2026-12-22 — Apply the Checkpoint 1 owner decisions (tasks/CP1_APPLY_DECISIONS.md), VM session
 
 **Plan:** the brief's items 1–7. Statuses and CI only; no statement meaning changed, no proof touched,

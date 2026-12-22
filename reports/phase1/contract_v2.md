@@ -19,6 +19,14 @@ The brief is `tasks/CP1_FIXES.md` item 5. The review items it answers are in
 
 ## Files
 
+**Checkpoint 1, part 2.** The mixed statement files were split, declarations moved unchanged (same
+names, namespaces and bodies; printed types and values compared before and after, `LOG.md`):
+`SpecV2.lean`, `SpecV2_1.lean` and `SpecV2_2.lean` now hold only approved declarations; v2's
+`SpecialPost`, `SumPost`, `TorchSumContractV2` and v2.1's `TorchSumContractV2_1` are in
+`SpecV2Superseded.lean` (SUPERSEDED by v2.2); the binary-level parts are in `SpecV2Binary.lean`,
+`SpecV2_1Binary.lean` and `SpecV2_2Binary.lean` (PROPOSED); `astraX` is in `SpecV2_2Examples.lean`
+(EVIDENCE). The table below names the files as they were before the split.
+
 | File | Role |
 |---|---|
 | `lean/FPLean/Kernels/TorchSum/SpecV2.lean` | **Frozen statements** (namespace `FPLean.TorchSum.V2`): reference budget, `SumPost`, `TorchSumContractV2`, binary `VisContractV2_SVE128` / `_DEFAULT`. Does **not** import `Schedule.lean`. |

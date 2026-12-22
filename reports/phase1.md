@@ -194,7 +194,7 @@ The T1 script was rewritten each time, at 2–3.5× the length, with 40–73 lin
 
 ## 7. Proposed statements for approval at Checkpoint 1
 
-Until Checkpoint 1 all files started with `-- STATUS: PROPOSED (not approved)`; their statuses since the owner decisions are in §14 and `ci/approved_statements.txt`.
+Until Checkpoint 1 all files started with `-- STATUS: PROPOSED (not approved)`; their statuses since the owner decisions are in §14 and `ci/approved_statements.txt`. The table names the files as they were at Checkpoint 1; the mixed ones were split afterwards (§15).
 
 | File | Statements |
 |---|---|
@@ -281,7 +281,7 @@ the agent (§12); whether anything fixable remains is for the next independent r
        (`canExec … = false`); every executable address covered by an `rx` segment of the image
        (executable-image coverage); the image well-formed; and no `svc`/`msr tpidr` in the image
        (`RxNoSvc`, `RxNoMsrTpidr`), which make permissions **preserved** along the run.
-     The flagship's `VisCodeAt` (`Kernels/TorchSum/SpecV2.lean:235–239`) states only that the
+     The flagship's `VisCodeAt` (`Kernels/TorchSum/SpecV2Binary.lean` since the Checkpoint 1 split; formerly `SpecV2.lean:235–239`) states only that the
      function's own code words are present; it does **not** establish `ElfCodeLoaded` for a full image,
      so a port to `StepExt` needs that (or a weaker image condition proved sufficient) as an extra
      entry hypothesis.
@@ -724,4 +724,44 @@ no statement's meaning changed and no proof was touched.
   recomputed hashes equal the recorded ones exactly (checked in a scratch worktree), so only the three hash
   lines were updated, no digest. This push changes model dependencies, so CI runs the full 12-shard
   regeneration, which re-checks every committed digest against the rebuilt models.
+
+## 15. Decisions applied, part 2 (`tasks/CP1_APPLY_DECISIONS_2.md`)
+
+The orchestrator's resolutions of the six classification questions (end of
+`reports/decisions/2026-12-22-checkpoint1.md`) were applied, and the mixed statement files were split so
+that every file the comparator compares is wholly approved. No statement's meaning changed.
+
+- **Statuses.** `Spikes/Sum/SpecModel.lean` is approved (decision 10 vocabulary); `astraX` is evidence;
+  `fpsrExcMask`, `FpsrPost`, `VL128`, `VisCodeAt` stay proposed. Manifest recomputed in Lean: **185
+  approved declarations in 16 compared files, 22 compared theorem types.**
+- **Split** (declarations moved unchanged: same names, namespaces, bodies and docstrings):
+
+  | From | Moved to | Status | Declarations |
+  |---|---|---|---|
+  | `SpecV2.lean` | `SpecV2Superseded.lean` | SUPERSEDED (by v2.2) | `V2.SpecialPost`, `V2.SumPost`, `V2.TorchSumContractV2` |
+  | `SpecV2_1.lean` | `SpecV2Superseded.lean` | SUPERSEDED (by v2.2) | `V2_1.TorchSumContractV2_1` |
+  | `SpecV2.lean` | `SpecV2Binary.lean` | PROPOSED | `V2.fpsrExcMask`, `FpsrPost`, `visMaxN`, `visStackSVE128`, `visStackDEFAULT`, `VisCodeAt`, `floatBytes`, `visPre`, `visPost`, `visSpec`, `visContractPost`, `VisContractWith`, `VL128`, `VisContractV2_SVE128`, `VisContractV2_DEFAULT` |
+  | `SpecV2_1.lean` | `SpecV2_1Binary.lean` | PROPOSED | `V2_1.fpsrExcMask`, `FpsrPost`, `visContractPost`, `VisContractWith`, `VisContractV2_1_SVE128`, `VisContractV2_1_DEFAULT` |
+  | `SpecV2_2.lean` | `SpecV2_2Binary.lean` | PROPOSED | `V2_2.visContractPost`, `VisContractWith`, `VisContractV2_2_SVE128`, `VisContractV2_2_DEFAULT` |
+  | `SpecV2_2.lean` | `SpecV2_2Examples.lean` | EVIDENCE | `V2_2.astraX` |
+  | `Skeleton/SpecReal.lean` | `Skeleton/SpecRealV1.lean` | SUPERSEDED (by skeleton v2) | `Skeleton.SumAdmissible` |
+  | `Skeleton/SpecTrusted.lean` | `Skeleton/SpecTrustedV1.lean` | SUPERSEDED (by skeleton v2) | `Skeleton.SkeletonSumTrusted` |
+
+  `V2.xsFun` (approved) stays in `SpecV2.lean`. Importers that use moved declarations import the new
+  files; `FPLean.lean` imports all of them.
+- **Meaning unchanged.** `ci/required_types.sha256` byte-identical; audit green with the same counts
+  (2,329 theorems, 875 other declarations, 739 closure constants, 0 violations); all 81 headline types
+  as recorded; and for each of the 32 moved declarations the `pp.all` printed type and value are equal
+  before and after (sha256 table in `LOG.md`).
+- **Header forms.** PARTLY APPROVED is retired; `ci/check_statements.sh` accepts APPROVED, EVIDENCE,
+  SUPERSEDED and PROPOSED, and requires the APPROVED files to be exactly the compared files.
+- **New check** `ci/ApprovedDeclsCheck.lean` (lean_lib `ApprovedDeclsCheck`, run by
+  `ci/approved_decls_check.sh` in the CI `lean` job): fails if a compared file defines a declaration
+  that is not a listed `decl` (compiler-generated auxiliaries and constructors of listed inductives
+  excepted), if a listed `decl` does not exist or lies outside the compared files. Fixtures: a mixed
+  file added to the manifest, a nonexistent `decl`, a `decl` outside the compared files, an approved
+  declaration dropped from the list.
+- **Model hashes.** The new lean_lib entry changed `lakefile.toml`, which every model hash covers; with
+  the previous `lakefile.toml` the recomputed hashes equal the recorded ones exactly, so only the three
+  hash lines were updated, and the full regeneration this push triggers re-checks every digest.
 
