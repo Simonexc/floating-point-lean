@@ -22,12 +22,12 @@ statements `VisT1`, `VisContract` and the `*V2_*` binary statements are **stated
 the Phase 2 target). There is no
 `sorry`, `native_decide`, `bv_decide`, `implemented_by`, `extern` or new axiom. The build-time axiom
 audit (`lake build AxiomAuditBuild`, allowlist `propext`, `Classical.choice`, `Quot.sound`) checks
-**every** declaration in `FPLean.*`, internal and private names included (at the round-3 head:
-2,323 theorems and 875 other declarations, 0 violations; the earlier count of 510 skipped internal
-names, see §9), rejects `axiom` declarations, requires the headline theorems (77, with their printed
-types hashed and no elision `⋯` allowed) and that every file under `lean/FPLean/` is imported, and
-fails if a headline statement depends on a definition from a file not recorded in
-`ci/statements.sha256`. Five audit fixtures show it failing (`ci/audit_fixtures/`). A full `lake build` of the project takes about 6 s
+**every** declaration in `FPLean.*`, internal and private names included (at the round-4 head
+`f093cce`: 2,329 theorems and 875 other declarations, 0 violations; the earlier count of 510 skipped
+internal names, see §9), rejects `axiom` declarations, requires the headline theorems (81, with their
+printed types hashed and no elision `⋯` allowed) and that every file under `lean/FPLean/` is imported,
+and fails if a headline statement depends on a definition from a file not recorded in
+`ci/statements.sha256` (48 recorded files). Five audit fixtures show it failing (`ci/audit_fixtures/`). A full `lake build` of the project takes about 6 s
 incrementally; the clean ProofLib build is about 10 min with a 5.6 GB peak.
 
 ## 1. Results
@@ -214,7 +214,7 @@ The file table above lists the PROPOSED statements as of Checkpoint 1. Round 2 a
 `Kernels/TorchSum/StatementInputs.lean` (`NoUFC` and the concrete witness inputs that headline
 theorems mention, moved unchanged out of proof files so that their meaning is hashed).
 
-### Owner decisions (consolidated after round 4)
+### Owner decisions (consolidated after round 4; round-5 notes added)
 
 This list holds decisions only. "Astra" and "Fable" below are the round-4 reviews
 (`reports/reviews/2026-12-21-astra-round4.md`, `…-fable-round4-independent.md`); earlier rounds'
@@ -231,8 +231,8 @@ the agent (§12); whether anything fixable remains is for the next independent r
      `o = +0`, `x = [+∞, maxFinite, −1, +0]`, which v2.1 leaves open (v2.1 allows `−∞`,
      `v2_1_allows_negInf_astra`; v2.2 rejects it, `v2_2_kills_negInf_astra`); (d) none yet.
    - **1a. Stronger ∞ coverage later (separate from (c)).** v2.2's test is sufficient, not necessary:
-     on `o = +0`, `x = [+∞, −maxFinite, +0, +0]` no addition can overflow downwards, yet the budget test
-     fails and v2.2 still accepts `−∞` (`v2_2_allows_negInf_negMax`; `contract_v2.md` §9, *Scope*). Options: accept v2.2's
+     on `o = +0`, `x = [+∞, −maxFinite, +0, +0]` no addition can overflow downwards (argued, not proved:
+     the only negative finite input is `−maxFinite`), yet the budget test fails (proved) and v2.2 still accepts `−∞` (`v2_2_allows_negInf_negMax`; `contract_v2.md` §9, *Scope*). Options: accept v2.2's
      coverage as final, or require a stronger clause (the ∞ sign whenever opposite-sign overflow is
      impossible under any tree) as a later, strictly stronger version.
    - Scope of the proofs: every Neon-family variant (`Variant.IsNeonFamily`, including `neonWheel`),
@@ -265,10 +265,16 @@ the agent (§12); whether anything fixable remains is for the next independent r
        entry whose PC equals `x30₀` fetches nothing) it gives the first-return `StepsUntil` and the
        outcome;
      - `steps_to_stepsUntil_subroutineStop` (`Equivalence/Proofs/NoSvcTrace.lean:2149`), which
-       discharges that sentinel hypothesis from: `x30₀` not executable at entry
+       discharges that sentinel hypothesis (it is established inside its proof). Its prerequisites
+       are: `ElfCodeLoaded img s0.mem` (the whole ELF image loaded at entry); a run that has returned
+       (`Returned`) together with an existing `Steps` execution reaching it; `x30₀` not executable at entry
        (`canExec … = false`); every executable address covered by an `rx` segment of the image
        (executable-image coverage); the image well-formed; and no `svc`/`msr tpidr` in the image
        (`RxNoSvc`, `RxNoMsrTpidr`), which make permissions **preserved** along the run.
+     The flagship's `VisCodeAt` (`Kernels/TorchSum/SpecV2.lean:235–239`) states only that the
+     function's own code words are present; it does **not** establish `ElfCodeLoaded` for a full image,
+     so a port to `StepExt` needs that (or a weaker image condition proved sufficient) as an extra
+     entry hypothesis.
      "`x30₀` outside the function" alone does not suffice: without coverage and preservation (or
      confinement, 3b) the run could make `x30₀` executable. Any first-return option needs an
      **LR-entry policy**: which `x30₀` values the statement admits (today any value, including the
@@ -284,8 +290,8 @@ the agent (§12); whether anything fixable remains is for the next independent r
      explicit LR and preservation/confinement conditions; decide actual `ret` separately. Fable: 3a
      (i) now and (iii) as a Phase 2 corollary under "`x30₀` not executable"; 3b and 3c residuals.
    - Mine: **3a (i) now, (iii) as a Phase 2 corollary with the LR-entry policy "`x30₀` not executable
-     at entry", plus executable-image coverage and the image conditions as entry hypotheses; 3b and 3c
-     accepted as residuals, written into every claim.**
+     at entry", plus `ElfCodeLoaded`, executable-image coverage and the image conditions as entry
+     hypotheses; 3b and 3c accepted as residuals, written into every claim.**
 4. **Binary-level statements** (`VisContractV2_*`, `VisContractV2_1_*` or `VisContractV2_2_*`,
    `VisT1V2_*`; v1 `VisT1`, `VisContract`).
    - Options: approve now, or keep them as the Phase 2 target without approval. Shape choices inside
@@ -316,8 +322,11 @@ the agent (§12); whether anything fixable remains is for the next independent r
      decision 3; T-11 now; keep T-6a–f, T-9, T-10 proposed; confirm 6a.
    - **6a. Checkpoint 0 ISA/IEEE baseline**: confirm that the deferred baseline (the AlphaProof ISA
      model and its IEEE arithmetic taken as T-2, tested by cosim, not re-derived) stands.
-   - Mine: **approve T-3, T-4 (with decision 3), T-5 (spike objects), T-7, T-8; T-11 once the round-4
-     controls have a green run; keep T-6a–f, T-9, T-10 proposed; confirm the baseline (6a).**
+   - Mine: **approve T-3, T-4 (with decision 3), T-5 (spike objects), T-7, T-8, and T-11 now; keep
+     T-6a–f, T-9, T-10 proposed; confirm the baseline (6a).** T-11's round-4 condition (a green run of
+     the corrected, effective wheel controls) is met: runs 50896348953 (`9ceb6d5`) and 50917829897
+     (`f093cce`) rejected all three planted inputs with their diagnostics; the round-5 reviews both
+     recommend approving T-11 now.
 7. **T1 route.** Segment-and-glue over the separate `StepExt` relation, or a patched vendor fork. A
    vendor fork would also require an explicit change to the vendoring rule (`vendor/code-verification`
    is not edited). Astra: conditional segment-and-glue. Fable: segment-and-glue after the two spikes.
@@ -339,9 +348,21 @@ the agent (§12); whether anything fixable remains is for the next independent r
     - Astra: approve bridge, generic T2, schedule, certificate and statement inputs. Fable: approve.
       Mine: **approve**; the v1 contract and skeleton and the ProofLib-form spike statements: do not
       approve (superseded or evidence only).
+    - **11b. Files pinned in round 4.** Five files received STATUS headers because headline theorems
+      depend on their definitions: `Spikes/VSum/Glue.lean` (generic glue lemmas, ProofLib segments →
+      `StepReachesExt`), `Spikes/SveTail/PrefixP.lean` (the restricted instruction class keeping SVE
+      predicate state), `Spikes/SveTail/Reentry.lean` (composition around the SVE block),
+      `Lemmas/SumTreeWitness.lean` (non-vacuity witnesses for T2) and `Skeleton/ConcreteRun.lean`
+      (concrete machine states for the skeleton witnesses). Mine: **evidence**, like 11a: hashed so
+      that a change is visible, not statements to approve.
+    - **11c. Hashed external pins** (`lean-toolchain`, `lake-manifest.json`, `ci/arm/install_torch.sh`
+      with the wheel URL and sha256, `kernels/torch_sum/wheel/bytes.sha256`, the vendor gitlink).
+      These are pinned inputs, not statements. Mine: **confirm them as the pins of decision 9**; a
+      change is a recorded re-pin, reviewed like a statement change.
 12. **CI model-binding policy.** Hash plus a rotating sample on every push; full regeneration (12
     shards) whenever the model dependencies differ from every commit whose full regeneration passed
-    (round 3; failing closed on every query and enumeration error since round 4), weekly, and on
+    (round 3; failing closed on every query and enumeration error since round 4, and on a shortened
+    dependency list or a wrong chunk set since round 5), weekly, and on
     demand. **Marker protection:** the verified commits are the branches
     `ci-results/model-full-ok-<sha>`, created by CI's `model-full-mark` job; CI ignores a marker whose
     name and target differ, but anyone with push access can create one, so the owner should decide
@@ -353,6 +374,15 @@ the agent (§12); whether anything fixable remains is for the next independent r
     approve a protected-ref comparison; the owner controls authority, the agent implements the
     comparator. Fable: a protected ref on approval, **covering the marker refs too**. Mine: **yes,
     one protection policy for the approved-statement ref and the marker pattern.**
+    - **Today nothing is protected.** As of 2026-12-22 `main` has no branch protection and the
+      repository has no rulesets (GitHub API: `branches/main` reports `protected: false`; `rulesets` is
+      empty). So the marker pattern, `main` and any future statement ref can all be written by anyone
+      with push access; decisions 12 and 13 only take effect once the owner sets this up.
+    - **13a. Unpinned CI tools.** The workflow fetches the elan installer from its `master` branch,
+      uses `actions/*@v4` tags rather than commit hashes, installs binutils from apt without a version
+      (2.42 observed; `VERSIONS.md` records the observed version, not a pin), and installs pip
+      dependencies without hashes. The owner may accept these explicitly as unpinned, or ask for them
+      to be pinned (PLAN.md rule 5).
 
 (Round 3's decision 14, the commit-message rule, is dropped: both reviews say it needs no decision;
 the rule stays as the fix briefs mandate.)
@@ -366,7 +396,7 @@ the rule stays as the fix briefs mandate.)
 | 3 | eventual outcome for CP1; first return in Phase 2 with LR and preservation/confinement; `ret` separately | 3a (i) now, (iii) in Phase 2; 3b, 3c residuals | 3a (i), then (iii) with its hypotheses; 3b, 3c residuals |
 | 4 | hold; general `o`, `4 ≤ n < 2^61`; derived 48-bit bound | hold; v2.2 shape; derived bound | hold; derived bound |
 | 5 | exact T1, mask `0x15`; defer IOC/OFC | `0x15`; defer | `0x15`; defer |
-| 6 | confirm baseline; T-3, T-5, T-7; T-4/T-8 per 3; hold T-11 until B14; T-6, T-9, T-10 proposed | T-3, T-5, T-7, T-8; T-4 with 3; T-11 now; confirm 6a | T-11 after a green round-4 run; otherwise as both |
+| 6 | confirm baseline; T-3, T-5, T-7; T-4/T-8 per 3; hold T-11 until B14; T-6, T-9, T-10 proposed | T-3, T-5, T-7, T-8; T-4 with 3; T-11 now; confirm 6a | T-11 now (its round-4 condition is met, see 6); otherwise as both |
 | 7 | conditional segment-and-glue | segment-and-glue after the spikes | segment-and-glue |
 | 8 | spikes only | spikes only | spikes only |
 | 9 | approve | approve | approve |
@@ -561,8 +591,10 @@ Each attribution was reproduced locally. The new fixtures run on every push.
 ## 12. Round 4 corrections (`tasks/CP1_FIXES_R4.md`)
 
 Reviews: `reports/reviews/2026-12-21-astra-round4.md` (B13–B15, should-fix, notes) and
-`reports/reviews/2026-12-21-fable-round4-independent.md` (N1–N11). Gate defects and text only; two
-small theorems were added to make the corrected text checkable.
+`reports/reviews/2026-12-21-fable-round4-independent.md` (N1–N11). Gate defects and text only; one
+new proof file, `Kernels/TorchSum/Proofs/ContractV2_2Scope.lean`, with five named theorems, four of
+them newly required headline theorems (`v2_2_allows_negInf_negMax`, `negMax_eval`,
+`fpsrExcMask_v2_eq`, `fpsrExcMask_v2_1_eq`; 77 → 81), makes the corrected text checkable.
 
 | Item | Finding | Response |
 |---|---|---|
@@ -572,13 +604,13 @@ small theorems were added to make the corrected text checkable.
 | B15.2 | v2.2's ∞ clause described as deciding every case where opposite-sign overflow is impossible | Described as a proved **sufficient** condition. The review's counterexample is now a theorem: on `o = +0`, `x = [+∞, −maxFinite, +0, +0]` v2.2 accepts `−∞` (`v2_2_allows_negInf_negMax`) while the model returns `+∞` (`negMax_eval`; `Proofs/ContractV2_2Scope.lean`). A stronger clause is owner decision 1a |
 | B15.3, N2 | "Every variant" | "Every Neon-family variant (`IsNeonFamily`, including `neonWheel`)"; general `o` for nonempty calls; the model contract fixes `o = +0` |
 | Should-fix | Trap decoder accepted a `.word` decode and a word with no mnemonic (mock disassembler) | `aarch64_words.classify` requires a mnemonic after the word and rejects any `.`-directive (`.word/.long/.byte/.short/.hword/.inst`); fixtures with mock disassemblers |
-| Should-fix, N3 | Lint escapes: `axiom«x y»`, `axiom«foo»`, an axiom after `r#"…"#` or after `'\"'` | `ci/lint_axioms.py` matches `axiom«…»` without a space and removes raw strings and char literals before scanning; fixtures for all four (the old lint missed all four) and a clean control |
+| Should-fix, N3 | Lint escapes: `axiom«x y»`, `axiom«foo»`, an axiom after `r#"…"#` or after `'\"'` | `ci/lint_axioms.py` matches `axiom«…»` without a space and removes raw strings and char literals before scanning; fixtures for all four (the old lint missed all four) and a clean control. **Scope (round 5):** the axiom lint is a best-effort lexical defence for files the audit does not load (`tests/`, `ci/*.lean`); for `FPLean.*` the build-time axiom audit is authoritative (it rejects every `axiom` declaration whatever its spelling). Known residual lexical escapes, not patched further: `s!"{'"'}"` (a quote inside an interpolation), a quote inside a guillemet name (`«a"b»`), and `def «"» := 0` before an `axiom` (the quote inside the escaped identifier opens a supposed string) |
 | Should-fix | Five pinned files lacked STATUS headers | Headers added (`Spikes/VSum/Glue`, `Spikes/SveTail/PrefixP`, `Spikes/SveTail/Reentry`, `Lemmas/SumTreeWitness`, `Skeleton/ConcreteRun`); `check_statements.sh` now requires the header on every pinned file |
 | N5 | External pins outside the tripwire | `ci/statements.sha256` now also records `lean-toolchain`, `lake-manifest.json`, `ci/arm/install_torch.sh` (wheel URL and sha256), `kernels/torch_sum/wheel/bytes.sha256`, and the vendor gitlink (as its commit id) |
 | Should-fix | Marker provenance | A marker `ci-results/model-full-ok-<sha>` is used only if its target equals `<sha>` (`--markers`; fixture). Who can create markers is documented in the script and in §7 decision 12 (the CI job, but also anyone with push access); protecting the pattern is an owner decision |
 | §7 | Mask, ∞ coverage, first-return prerequisites, marker protection, decision 14 | §7 rewritten: mask `0x15`; 1a (stronger ∞ coverage) separate from approving v2.2; 3a(iii) lists the vendor lemmas (`subroutine_ok_stepsUntil_of_sentinel_lr_proof`, `steps_to_stepsUntil_subroutineStop`) and their prerequisites (non-executable LR, executable-image coverage, well-formed image, permission preservation via no `svc`/`msr tpidr`); `ret` is a transition property (3c); marker protection in 12 and 13; decision 14 dropped; round-4 recommendations and table |
 | Notes, N1, N6, N7, N9, N10 | Stale text | "Not yet wired in" paragraph deleted (`contract_v2.md`); `check_model_binding.sh` header comment; §7 cross-references now `contract_v2.md` §5; R3-2/R3-3 labels in §11 swapped back; `posZ` comment (at least one zero node) in `SpecialV2_1.lean` and `contract_v2.md`; Rattle: flagship wording is now a target, and the ray tracer's termination condition (caller holds no locks; code: `lock_limit`) is separated from the convergence conditions (checked at `3237c14`); `VERSIONS.md` (generated by `tools/versions.sh`) lists the wheel URL, wheel and library sha256, the listing manifest and the binutils version; the `8288da0` runs are in §11 |
-| N11 | `Expr.proj` not walked by the pin check | Not changed; recorded as a known limit. `getUsedConstants` collects only constant nodes, so the structure name inside a primitive projection is not followed directly; the structure is still reached whenever a constant of it (its type, constructor or a projection function) occurs, which is how elaborated statements refer to structures. Neither review found a practical gap |
+| N11 | `Expr.proj` not walked by the pin check | No change needed; the finding was mistaken and is **retracted** (round 5). `Expr.getUsedConstants` visits the structure name of a primitive projection (`Lean/Util/FoldConsts.lean`, `.proj typeName _ b => visit b (← visitConst typeName acc)`, Lean v4.36.0), so the pin check follows it |
 
 **Gate self-test, round 4** (`reports/phase1/hw/cp1_fixes_r4/gate_selftest.txt`). Plant `a5a0712`,
 reverted in `bea3c70`. It planted five failures:
@@ -606,3 +638,25 @@ vacuous-control cases) are covered by fixtures on every push.
 | 50896348953 | `9ceb6d5` (round-4 fixes) | Neoverse-N2 | all green, including the full regeneration (marker written); the three wheel controls rejected with their diagnostics |
 | 50906904484 | `a5a0712` (plant) | Neoverse-N2 | every planted gate fails, as required |
 | 50911538598 | `bea3c70` (revert) | Neoverse-N2 | all green; full regeneration skipped (dependencies equal the verified `9ceb6d5`) |
+| 50917829897 | `f093cce` (self-test record, costs) on `vm/work` | Neoverse-N2 | all green; full regeneration skipped |
+| 50927827499 | `f093cce` on `main` | Neoverse-N2 | ARM job green; the Lean job was still running (fast model binding) at 00:07 UTC on 2026-12-22, about 25 min in; full regeneration skipped |
+
+## 13. Round 5 corrections (`tasks/CP1_FIXES_R5.md`)
+
+Reviews: `reports/reviews/2026-12-22-astra-round5.md` (B16, should-fix, notes) and
+`reports/reviews/2026-12-22-fable-round5-independent.md` (notes 1–9). Gates and text only; no proof
+work, no statement changed.
+
+| Item | Finding | Response |
+|---|---|---|
+| B16 | `mapfile -t files < <(sort -u "$tmp")` lost `sort`'s exit status; a `sort` printing part of the list (exit 3 or 0) gave `false` on real history (`2f7eb54 → ac7a8df`, `9ceb6d5 → a5a0712`) | `ci/model_deps_changed.sh` no longer sorts (duplicate paths are harmless to `git diff`). Each query's output and the fixed list are recorded with shell builtins while counting entries; the list is read back with a checked `mapfile`, and both the entries read back and `wc -l` of the recorded file (its status checked) must equal the recorded count, else full regeneration. Fixtures (each also checks the stated reason): a query that prints part of its list and exits 3; a `wc` that prints a count and exits 3; a `wc` that counts a truncated list with exit 0; and the review's reproduction, a verified commit (built in a scratch object directory) whose only dependency difference from HEAD is one committed digest, with a `sort` that prints ten paths and exits 3, or 0, first in `PATH`. Against the round-4 script the last four fail as required (it returned `false`) |
+| Should-fix, note 2 | Chunk enumeration checked by count only (chunk 57 replaced by a second 45 accepted) | `ci/check_model_binding.sh`: in full mode each name's chunk list must equal the arithmetic progression `K, K+M, …` below its chunk count, computed in the script; in sample mode no chunk may repeat. Fixture: the review's duplicate-plus-drop for shard 9 of 12 (count still 8), which the round-4 script accepted and ran |
+| Note 3 | A hash mismatch printed "job enumeration failed" | Enumeration failures and hash mismatches are tracked separately; a mismatch stops with "a recorded model hash differs from the current model (above); no chunk was run" |
+| Notes 4, 5 | `must_fail` accepted any nonzero exit; `ci.yml` ran the full regeneration only on `== 'true'` | `must_fail NAME DIAG CMD…` requires the expected diagnostic too (every fixture now names one); `model-binding-full` runs on `!= 'false'` |
+| Note 1 | Residual lint escapes | The lint is stated to be best-effort lexical defence for `tests/` and `ci/*.lean`, the audit authoritative for `FPLean.*`; the three known escapes are listed in §12 (row N3). The lexer is not patched further |
+| N11 | Retracted | §12 and `LOG.md`: `getUsedConstants` visits `.proj`; no limitation |
+| Counts, attribution | Stale counts | summary at the top (2,329 theorems, 81 headline types, 48 recorded files at `f093cce`); §12 header (one proof file, five theorems, four newly required); `TRUSTED.md` T-11 status |
+| §7 | 3a(iii), 6, 11, 12/13 | 3a(iii) lists `ElfCodeLoaded img s0.mem`, `Returned` and an existing `Steps` run, and says `VisCodeAt` does not establish full ELF loading; 6: T-11's condition met; 11b/11c classify the five round-4 headed files (evidence) and the hashed external pins (pins of decision 9); 12/13: nothing is protected today, and 13a lists the unpinned CI tools |
+| Note 9 | "No addition can overflow downwards" | Marked "argued, not proved" in `Proofs/ContractV2_2Scope.lean`, §7 1a and `contract_v2.md` §9. The same sentence in the docstring of the hashed statement file `SpecV2_2.lean` is left as it is, so that no hashed file changes |
+
+No plant commit this round: the B16 and membership regressions are fixtures that run on every push.

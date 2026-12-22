@@ -6,8 +6,8 @@ import FPLean.Kernels.TorchSum.Proofs.ContractV2_2
 v2.2's `InfSignPost` fixes the sign of an infinite result only when the finite inputs of the
 opposite sign pass the no-overflow test with the frozen budget. That test is sufficient, not
 necessary. On `o = +0`, `x = [+∞, -maxFinite, +0, +0]` (`-maxFinite = 0xFF7FFFFF`) no addition can
-overflow downwards (the only negative finite input is `-maxFinite` itself, and every other input is
-`+∞` or `+0`), yet `(1+u)^15 · maxFinite ≥ 2^128 - 2^103`, so the test fails and v2.2 does not
+overflow downwards (argued, not proved here: the only negative finite input is `-maxFinite` itself,
+and every other input is `+∞` or `+0`), yet `(1+u)^15 · maxFinite ≥ 2^128 - 2^103`, so the test fails and v2.2 does not
 decide the sign:
 
 * `v2_2_allows_negInf_negMax`: v2.2 accepts `-∞` on this input;
@@ -33,8 +33,8 @@ theorem toReal32_negMaxFinite :
   have h3 : frac32 0xFF7FFFFF#32 = 2 ^ 23 - 1 := by decide
   unfold toReal32; rw [h1, h2, h3]; norm_num
 
-/-- **v2.2 accepts `-∞` on `[+∞, -maxFinite, +0, +0]`** (`o = +0`), although no addition can
-overflow downwards: the v2.2 test on the opposite-sign part fails
+/-- **v2.2 accepts `-∞` on `[+∞, -maxFinite, +0, +0]`** (`o = +0`), although (argued, not proved) no
+addition can overflow downwards: the v2.2 test on the opposite-sign part fails
 (`(1+u)^15 · maxFinite ≥ 2^128 - 2^103`), v2.1's clause 6 fails on the same value, clause 7 fails on
 `-maxFinite`, and clause 8 needs a `-∞` input. -/
 theorem v2_2_allows_negInf_negMax :

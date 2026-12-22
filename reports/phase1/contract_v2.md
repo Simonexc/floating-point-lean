@@ -406,8 +406,8 @@ at `maxFinite`, clause 7 fails on `−1`, clause 8 needs a `−∞` input. The m
 (`visContractV2_2_of_visT1V2`).
 
 **Scope (round 4).** The budget test is sufficient, not necessary. Example (round-4 review):
-`o = +0`, `x = [+∞, −maxFinite, +0, +0]`. No addition can overflow downwards (the negative finite
-inputs total `−maxFinite`), but `(1+u)^15 · maxFinite ≥ 2^128 − 2^103`, so the test fails, clauses 6–8
+`o = +0`, `x = [+∞, −maxFinite, +0, +0]`. No addition can overflow downwards (argued, not proved:
+the negative finite inputs total `−maxFinite`), but `(1+u)^15 · maxFinite ≥ 2^128 − 2^103`, so the test fails, clauses 6–8
 do not apply, and v2.2 still accepts `−∞` (`v2_2_allows_negInf_negMax`, `Proofs/ContractV2_2Scope.lean`). The model returns `+∞` (`negMax_eval`). A clause that decides every case
 where opposite-sign overflow is impossible would be stronger; whether to require it is part of owner
 decision 1. The model-level theorems cover every Neon-family variant (`IsNeonFamily`, including

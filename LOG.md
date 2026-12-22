@@ -17,8 +17,9 @@ not started; no self-review.
 - The round-3 wheel negative controls were vacuous: the label was run as the command. The round-4
   self-test shows why the fix needs the diagnostic as well as the exit status. The regressed checker
   still exited nonzero (it crashed on the missing file), and only the diagnostic check caught it.
-- A first draft of my §12 note on `Expr.proj` claimed `getUsedConstants` follows projections. It does
-  not, so the row now records this as a known limit.
+- A first draft of my §12 note on `Expr.proj` said `getUsedConstants` follows projections. I then
+  wrongly concluded it does not and recorded a known limit. Round 5 retracted that: Lean v4.36.0's
+  `Lean/Util/FoldConsts.lean` visits the structure name of `.proj`, so there is no limitation.
 - The mask theorems were first appended after the namespace's `end`; moved inside before the first
   build.
 - The revert-run poller was started with a wrong run id; it was stopped and restarted.
