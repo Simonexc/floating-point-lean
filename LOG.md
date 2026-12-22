@@ -21,6 +21,42 @@ The ref does not exist yet, so CI still compares with `approved/cp1` only (`APPR
 - The manifest has 19 files, 200 declarations and 24 theorem types (was 16, 185 and 22). The two new theorem
   types are `visPre_input_below_2pow48` and `visPre_n_le_2pow46`, now stated only in approved vocabulary.
 
+**Items 2–5: done. `VisT1V2_SVE128 pinnedCode` is proved with no hypotheses** (`visT1V2_SVE128_pinned`,
+commit `253f812`), and so is binary contract v2.2 (`visContractV2_2_SVE128_pinned`). Not yet reviewed
+independently, so Phase 2 is not claimed complete.
+- **Kit** (`Proofs/SVE128/Kit.lean`, `KitMem.lean`, `KitLoop.lean`): stores change the base state of `Tr`,
+  so every other rule applies unchanged after a store.
+- **18 fields** in five parallel streams: all proved as stated, none restated, none false. Every statement was
+  compared with the `.raw.s`, operand order included.
+- **Pinned bytes:** `pinnedCode` is a literal of 1,476 bytes. `CodeWords pinnedCode` is by `decide +kernel`.
+  `tools/checks/pinned_code.py` ties it to the wheel manifest in CI, with three negative fixtures.
+- **Entry witness:** `wState_hyps` proves every entry hypothesis at a concrete state with `n = 4`, and
+  `pinned_run` applies the theorem there. `Proofs/RealisableV2.lean` was not needed: it bounds `n` from above.
+- **Gates:** five headline theorems added (86 recorded types; the 81 earlier ones unchanged). Audit:
+  3,903 theorems, 0 violations.
+
+**What failed and why (all fixed):**
+- `lake env lean <file>`, as the brief asks, cannot find `ProofLib` on this VM. `lake lean <file>` was used.
+- The generic loop proof ran for minutes, because its register lookups nested. Flat values per step: 5 s.
+- The `fstep` macro in the kit had a wrong argument name. Stream D found it and worked around it; fixed.
+- The audit rejected the first version of the headline: `pinnedCode` and the witness state were in files not
+  pinned by `ci/statements.sha256`. Both files now carry a STATUS header and are recorded.
+
+**Costs** (from timestamps, UTC):
+
+| Who | Start | End | Agent time |
+|---|---|---|---|
+| Lead: items 1, 2 | 16:06:42 | 16:32:24 | 0.43 h |
+| Stream A | 16:32:28 | 16:36:06 | 0.06 h |
+| Stream B | 16:32:30 | 16:33:48 | 0.03 h |
+| Stream C | 16:32:28 | 16:34:26 | 0.04 h |
+| Stream D | 16:32:30 | 16:36:27 | 0.07 h |
+| Stream E | 16:32:29 | 16:34:56 | 0.04 h |
+| Lead: items 4, 5 (in parallel with the streams) | 16:32:24 | 16:40:47 | 0.14 h |
+
+Total to the final theorem: about 0.8 h of agent time, 0.57 h of wall-clock time. Stream times are the
+harness's run durations, which include a few seconds before the first and after the last timestamp.
+
 ## 2026-12-22 — Integration-skeleton fixes after review (tasks/PHASE2_INTEGRATION_FIX.md), VM session
 
 **Plan:** the brief's items 1–7 in its 2 h box (from 11:47 UTC). Both reviews said NOT READY: as

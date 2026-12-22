@@ -340,3 +340,36 @@ under `tasks/PHASE2_INTEGRATION_FIX.md` (2 h box from 11:47 UTC):
 - **Text.** `OuterWords` has six offsets (now nine in `CodeWords`); every mention of
   `VisT1V2_SVE128` says PROPOSED; the open fields are re-costed from the stepping floor (§8.3), and
   the totals are recomputed (§8.4); the LOG timing is corrected.
+
+## 9. Phase 2 actuals (2026-12-22, `tasks/PHASE2_FLAGSHIP.md`)
+
+**Result.** All 18 open fields are proved **as stated in `Open.lean`; none was restated and none was found
+false.** `CodeWords pinnedCode` is proved in the kernel. `visT1V2_SVE128_pinned : VisT1V2_SVE128 pinnedCode`
+and `visContractV2_2_SVE128_pinned` have no hypotheses (`Proofs/SVE128/Final.lean`). Independent review has
+not happened yet.
+
+Times are wall-clock from timestamps. Most streams wrote and checked their fields together, so an actual
+time per field does not exist for them; the stream's total is given instead, which bounds each field.
+
+| Stream | Fields (estimate, §8.3) | Sum of estimates | Actual, whole stream | Per field, where measured |
+|---|---|---|---|---|
+| Kit (lead) | `vtIdx` (0.02–0.05 h) and the shared rules | not a row in §8.3 | 16:06 → 16:32, 0.43 h with item 1 | not separated |
+| A | `pro1` 0.5–1.2, `pro2` 0.1–0.3, `sideLp` 0.1–0.2 | 0.7–1.7 h | 0.06 h | written together; `pro1` closed 1 min after the other two |
+| B | `pro3` 0.5–1.5, `sideSmallN` 0.3–0.8, `sideNoBlk` 0.3–0.8 | 1.1–3.1 h | 0.03 h | written together |
+| C | `left1` 0.05–0.15, `left2` 0.05–0.1, `left3` 0.15–0.4, `leftLoop` 0.5–2, `sideNoLeft` 0.1–0.3, `sideNoVt` 0.03–0.1 | 0.9–3.1 h | 0.04 h | written together; `left2` closed last |
+| D | `comb2` 0.4–1, `vtLoop` 0.2–0.5, `fold` 0.15–0.4 | 0.75–1.9 h | 0.07 h | written together |
+| E | `sveTail` 0.5–2, `store` 0.4–1.2 | 0.9–3.2 h | 0.04 h | overlapping |
+| Lead | `CodeWords` 0.1–0.5 | 0.1–0.5 h | under 0.1 h | with the CI check and its fixtures |
+
+- **Agent time:** the five streams add up to 0.24 h. With the lead's session (0.6 h to the final theorem)
+  the total is about 0.8 h, against 6–15 h estimated for the proofs and a stop at 28 h. No field came near
+  its limit.
+- **Why it was so far below the estimate.** The guessed "extra work" rows did not appear: the statements
+  were already right after §8.5, and the kit (stores that change the base state of `Tr`, flat values per step,
+  one loop generic in its registers) removed the work named for `pro1`, `left3`, `leftLoop` and `store`. The
+  estimate treated these as separate costs per field.
+- **What failed on the way:** the generic loop first ran for minutes, because register lookups nested;
+  giving each step's values flat brought it to 5 s. The first kernel check of the bytes took 39 s; one pass
+  over the bytes takes 6 s.
+- **Not measured:** peak memory, except `StreamAPro1.lean` (4.9 GB).
+- **Still open from §8.4:** review rounds (3–8 h, guessed), `row_sum`, the first-return corollary.
