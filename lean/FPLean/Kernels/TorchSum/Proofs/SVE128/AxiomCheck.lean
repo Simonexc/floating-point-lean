@@ -7,6 +7,9 @@ import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamB
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamC
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamCLoop
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamD
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamDComb
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamDVt
+import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamDFold
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamETail
 import FPLean.Kernels.TorchSum.Proofs.SVE128.StreamEStore
 
@@ -111,3 +114,18 @@ info: 'FPLean.Kernels.SVE128.sveTail_field' depends on axioms: [propext, Classic
 info: 'FPLean.Kernels.SVE128.store_field' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms FPLean.Kernels.SVE128.store_field
+
+/--
+info: 'FPLean.Kernels.SVE128.comb2_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.comb2_field
+
+/--
+info: 'FPLean.Kernels.SVE128.vtLoop_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.vtLoop_field
+
+/--
+info: 'FPLean.Kernels.SVE128.fold_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms FPLean.Kernels.SVE128.fold_field

@@ -26,7 +26,7 @@ macro "bstep " h:term ", " hc:term ", " k:term ", " i:term : tactic =>
 
 /-- One vector `FADD .4S` (trusted extension): `fstep h, hc, k, rm, rn, rd`. -/
 macro "fstep " h:term ", " hc:term ", " k:term ", " rm:term ", " rn:term ", " rd:term : tactic =>
-  `(tactic| refine StepReachesExt.ext_step (e := .faddV4S $rm $rn $rd) (Tr.run $h)
+  `(tactic| refine StepReachesExt.ext_step (i := .faddV4S $rm $rn $rd) (Tr.run $h)
       (fetch_tr $h ($hc $k (by decide))) (by decide) ?_)
 
 /-- `s0` with stack pointer `v`. -/
