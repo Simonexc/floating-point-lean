@@ -639,7 +639,7 @@ vacuous-control cases) are covered by fixtures on every push.
 | 50906904484 | `a5a0712` (plant) | Neoverse-N2 | every planted gate fails, as required |
 | 50911538598 | `bea3c70` (revert) | Neoverse-N2 | all green; full regeneration skipped (dependencies equal the verified `9ceb6d5`) |
 | 50917829897 | `f093cce` (self-test record, costs) on `vm/work` | Neoverse-N2 | all green; full regeneration skipped |
-| 50927827499 | `f093cce` on `main` | Neoverse-N2 | ARM job green; the Lean job was still running (fast model binding) at 00:07 UTC on 2026-12-22, about 25 min in; full regeneration skipped |
+| 50927827499 | `f093cce` on `main` | Neoverse-N2 | all green; full regeneration skipped |
 
 ## 13. Round 5 corrections (`tasks/CP1_FIXES_R5.md`)
 
@@ -660,3 +660,13 @@ work, no statement changed.
 | Note 9 | "No addition can overflow downwards" | Marked "argued, not proved" in `Proofs/ContractV2_2Scope.lean`, §7 1a and `contract_v2.md` §9. The same sentence in the docstring of the hashed statement file `SpecV2_2.lean` is left as it is, so that no hashed file changes |
 
 No plant commit this round: the B16 and membership regressions are fixtures that run on every push.
+
+**CI runs, round 5:**
+
+| Run | Commit | ARM CPU | Result |
+|---|---|---|---|
+| 50932670595 | `9d07fb3` (round-5 fixes) on `vm/work` | Neoverse-N2 | all green, including the full regeneration (all 12 shards; marker written); the new gate fixtures pass |
+
+The head commit (this record and the costs) changes no model dependency, so its run skips the full
+regeneration (dependencies equal the verified `9d07fb3`).
+

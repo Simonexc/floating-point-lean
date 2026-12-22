@@ -3,6 +3,34 @@
 Per session: plan, what was tried, what failed and why. Per proof: wall-clock hours, approximate tokens,
 agent attempts (PLAN.md rule 7).
 
+## 2026-12-22 — Checkpoint 1 corrections, round 5 (tasks/CP1_FIXES_R5.md), VM session
+
+**Plan:** the brief's five items. Gates and text only; no proof work, no statement changed, no plant
+commit. I did these myself; no agents.
+
+**Outcome:** all items done; details in `reports/phase1.md` §13. Stopped; Phase 2 not started; no
+self-review.
+
+**What was tried and what failed:**
+- B16: `sort` removed; the dependency list is recorded and read back with builtins and count-checked
+  twice. The new fixtures were run against the round-4 scripts: the four B16 cases and the
+  duplicate-plus-drop case all fail there, as required (the round-4 binding script accepted the
+  duplicate list and ran all its chunks, which took about 4 minutes locally).
+- Two new fixtures first failed for a fixture bug (`env PATH=… gx …` instead of `gx env PATH=…`); the
+  helper now prints the decision and its reason when a control fails.
+- The first commit split put all `run.sh` changes into one commit with mismatched messages; regrouped
+  before pushing.
+- The branch-protection and ruleset facts come from the public GitHub API (`gh` is not installed).
+
+**Costs (wall-clock, attempts, approximate tokens):**
+
+| Work | Wall-clock | Attempts | Tokens |
+|---|---|---|---|
+| Orchestrator: gates, fixtures, text, local build/audit/fast binding, CI wait | ~1.3 h (23:59–01:15 UTC) | 1 full build and audit, 1 local fast binding run, 1 sensitivity run against round-4 scripts | ~0.25 M |
+
+Other costs:
+- CI: one full regeneration for `9d07fb3` (12 shards, 23–55 min each, about 8 runner-hours).
+
 ## 2026-12-21 — Checkpoint 1 corrections, round 4 (tasks/CP1_FIXES_R4.md), VM session
 
 **Plan:** the brief's seven items, in order. Gate defects and text only. I did these myself.
